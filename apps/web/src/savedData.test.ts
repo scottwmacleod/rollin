@@ -12,7 +12,7 @@ import { createSavedData } from "./savedData";
 import { DEFAULT_SETTINGS, SETTINGS_KEY } from "./settings";
 import type { Storage } from "./storage";
 import { memoryStorage } from "./storage";
-import { failureOf, fakeStorage, settle } from "./storage/fake";
+import { failureOf, fakeStorage, opened, settle } from "./storage/fake";
 
 const NOW = 1000;
 
@@ -26,13 +26,6 @@ const none: Choices = { characters: {}, presets: {} };
 const report = roll("3", () => 1);
 
 const entry = (id: number, input = "3") => ({ id, input, report });
-
-function opened(storage: Storage, kept = true) {
-  return async () => {
-    await settle();
-    return { storage, kept };
-  };
-}
 
 const running: (() => void)[] = [];
 
@@ -123,9 +116,12 @@ describe("saved data", () => {
     expect(fake.peek(ROLL_LOG_KEY)).toBeUndefined();
   });
 
-  it("lets presets changed before storage opens win over the saved ones", async () => {
+  it("keeps and saves presets and settings changed before storage opens", async () => {
     expect.hasAssertions();
-    const fake = await fakeStorage({ [PRESETS_KEY]: { hit: "d20", dmg: "d8" } });
+    const fake = await fakeStorage({
+      [PRESETS_KEY]: { hit: "d20", dmg: "d8" },
+      [SETTINGS_KEY]: { keypad: "off" },
+    });
     const opening = Promise.withResolvers<{ storage: Storage; kept: boolean }>();
     const saved = createSavedData();
     run(saved, async () => {
@@ -133,9 +129,13 @@ describe("saved data", () => {
       return result;
     });
     await saved.changePresets((p) => ({ ...p, hit: "d20+5" }));
+    saved.changeSettings({ keypad: "on" });
     opening.resolve({ storage: fake.storage, kept: true });
     await settle();
+    await settle();
     expect(saved.state().presets).toStrictEqual({ hit: "d20+5", dmg: "d8" });
+    expect(saved.state().settings).toStrictEqual({ keypad: "on" });
+    expect(fake.peek(SETTINGS_KEY)).toStrictEqual({ keypad: "on" });
   });
 
   it("saves changes to the roster, presets and settings", async () => {
