@@ -60,3 +60,18 @@ export async function fakeStorage(initial: Record<string, unknown> = {}): Promis
     },
   };
 }
+
+export async function settle(): Promise<void> {
+  await new Promise((resolve) => {
+    setTimeout(resolve, 0);
+  });
+}
+
+export async function failureOf(work: Promise<unknown>): Promise<unknown> {
+  try {
+    await work;
+    return null;
+  } catch (error) {
+    return error;
+  }
+}

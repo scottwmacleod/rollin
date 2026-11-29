@@ -1,5 +1,5 @@
 import { roll } from "@rollin/engine";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 
 import type { Choices } from "./backup";
 import { BACKUP_STATE_KEY, buildBackup, fingerprint } from "./backup";
@@ -7,11 +7,12 @@ import type { Roster } from "./characters";
 import { CHARACTERS_KEY, DEFAULT_ROSTER, setVariable } from "./characters";
 import { PRESETS_KEY } from "./presets";
 import { ROLL_LOG_KEY } from "./rollLog.ts";
+import type { SavedData } from "./savedData";
 import { createSavedData } from "./savedData";
 import { DEFAULT_SETTINGS, SETTINGS_KEY } from "./settings";
 import type { Storage } from "./storage";
 import { memoryStorage } from "./storage";
-import { fakeStorage } from "./storage/fake";
+import { failureOf, fakeStorage, settle } from "./storage/fake";
 
 const NOW = 1000;
 
@@ -26,21 +27,6 @@ const report = roll("3", () => 1);
 
 const entry = (id: number, input = "3") => ({ id, input, report });
 
-async function failureOf(work: Promise<unknown>) {
-  try {
-    await work;
-    return null;
-  } catch (error) {
-    return error;
-  }
-}
-
-async function settle() {
-  await new Promise((resolve) => {
-    setTimeout(resolve, 0);
-  });
-}
-
 function opened(storage: Storage, kept = true) {
   return async () => {
     await settle();
@@ -48,15 +34,27 @@ function opened(storage: Storage, kept = true) {
   };
 }
 
+const running: (() => void)[] = [];
+
+function run(saved: SavedData, open: Parameters<SavedData["start"]>[0]) {
+  const stop = saved.start(open);
+  running.push(stop);
+  return stop;
+}
+
 async function started(storage: Storage, kept = true) {
   const saved = createSavedData(() => NOW);
-  saved.start(opened(storage, kept));
+  run(saved, opened(storage, kept));
   await settle();
   await settle();
   return saved;
 }
 
 describe("saved data", () => {
+  afterEach(() => {
+    for (const stop of running.splice(0)) stop();
+  });
+
   it("starts with nothing loaded, then shows what was saved", async () => {
     expect.hasAssertions();
     const fake = await fakeStorage({
@@ -67,7 +65,7 @@ describe("saved data", () => {
     });
     const saved = createSavedData(() => NOW);
     expect(saved.state()).toMatchObject({ roster: null, presets: null, entries: [], kept: true });
-    saved.start(opened(fake.storage));
+    run(saved, opened(fake.storage));
     await settle();
     await settle();
     expect(saved.state()).toMatchObject({
@@ -78,9 +76,6 @@ describe("saved data", () => {
       kept: true,
     });
     expect(saved.storage()).toBe(fake.storage);
-    const other = await fakeStorage();
-    const blocked = await started(other.storage, false);
-    expect(blocked.state().kept).toBe(false);
   });
 
   it("tells listeners when the state changes, with a new state object each time", () => {
@@ -104,7 +99,7 @@ describe("saved data", () => {
     const fake = await fakeStorage({ [ROLL_LOG_KEY]: [entry(1, "d6")] });
     const saved = createSavedData();
     saved.addRoll("d8", report);
-    saved.start(opened(fake.storage));
+    run(saved, opened(fake.storage));
     await settle();
     await settle();
     expect(saved.state().entries.map((e) => [e.id, e.input])).toStrictEqual([
@@ -133,7 +128,7 @@ describe("saved data", () => {
     const fake = await fakeStorage({ [PRESETS_KEY]: { hit: "d20", dmg: "d8" } });
     const opening = Promise.withResolvers<{ storage: Storage; kept: boolean }>();
     const saved = createSavedData();
-    saved.start(async () => {
+    run(saved, async () => {
       const result = await opening.promise;
       return result;
     });
@@ -171,7 +166,7 @@ describe("saved data", () => {
     expect.hasAssertions();
     const fake = await fakeStorage();
     const saved = createSavedData();
-    const stop = saved.start(opened(fake.storage));
+    const stop = run(saved, opened(fake.storage));
     await settle();
     await settle();
     await fake.otherTab(PRESETS_KEY, { hit: "d20" });
@@ -189,11 +184,27 @@ describe("saved data", () => {
     expect(saved.state().presets).toStrictEqual({ hit: "d20" });
   });
 
+  it("says storage isn't keeping data when it is blocked or fails to open", async () => {
+    expect.hasAssertions();
+    const other = await fakeStorage();
+    const blocked = await started(other.storage, false);
+    expect(blocked.state().kept).toBe(false);
+    const saved = createSavedData();
+    run(saved, async () => {
+      await settle();
+      throw new Error("blocked");
+    });
+    await settle();
+    await settle();
+    expect(saved.state().kept).toBe(false);
+    expect(saved.storage()).toBeNull();
+  });
+
   it("loads nothing when stopped before storage opens", async () => {
     expect.hasAssertions();
     const fake = await fakeStorage({ [PRESETS_KEY]: { hit: "d20" } });
     const saved = createSavedData();
-    const stop = saved.start(opened(fake.storage));
+    const stop = run(saved, opened(fake.storage));
     stop();
     await settle();
     await settle();

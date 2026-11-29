@@ -152,7 +152,12 @@ export function createSavedData(now: () => number = Date.now): SavedData {
     live: () => boolean,
     started: (stop: () => void) => void,
   ): Promise<void> {
-    const stop = await load(open, live);
+    let stop: (() => void) | null = null;
+    try {
+      stop = await load(open, live);
+    } catch {
+      if (live()) lost();
+    }
     if (stop === null) return;
     if (live()) started(stop);
     else stop();
