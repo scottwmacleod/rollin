@@ -2,30 +2,12 @@ import { roll } from "@rollin/engine";
 import { type FormEvent, type KeyboardEvent, useEffect, useMemo, useRef, useState } from "react";
 
 import { captureRoll, type RollSource } from "./analytics";
-import {
-  applyAdd,
-  applyBackup,
-  BACKUP_STATE_KEY,
-  type Backup,
-  type BackupData,
-  type BackupState,
-  buildBackup,
-  type Choices,
-  downloadBackup,
-  fingerprint,
-  type Incoming,
-  reminderDue,
-  trackState,
-} from "./backup";
+import { downloadBackup, reminderDue } from "./backup";
 import { CharacterDialog, type CharacterDialogMode } from "./CharacterDialog";
 import { CharacterPanel } from "./CharacterPanel";
 import {
   activeCharacter,
   addCharacter,
-  CHARACTERS_KEY,
-  cleanRoster,
-  loadRoster,
-  type Roster,
   removeCharacter,
   removeCharacterPreset,
   removeVariable,
@@ -35,7 +17,6 @@ import {
   setVariable,
   sortedCharacters,
   switchCharacter,
-  updateRoster,
 } from "./characters";
 import { CommandPalette } from "./CommandPalette";
 import { accept, complete } from "./completion";
@@ -46,30 +27,12 @@ import { Keypad } from "./Keypad";
 import { type PaletteRow, paletteRows } from "./palette";
 import { PresetChips } from "./PresetChips";
 import { PresetDialog, type PresetDialogMode, type PresetRef } from "./PresetDialog";
-import {
-  cleanPresets,
-  effectivePresets,
-  loadPresets,
-  PRESETS_KEY,
-  type PresetMap,
-  type PresetScope,
-  updatePresets,
-} from "./presets";
+import { effectivePresets, type PresetScope } from "./presets";
 import { PresetSidebar } from "./PresetSidebar";
 import { useUpdate } from "./pwa";
-import { type Entry, spoken } from "./Result";
+import { spoken } from "./Result";
 import { RollLog } from "./RollLog";
-import { addEntry, cleanLog, loadLog, mergeLoaded, ROLL_LOG_KEY, saveLog } from "./rollLog.ts";
-import {
-  DEFAULT_SETTINGS,
-  loadSettings,
-  parseSettings,
-  SETTINGS_KEY,
-  type Settings,
-  saveSettings,
-} from "./settings";
 import { SettingsDialog } from "./SettingsDialog";
-import { openStorage, type Storage } from "./storage";
 import { useSwipeClose } from "./swipeClose";
 import {
   Button,
@@ -89,6 +52,7 @@ import {
   MenuTrigger,
 } from "./ui";
 import { SMALL, TOUCH, useMedia, WIDE } from "./useMedia";
+import { useSavedData } from "./useSavedData";
 import { useScrollEdges } from "./useScrollEdges";
 import { VariableDialog, type VariableDialogMode } from "./VariableDialog";
 
@@ -96,15 +60,9 @@ export function App() {
   const [formula, setFormula] = useState("");
   const [historyNav, setHistoryNav] = useState<HistoryNav>(null);
   const [fresh, setFresh] = useState(false);
-  const [entries, setEntries] = useState<Entry[]>([]);
-  const saveLogSoon = useRef(false);
+  const [{ entries, kept, settings, backupState, presets, roster }, saved] = useSavedData();
   const [announcement, setAnnouncement] = useState("");
-  const [kept, setKept] = useState(true);
   const [confirming, setConfirming] = useState(false);
-  const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
-  const [backupState, setBackupState] = useState<BackupState>({});
-  const [presets, setPresets] = useState<PresetMap | null>(null);
-  const [roster, setRoster] = useState<Roster | null>(null);
   const [dialog, setDialog] = useState<PresetDialogMode | null>(null);
   const [characterDialog, setCharacterDialog] = useState<CharacterDialogMode | null>(null);
   const [variableDialog, setVariableDialog] = useState<VariableDialogMode | null>(null);
@@ -124,7 +82,6 @@ export function App() {
   const confirmYes = useRef<HTMLButtonElement>(null);
   const confirmFocus = useRef(false);
   const pendingCaret = useRef<number | null>(null);
-  const storage = useRef<Storage | null>(null);
   const input = useRef<HTMLInputElement>(null);
   const log = useRef<HTMLDivElement>(null);
   const sidebar = useRef<HTMLDivElement>(null);
@@ -162,117 +119,13 @@ export function App() {
   const suggesting = focused && !dismissed && completion.candidates.length > 0;
   const current = Math.min(highlighted, Math.max(completion.candidates.length - 1, 0));
 
-  useEffect(() => {
-    if (!saveLogSoon.current || !storage.current) return;
-    saveLogSoon.current = false;
-    void saveLog(storage.current, entries).catch(() => setKept(false));
-  }, [entries]);
-
-  useEffect(() => {
-    let cancelled = false;
-    let unsubscribe = () => {};
-    void openStorage().then(async ({ storage: opened, kept: ok }) => {
-      const saved = await loadLog(opened).catch(() => []);
-      const savedPresets = await loadPresets(opened).catch(() => ({}));
-      const savedRoster = await loadRoster(opened).catch(() => cleanRoster(undefined));
-      const savedSettings = await loadSettings(opened).catch(() => null);
-      const savedBackupState = await opened
-        .get<BackupState>(BACKUP_STATE_KEY)
-        .catch(() => undefined);
-      if (cancelled) return;
-      storage.current = opened;
-      {
-        const before = savedBackupState ?? {};
-        const data: BackupData = {
-          characters: savedRoster,
-          globalPresets: savedPresets,
-          settings: savedSettings ?? DEFAULT_SETTINGS,
-        };
-        const tracked = trackState(before, data, Date.now());
-        setBackupState(tracked);
-        if (tracked !== before) void opened.set(BACKUP_STATE_KEY, tracked).catch(() => {});
-      }
-      if (savedSettings) setSettings(savedSettings);
-      setKept(ok);
-      setPresets((current) => ({ ...savedPresets, ...current }));
-      setRoster((current) => current ?? savedRoster);
-      setEntries((current) => {
-        if (current.length > 0) saveLogSoon.current = true;
-        return mergeLoaded(saved, current);
-      });
-      const stopLog = opened.subscribe<Entry[]>(ROLL_LOG_KEY, (value) =>
-        setEntries(cleanLog(value)),
-      );
-      const stopSettings = opened.subscribe<unknown>(SETTINGS_KEY, (value) => {
-        setSettings(parseSettings(value));
-      });
-      const stopPresets = opened.subscribe<PresetMap>(PRESETS_KEY, (value) =>
-        setPresets(cleanPresets(value)),
-      );
-      const stopRoster = opened.subscribe<unknown>(CHARACTERS_KEY, (value) =>
-        setRoster(cleanRoster(value)),
-      );
-      unsubscribe = () => {
-        stopRoster();
-        stopLog();
-        stopSettings();
-        stopPresets();
-      };
-    });
-    return () => {
-      cancelled = true;
-      unsubscribe();
-    };
-  }, []);
-
-  function changeSettings(next: Settings) {
-    setSettings(next);
-    if (storage.current) void saveSettings(storage.current, next).catch(() => setKept(false));
-  }
-
-  function changeBackupState(next: BackupState) {
-    setBackupState(next);
-    if (storage.current) void storage.current.set(BACKUP_STATE_KEY, next).catch(() => {});
-  }
-
-  function markBackedUp(backup: Backup) {
-    changeBackupState({ exported: fingerprint(backup.data) });
-  }
+  const { changeSettings, changeRoster, changePresets, markBackedUp, importBackup, addFrom } =
+    saved;
 
   async function exportNow() {
-    if (!storage.current) return;
-    try {
-      const backup = await buildBackup(storage.current, { rollLog: false });
+    await saved.exportBackup((backup) => {
       downloadBackup(backup);
-      markBackedUp(backup);
-    } catch {
-      setKept(false);
-    }
-  }
-
-  async function importBackup(backup: Backup) {
-    if (!storage.current) throw new Error("no storage");
-    await applyBackup(storage.current, backup);
-    setRoster(backup.data.characters);
-    setPresets(backup.data.globalPresets);
-    setSettings(backup.data.settings);
-    if (backup.data.rollLog !== undefined) setEntries(backup.data.rollLog);
-    markBackedUp(backup);
-  }
-
-  async function addToData(incoming: Incoming, choices: Choices) {
-    if (!storage.current) throw new Error("no storage");
-    try {
-      const result = await applyAdd(storage.current, incoming, choices);
-      setRoster(result.roster);
-      setPresets(result.globalPresets);
-      return result;
-    } catch (failure) {
-      const current = storage.current;
-      setRoster(await loadRoster(current).catch(() => cleanRoster(undefined)));
-      setPresets(await loadPresets(current).catch(() => ({})));
-      throw failure;
-    }
+    });
   }
 
   function remember() {
@@ -420,8 +273,7 @@ export function App() {
 
   function clearLog() {
     setConfirming(false);
-    setEntries([]);
-    void storage.current?.delete(ROLL_LOG_KEY).catch(() => setKept(false));
+    saved.clearLog();
     input.current?.focus();
   }
 
@@ -431,8 +283,7 @@ export function App() {
       character: acting ?? undefined,
     });
     if ("ok" in report) captureRoll(report.ok.rolls, from);
-    saveLogSoon.current = true;
-    setEntries((current) => addEntry(current, text, report));
+    saved.addRoll(text, report);
     setRollCount((n) => n + 1);
     const preset = "ok" in report ? report.ok.preset : null;
     const what = preset === null ? text : `${preset[0]} (${preset[1]})`;
@@ -504,30 +355,6 @@ export function App() {
     } else if (acting) {
       await changeRoster((r) => removeCharacterPreset(r, acting.name, name));
     }
-  }
-
-  async function changeRoster(apply: (roster: Roster) => Roster) {
-    if (storage.current) {
-      try {
-        setRoster(await updateRoster(storage.current, apply));
-        return;
-      } catch {
-        setKept(false);
-      }
-    }
-    setRoster((r) => cleanRoster(apply(r ?? cleanRoster(undefined))));
-  }
-
-  async function changePresets(apply: (current: PresetMap) => PresetMap) {
-    if (storage.current) {
-      try {
-        setPresets(await updatePresets(storage.current, apply));
-        return;
-      } catch {
-        setKept(false);
-      }
-    }
-    setPresets((current) => apply(current ?? {}));
   }
 
   function formulaKeys(event: KeyboardEvent) {
@@ -662,10 +489,10 @@ export function App() {
           <SettingsDialog
             settings={settings}
             onChange={changeSettings}
-            storage={() => storage.current}
+            storage={saved.storage}
             onExported={markBackedUp}
             onImported={importBackup}
-            onAdded={addToData}
+            onAdded={addFrom}
             open={settingsOpen}
             onOpenChange={setSettingsOpen}
           />
@@ -703,7 +530,7 @@ export function App() {
           </Button>
           <Button
             type="button"
-            onClick={() => changeBackupState({ ...backupState, dismissedAt: Date.now() })}
+            onClick={() => saved.changeBackupState({ ...backupState, dismissedAt: Date.now() })}
             className="h-8 max-md:h-11 rounded-1 border border-control-line px-3 font-mono text-ui lowercase text-ink-body focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal-ink"
           >
             Not now

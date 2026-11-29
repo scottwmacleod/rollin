@@ -1,0 +1,285 @@
+import type { AddResult, Backup, BackupState, Choices, Incoming } from "./backup";
+import {
+  applyAdd,
+  applyBackup,
+  BACKUP_STATE_KEY,
+  buildBackup,
+  fingerprint,
+  trackState,
+} from "./backup";
+import type { Roster } from "./characters";
+import {
+  CHARACTERS_KEY,
+  cleanRoster,
+  DEFAULT_ROSTER,
+  loadRoster,
+  updateRoster,
+} from "./characters";
+import type { PresetMap } from "./presets";
+import { cleanPresets, loadPresets, PRESETS_KEY, updatePresets } from "./presets";
+import type { Entry } from "./Result";
+import { addEntry, cleanLog, loadLog, mergeLoaded, ROLL_LOG_KEY, saveLog } from "./rollLog.ts";
+import type { Settings } from "./settings";
+import {
+  DEFAULT_SETTINGS,
+  loadSettings,
+  parseSettings,
+  SETTINGS_KEY,
+  saveSettings,
+} from "./settings";
+import type { Storage } from "./storage";
+
+export interface SavedState {
+  entries: Entry[];
+  settings: Settings;
+  backupState: BackupState;
+  presets: PresetMap | null;
+  roster: Roster | null;
+  kept: boolean;
+}
+
+export interface SavedData {
+  state: () => SavedState;
+  subscribe: (listener: () => void) => () => void;
+  start: (open: () => Promise<{ storage: Storage; kept: boolean }>) => () => void;
+  storage: () => Storage | null;
+  addRoll: (input: string, report: Entry["report"]) => void;
+  clearLog: () => void;
+  changeSettings: (next: Settings) => void;
+  changeBackupState: (next: BackupState) => void;
+  changeRoster: (apply: (roster: Roster) => Roster) => Promise<void>;
+  changePresets: (apply: (presets: PresetMap) => PresetMap) => Promise<void>;
+  exportBackup: (hand: (backup: Backup) => void) => Promise<void>;
+  markBackedUp: (backup: Backup) => void;
+  importBackup: (backup: Backup) => Promise<void>;
+  addFrom: (incoming: Incoming, choices: Choices) => Promise<AddResult>;
+}
+
+async function orElse<T>(read: Promise<T>, fallback: T): Promise<T> {
+  try {
+    return await read;
+  } catch {
+    return fallback;
+  }
+}
+
+async function quietly(write: Promise<void>, onFailure?: () => void): Promise<void> {
+  try {
+    await write;
+  } catch {
+    onFailure?.();
+  }
+}
+
+export function createSavedData(now: () => number = Date.now): SavedData {
+  let current: SavedState = {
+    entries: [],
+    settings: DEFAULT_SETTINGS,
+    backupState: {},
+    presets: null,
+    roster: null,
+    kept: true,
+  };
+  let storage: Storage | null = null;
+  const listeners = new Set<() => void>();
+
+  function update(change: (state: SavedState) => Partial<SavedState>): void {
+    current = { ...current, ...change(current) };
+    for (const listener of listeners) listener();
+  }
+
+  function lost(): void {
+    update(() => ({ kept: false }));
+  }
+
+  function listen(opened: Storage): () => void {
+    const stops = [
+      opened.subscribe<unknown>(ROLL_LOG_KEY, (value) => {
+        update(() => ({ entries: cleanLog(value) }));
+      }),
+      opened.subscribe<unknown>(SETTINGS_KEY, (value) => {
+        update(() => ({ settings: parseSettings(value) }));
+      }),
+      opened.subscribe<unknown>(PRESETS_KEY, (value) => {
+        update(() => ({ presets: cleanPresets(value) }));
+      }),
+      opened.subscribe<unknown>(CHARACTERS_KEY, (value) => {
+        update(() => ({ roster: cleanRoster(value) }));
+      }),
+    ];
+    return () => {
+      for (const stop of stops) stop();
+    };
+  }
+
+  async function load(
+    open: () => Promise<{ storage: Storage; kept: boolean }>,
+    live: () => boolean,
+  ): Promise<(() => void) | null> {
+    const { storage: opened, kept } = await open();
+    const saved = await orElse(loadLog(opened), []);
+    const savedPresets = await orElse(loadPresets(opened), {});
+    const savedRoster = await orElse(loadRoster(opened), DEFAULT_ROSTER);
+    const savedSettings = await orElse(loadSettings(opened), null);
+    const before = (await orElse(opened.get<BackupState>(BACKUP_STATE_KEY), null)) ?? {};
+    if (!live()) return null;
+    storage = opened;
+    const backupState = trackState(
+      before,
+      {
+        characters: savedRoster,
+        globalPresets: savedPresets,
+        settings: savedSettings ?? DEFAULT_SETTINGS,
+      },
+      now(),
+    );
+    if (backupState !== before) void quietly(opened.set(BACKUP_STATE_KEY, backupState));
+    const early = current.entries.length > 0;
+    update((state) => ({
+      kept,
+      backupState,
+      settings: savedSettings ?? state.settings,
+      presets: { ...savedPresets, ...state.presets },
+      roster: state.roster ?? savedRoster,
+      entries: mergeLoaded(saved, state.entries),
+    }));
+    if (early) void quietly(saveLog(opened, current.entries), lost);
+    return listen(opened);
+  }
+
+  async function begin(
+    open: () => Promise<{ storage: Storage; kept: boolean }>,
+    live: () => boolean,
+    started: (stop: () => void) => void,
+  ): Promise<void> {
+    const stop = await load(open, live);
+    if (stop === null) return;
+    if (live()) started(stop);
+    else stop();
+  }
+
+  function changeBackupState(next: BackupState): void {
+    update(() => ({ backupState: next }));
+    if (storage) void quietly(storage.set(BACKUP_STATE_KEY, next));
+  }
+
+  function markBackedUp(backup: Backup): void {
+    changeBackupState({ exported: fingerprint(backup.data) });
+  }
+
+  function needStorage(): Storage {
+    if (!storage) throw new Error("no storage");
+    return storage;
+  }
+
+  return {
+    state: () => current,
+
+    subscribe: (listener) => {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+
+    start: (open) => {
+      let live = true;
+      let stop: (() => void) | null = null;
+      void begin(
+        open,
+        () => live,
+        (started) => {
+          stop = started;
+        },
+      );
+      return () => {
+        live = false;
+        stop?.();
+      };
+    },
+
+    storage: () => storage,
+
+    addRoll: (input, report) => {
+      update((state) => ({ entries: addEntry(state.entries, input, report) }));
+      if (storage) void quietly(saveLog(storage, current.entries), lost);
+    },
+
+    clearLog: () => {
+      update(() => ({ entries: [] }));
+      if (storage) void quietly(storage.delete(ROLL_LOG_KEY), lost);
+    },
+
+    changeSettings: (next) => {
+      update(() => ({ settings: next }));
+      if (storage) void quietly(saveSettings(storage, next), lost);
+    },
+
+    changeBackupState,
+
+    changeRoster: async (apply) => {
+      if (storage) {
+        try {
+          const roster = await updateRoster(storage, apply);
+          update(() => ({ roster }));
+          return;
+        } catch {
+          lost();
+        }
+      }
+      update((state) => ({ roster: cleanRoster(apply(state.roster ?? DEFAULT_ROSTER)) }));
+    },
+
+    changePresets: async (apply) => {
+      if (storage) {
+        try {
+          const presets = await updatePresets(storage, apply);
+          update(() => ({ presets }));
+          return;
+        } catch {
+          lost();
+        }
+      }
+      update((state) => ({ presets: apply(state.presets ?? {}) }));
+    },
+
+    exportBackup: async (hand) => {
+      if (!storage) return;
+      try {
+        const backup = await buildBackup(storage, { rollLog: false });
+        hand(backup);
+        markBackedUp(backup);
+      } catch {
+        lost();
+      }
+    },
+
+    markBackedUp,
+
+    importBackup: async (backup) => {
+      await applyBackup(needStorage(), backup);
+      const { data } = backup;
+      update((state) => ({
+        roster: data.characters,
+        presets: data.globalPresets,
+        settings: data.settings,
+        entries: data.rollLog ?? state.entries,
+      }));
+      markBackedUp(backup);
+    },
+
+    addFrom: async (incoming, choices) => {
+      const opened = needStorage();
+      try {
+        const result = await applyAdd(opened, incoming, choices);
+        update(() => ({ roster: result.roster, presets: result.globalPresets }));
+        return result;
+      } catch (error) {
+        const roster = await orElse(loadRoster(opened), DEFAULT_ROSTER);
+        const presets = await orElse(loadPresets(opened), {});
+        update(() => ({ roster, presets }));
+        throw error;
+      }
+    },
+  };
+}
