@@ -81,6 +81,7 @@ export function createSavedData(now: () => number = Date.now): SavedData {
     kept: true,
   };
   let storage: Storage | null = null;
+  let settingsChangedEarly = false;
   const listeners = new Set<() => void>();
 
   function update(change: (state: SavedState) => Partial<SavedState>): void {
@@ -124,12 +125,13 @@ export function createSavedData(now: () => number = Date.now): SavedData {
     const before = (await orElse(opened.get<BackupState>(BACKUP_STATE_KEY), null)) ?? {};
     if (!live()) return null;
     storage = opened;
+    const settings = settingsChangedEarly ? current.settings : (savedSettings ?? current.settings);
     const backupState = trackState(
       before,
       {
         characters: savedRoster,
         globalPresets: savedPresets,
-        settings: savedSettings ?? DEFAULT_SETTINGS,
+        settings,
       },
       now(),
     );
@@ -138,12 +140,13 @@ export function createSavedData(now: () => number = Date.now): SavedData {
     update((state) => ({
       kept,
       backupState,
-      settings: savedSettings ?? state.settings,
+      settings,
       presets: { ...savedPresets, ...state.presets },
       roster: state.roster ?? savedRoster,
       entries: mergeLoaded(saved, state.entries),
     }));
     if (early) void quietly(saveLog(opened, current.entries), lost);
+    if (settingsChangedEarly) void quietly(saveSettings(opened, settings), lost);
     return listen(opened);
   }
 
@@ -218,6 +221,7 @@ export function createSavedData(now: () => number = Date.now): SavedData {
     changeSettings: (next) => {
       update(() => ({ settings: next }));
       if (storage) void quietly(saveSettings(storage, next), lost);
+      else settingsChangedEarly = true;
     },
 
     changeBackupState,

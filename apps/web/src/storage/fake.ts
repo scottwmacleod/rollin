@@ -75,3 +75,13 @@ export async function failureOf(work: Promise<unknown>): Promise<unknown> {
     return error;
   }
 }
+
+export function opened(
+  storage: Storage,
+  kept = true,
+): () => Promise<{ storage: Storage; kept: boolean }> {
+  return async () => {
+    await settle();
+    return { storage, kept };
+  };
+}
