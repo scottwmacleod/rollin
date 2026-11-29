@@ -518,10 +518,10 @@
       "count": 1
     },
     "no-shadow": {
-      "count": 3
+      "count": 2
     },
     "no-use-before-define": {
-      "count": 3
+      "count": 2
     },
     "no-useless-return": {
       "count": 1
@@ -560,9 +560,6 @@
       "count": 23
     },
     "typescript/no-deprecated": {
-      "count": 1
-    },
-    "typescript/no-dynamic-delete": {
       "count": 1
     },
     "typescript/strict-boolean-expressions": {

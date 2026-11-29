@@ -8,15 +8,9 @@ import {
   trackState,
 } from "./backup";
 import type { Roster } from "./characters";
-import {
-  CHARACTERS_KEY,
-  cleanRoster,
-  DEFAULT_ROSTER,
-  loadRoster,
-  updateRoster,
-} from "./characters";
-import type { PresetMap } from "./presets";
-import { cleanPresets, loadPresets, PRESETS_KEY, updatePresets } from "./presets";
+import { CHARACTERS_KEY, cleanRoster, DEFAULT_ROSTER, loadRoster } from "./characters";
+import type { PresetData, PresetMap } from "./presets";
+import { cleanPresets, loadPresets, PRESETS_KEY } from "./presets";
 import type { Entry } from "./Result";
 import { addEntry, cleanLog, loadLog, mergeLoaded, ROLL_LOG_KEY, saveLog } from "./rollLog.ts";
 import type { Settings } from "./settings";
@@ -28,6 +22,7 @@ import {
   saveSettings,
 } from "./settings";
 import type { Storage } from "./storage";
+import { orElse, quietly } from "./storage/safely";
 
 export interface SavedState {
   entries: Entry[];
@@ -49,26 +44,18 @@ export interface SavedData {
   changeBackupState: (next: BackupState) => void;
   changeRoster: (apply: (roster: Roster) => Roster) => Promise<void>;
   changePresets: (apply: (presets: PresetMap) => PresetMap) => Promise<void>;
+  changePresetData: (apply: (data: PresetData) => PresetData) => Promise<void>;
   exportBackup: (hand: (backup: Backup) => void) => Promise<void>;
   markBackedUp: (backup: Backup) => void;
   importBackup: (backup: Backup) => Promise<void>;
   addFrom: (incoming: Incoming, choices: Choices) => Promise<AddResult>;
 }
 
-async function orElse<T>(read: Promise<T>, fallback: T): Promise<T> {
-  try {
-    return await read;
-  } catch {
-    return fallback;
-  }
-}
-
-async function quietly(write: Promise<void>, onFailure?: () => void): Promise<void> {
-  try {
-    await write;
-  } catch {
-    onFailure?.();
-  }
+function changedParts(before: PresetData, after: PresetData): Partial<SavedState> {
+  const parts: Partial<SavedState> = {};
+  if (after.globalPresets !== before.globalPresets) parts.presets = after.globalPresets;
+  if (after.roster !== before.roster) parts.roster = cleanRoster(after.roster);
+  return parts;
 }
 
 export function createSavedData(now: () => number = Date.now): SavedData {
@@ -175,6 +162,28 @@ export function createSavedData(now: () => number = Date.now): SavedData {
     changeBackupState({ exported: fingerprint(backup.data) });
   }
 
+  async function changePresetData(apply: (data: PresetData) => PresetData): Promise<void> {
+    if (storage) {
+      try {
+        const before = {
+          globalPresets: await loadPresets(storage),
+          roster: await loadRoster(storage),
+        };
+        const next = changedParts(before, apply(before));
+        if (next.presets) await storage.set(PRESETS_KEY, next.presets);
+        if (next.roster) await storage.set(CHARACTERS_KEY, next.roster);
+        update(() => ({ presets: before.globalPresets, roster: before.roster, ...next }));
+        return;
+      } catch {
+        lost();
+      }
+    }
+    update((state) => {
+      const before = { globalPresets: state.presets ?? {}, roster: state.roster ?? DEFAULT_ROSTER };
+      return changedParts(before, apply(before));
+    });
+  }
+
   function needStorage(): Storage {
     if (!storage) throw new Error("no storage");
     return storage;
@@ -226,30 +235,14 @@ export function createSavedData(now: () => number = Date.now): SavedData {
 
     changeBackupState,
 
+    changePresetData,
+
     changeRoster: async (apply) => {
-      if (storage) {
-        try {
-          const roster = await updateRoster(storage, apply);
-          update(() => ({ roster }));
-          return;
-        } catch {
-          lost();
-        }
-      }
-      update((state) => ({ roster: cleanRoster(apply(state.roster ?? DEFAULT_ROSTER)) }));
+      await changePresetData((data) => ({ ...data, roster: apply(data.roster) }));
     },
 
     changePresets: async (apply) => {
-      if (storage) {
-        try {
-          const presets = await updatePresets(storage, apply);
-          update(() => ({ presets }));
-          return;
-        } catch {
-          lost();
-        }
-      }
-      update((state) => ({ presets: apply(state.presets ?? {}) }));
+      await changePresetData((data) => ({ ...data, globalPresets: apply(data.globalPresets) }));
     },
 
     exportBackup: async (hand) => {

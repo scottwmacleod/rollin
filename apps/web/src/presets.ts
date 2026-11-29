@@ -1,6 +1,7 @@
 import { validatePresetName } from "@rollin/engine";
 
-import type { Tally } from "./characters";
+import type { Roster, Tally } from "./characters";
+import { removeCharacterPreset, setCharacterPreset } from "./characters";
 import type { Storage } from "./storage";
 
 export const PRESETS_KEY = "globalPresets";
@@ -25,6 +26,54 @@ export function sortedPresets(presets: PresetMap): [name: string, formula: strin
 }
 
 export type PresetScope = "character" | "global";
+
+export interface PresetRef {
+  name: string;
+  scope: PresetScope;
+}
+
+export interface PresetData {
+  globalPresets: PresetMap;
+  roster: Roster;
+}
+
+function withoutGlobal(presets: PresetMap, name: string): PresetMap {
+  return Object.fromEntries(Object.entries(presets).filter(([key]) => key !== name));
+}
+
+export function presetRemoved(data: PresetData, ref: PresetRef): PresetData {
+  if (ref.scope === "global") {
+    return { ...data, globalPresets: withoutGlobal(data.globalPresets, ref.name) };
+  }
+  return { ...data, roster: removeCharacterPreset(data.roster, data.roster.active, ref.name) };
+}
+
+export function presetSaved(
+  data: PresetData,
+  saved: PresetRef & { formula: string },
+  from: PresetRef | null,
+): PresetData {
+  const moved = from !== null && from.scope !== saved.scope;
+  const before = moved ? presetRemoved(data, from) : data;
+  if (saved.scope === "global") {
+    const kept =
+      from === null || moved
+        ? before.globalPresets
+        : withoutGlobal(before.globalPresets, from.name);
+    return { ...before, globalPresets: { ...kept, [saved.name]: saved.formula } };
+  }
+  const renamed = from !== null && !moved ? from.name : null;
+  return {
+    ...before,
+    roster: setCharacterPreset(
+      before.roster,
+      before.roster.active,
+      saved.name,
+      saved.formula,
+      renamed,
+    ),
+  };
+}
 
 export interface PresetEntry {
   name: string;

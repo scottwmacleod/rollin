@@ -4,7 +4,7 @@ import { type FormEvent, useState } from "react";
 import { caretLines } from "./caret";
 import type { Character } from "./characters";
 import { CONFIRM_NO, CONFIRM_YES, FIELD, OVERLAY, PRIMARY, SECONDARY } from "./dialogStyles";
-import type { PresetMap, PresetScope } from "./presets";
+import type { PresetMap, PresetRef, PresetScope } from "./presets";
 import {
   Button,
   Dialog,
@@ -22,11 +22,6 @@ import {
 export type PresetDialogMode =
   | { kind: "new"; formula: string }
   | { kind: "edit"; name: string; scope: PresetScope };
-
-export interface PresetRef {
-  name: string;
-  scope: PresetScope;
-}
 
 export function PresetDialog({
   mode,
