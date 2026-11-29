@@ -503,7 +503,7 @@
       "count": 1
     },
     "import/consistent-type-specifier-style": {
-      "count": 20
+      "count": 10
     },
     "import/max-dependencies": {
       "count": 1
@@ -517,14 +517,11 @@
     "max-params": {
       "count": 1
     },
-    "no-empty-function": {
+    "no-shadow": {
       "count": 3
     },
-    "no-shadow": {
-      "count": 9
-    },
     "no-use-before-define": {
-      "count": 8
+      "count": 3
     },
     "no-useless-return": {
       "count": 1
@@ -533,16 +530,7 @@
       "count": 2
     },
     "prefer-destructuring": {
-      "count": 2
-    },
-    "promise/always-return": {
       "count": 1
-    },
-    "promise/no-nesting": {
-      "count": 6
-    },
-    "promise/prefer-await-to-then": {
-      "count": 6
     },
     "react/jsx-filename-extension": {
       "count": 1
@@ -569,7 +557,7 @@
       "count": 1
     },
     "typescript/no-confusing-void-expression": {
-      "count": 29
+      "count": 23
     },
     "typescript/no-deprecated": {
       "count": 1
@@ -580,14 +568,8 @@
     "typescript/strict-boolean-expressions": {
       "count": 1
     },
-    "unicorn/catch-error-name": {
-      "count": 1
-    },
     "unicorn/consistent-function-scoping": {
       "count": 1
-    },
-    "unicorn/no-useless-undefined": {
-      "count": 4
     },
     "unicorn/prefer-at": {
       "count": 1
@@ -1438,9 +1420,6 @@
     }
   },
   "apps/web/src/palette.ts": {
-    "no-duplicate-imports": {
-      "count": 1
-    },
     "typescript/no-unsafe-type-assertion": {
       "count": 1
     },
