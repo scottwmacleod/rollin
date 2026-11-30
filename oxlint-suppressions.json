@@ -518,10 +518,10 @@
       "count": 1
     },
     "no-shadow": {
-      "count": 3
+      "count": 2
     },
     "no-use-before-define": {
-      "count": 3
+      "count": 2
     },
     "no-useless-return": {
       "count": 1
@@ -560,9 +560,6 @@
       "count": 23
     },
     "typescript/no-deprecated": {
-      "count": 1
-    },
-    "typescript/no-dynamic-delete": {
       "count": 1
     },
     "typescript/strict-boolean-expressions": {
@@ -1143,17 +1140,11 @@
     "unicorn/prefer-structured-clone": {
       "count": 1
     },
-    "vitest/prefer-expect-assertions": {
-      "count": 1
-    },
-    "vitest/prefer-expect-resolves": {
-      "count": 1
-    },
     "vitest/prefer-strict-equal": {
-      "count": 14
+      "count": 12
     },
     "vitest/require-top-level-describe": {
-      "count": 7
+      "count": 6
     }
   },
   "apps/web/src/characters.ts": {
@@ -1437,17 +1428,11 @@
     "unicorn/no-useless-undefined": {
       "count": 1
     },
-    "vitest/prefer-expect-assertions": {
-      "count": 1
-    },
-    "vitest/prefer-expect-resolves": {
-      "count": 1
-    },
     "vitest/prefer-strict-equal": {
-      "count": 6
+      "count": 4
     },
     "vitest/require-top-level-describe": {
-      "count": 3
+      "count": 2
     }
   },
   "apps/web/src/presets.ts": {

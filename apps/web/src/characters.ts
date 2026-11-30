@@ -226,12 +226,3 @@ export function removeCharacterPreset(roster: Roster, character: string, name: s
 export async function loadRoster(storage: Storage): Promise<Roster> {
   return cleanRoster(await storage.get<Roster>(CHARACTERS_KEY));
 }
-
-export async function updateRoster(
-  storage: Storage,
-  change: (roster: Roster) => Roster,
-): Promise<Roster> {
-  const next = cleanRoster(change(await loadRoster(storage)));
-  await storage.set(CHARACTERS_KEY, next);
-  return next;
-}

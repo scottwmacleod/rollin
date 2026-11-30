@@ -3,10 +3,8 @@ import { expect, test } from "vitest";
 import {
   activeCharacter,
   addCharacter,
-  CHARACTERS_KEY,
   cleanRoster,
   DEFAULT_ROSTER,
-  loadRoster,
   removeCharacter,
   removeVariable,
   renameCharacter,
@@ -14,10 +12,8 @@ import {
   setCharacterRules,
   setVariable,
   switchCharacter,
-  updateRoster,
 } from "./characters";
 import { effectivePresets } from "./presets";
-import { memoryStorage } from "./storage";
 
 test("a roster always has a character and an active one", () => {
   expect(cleanRoster(undefined)).toEqual(DEFAULT_ROSTER);
@@ -72,14 +68,6 @@ test("a character's preset shadows a global one of the same name", () => {
     { name: "hit", formula: "d20+5", scope: "character" },
     { name: "zap", formula: "d4", scope: "global" },
   ]);
-});
-
-test("updateRoster builds on what is saved, so another tab's character survives", async () => {
-  const storage = memoryStorage();
-  await storage.set(CHARACTERS_KEY, addCharacter(DEFAULT_ROSTER, "aria"));
-  const saved = await updateRoster(storage, (r) => addCharacter(r, "bo"));
-  expect(saved.characters.map((c) => c.name)).toEqual(["default", "aria", "bo"]);
-  expect(await loadRoster(storage)).toEqual(saved);
 });
 
 test("a character's game system and crit range are kept, cleaned and cleared", () => {

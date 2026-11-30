@@ -9,10 +9,8 @@ import {
   activeCharacter,
   addCharacter,
   removeCharacter,
-  removeCharacterPreset,
   removeVariable,
   renameCharacter,
-  setCharacterPreset,
   setCharacterRules,
   setVariable,
   sortedCharacters,
@@ -26,8 +24,14 @@ import { type HistoryNav, pastFormulas, stepHistory } from "./history";
 import { Keypad } from "./Keypad";
 import { type PaletteRow, paletteRows } from "./palette";
 import { PresetChips } from "./PresetChips";
-import { PresetDialog, type PresetDialogMode, type PresetRef } from "./PresetDialog";
-import { effectivePresets, type PresetScope } from "./presets";
+import { PresetDialog, type PresetDialogMode } from "./PresetDialog";
+import {
+  effectivePresets,
+  type PresetRef,
+  type PresetScope,
+  presetRemoved,
+  presetSaved,
+} from "./presets";
 import { PresetSidebar } from "./PresetSidebar";
 import { useUpdate } from "./pwa";
 import { spoken } from "./Result";
@@ -119,7 +123,7 @@ export function App() {
   const suggesting = focused && !dismissed && completion.candidates.length > 0;
   const current = Math.min(highlighted, Math.max(completion.candidates.length - 1, 0));
 
-  const { changeSettings, changeRoster, changePresets, markBackedUp, importBackup, addFrom } =
+  const { changeSettings, changeRoster, changePresetData, markBackedUp, importBackup, addFrom } =
     saved;
 
   async function exportNow() {
@@ -325,36 +329,23 @@ export function App() {
 
   async function savePreset(
     name: string,
-    text: string,
+    formula: string,
     scope: PresetScope,
     from: PresetRef | null,
   ) {
-    if (scope === "global") {
-      await changePresets((presets) => ({ ...presets, [name]: text }));
-    } else if (acting) {
-      await changeRoster((r) =>
-        setCharacterPreset(
-          r,
-          acting.name,
-          name,
-          text,
-          from?.scope === "character" ? from.name : null,
-        ),
-      );
-    }
-    if (from !== null && !(from.scope === scope && from.name === name)) await removePreset(from);
+    await changePresetData((data) =>
+      presetSaved(
+        data,
+        { character: acting?.name ?? data.roster.active, name, scope, formula },
+        from,
+      ),
+    );
   }
 
-  async function removePreset({ name, scope }: PresetRef) {
-    if (scope === "global") {
-      await changePresets((presets) => {
-        const next = { ...presets };
-        delete next[name];
-        return next;
-      });
-    } else if (acting) {
-      await changeRoster((r) => removeCharacterPreset(r, acting.name, name));
-    }
+  async function removePreset(ref: PresetRef) {
+    await changePresetData((data) =>
+      presetRemoved(data, { ...ref, character: acting?.name ?? data.roster.active }),
+    );
   }
 
   function formulaKeys(event: KeyboardEvent) {

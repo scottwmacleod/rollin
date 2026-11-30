@@ -128,7 +128,10 @@ describe("saved data", () => {
       const result = await opening.promise;
       return result;
     });
-    await saved.changePresets((p) => ({ ...p, hit: "d20+5" }));
+    await saved.changePresetData((d) => ({
+      ...d,
+      globalPresets: { ...d.globalPresets, hit: "d20+5" },
+    }));
     saved.changeSettings({ keypad: "on" });
     opening.resolve({ storage: fake.storage, kept: true });
     await settle();
@@ -143,7 +146,7 @@ describe("saved data", () => {
     const fake = await fakeStorage({ [CHARACTERS_KEY]: aria });
     const saved = await started(fake.storage);
     await saved.changeRoster((r) => setVariable(r, "aria", "dex", 2, null));
-    await saved.changePresets(() => ({ hit: "d20" }));
+    await saved.changePresetData((d) => ({ ...d, globalPresets: { hit: "d20" } }));
     saved.changeSettings({ keypad: "off" });
     await settle();
     expect(saved.state().roster?.characters[0]?.vars).toStrictEqual({ str: 3, dex: 2 });
@@ -284,7 +287,7 @@ describe("saved data", () => {
     expect.hasAssertions();
     const saved = createSavedData();
     await saved.changeRoster((r) => setVariable(r, DEFAULT_ROSTER.active, "str", 1, null));
-    await saved.changePresets(() => ({ hit: "d20" }));
+    await saved.changePresetData((d) => ({ ...d, globalPresets: { hit: "d20" } }));
     saved.changeSettings({ ...DEFAULT_SETTINGS, keypad: "on" });
     expect(saved.state().roster?.characters[0]?.vars).toStrictEqual({ str: 1 });
     expect(saved.state().presets).toStrictEqual({ hit: "d20" });
