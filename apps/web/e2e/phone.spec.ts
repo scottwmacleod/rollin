@@ -150,7 +150,9 @@ test("Clear is in the More menu on a phone, and asks first", async ({ page }) =>
   await expect(page.getByText("Rolls will appear here.")).toBeVisible();
 });
 
-test("after a roll, the keypad's next digit or die starts a new formula", async ({ page }) => {
+test("after a roll the keypad starts a new formula, but a failed roll stays open to fix", async ({
+  page,
+}) => {
   await page.addInitScript(() =>
     Object.assign(window, {
       __rollinDice: [
@@ -177,7 +179,7 @@ test("after a roll, the keypad's next digit or die starts a new formula", async 
   await expect(formula).toHaveValue("2d6+");
   await pad.getByRole("button", { name: "Roll" }).tap();
   await pad.getByRole("button", { name: "1", exact: true }).tap();
-  await expect(formula).toHaveValue("1");
+  await expect(formula).toHaveValue("2d6+1");
 });
 
 test("the header gives the character its full name, with icon buttons beside it", async ({

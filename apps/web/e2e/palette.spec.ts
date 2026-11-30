@@ -137,7 +137,9 @@ test("Enter rolls when no completion was chosen with the arrow keys", async ({ p
   await formula.fill("sta");
   await expect(page.getByRole("option", { name: "stab" })).toBeVisible();
   await formula.press("Enter");
-  await expect(log(page)).toContainText("is not a valid formula or a known preset");
+  await expect(page.locator("#formula-error")).toContainText(
+    "isn’t a formula or one of your presets",
+  );
   await formula.fill("sta");
   await formula.press("ArrowDown");
   await formula.press("Enter");

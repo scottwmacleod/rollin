@@ -1,0 +1,36 @@
+import { roll, scriptedDice } from "@rollin/engine";
+import { describe, expect, it } from "vitest";
+
+import { errorText } from "./errorText";
+
+function errorOf(line: string) {
+  const report = roll(line, scriptedDice([]), { globalPresets: { fireball: "8d6" } });
+  if (!("error" in report)) throw new Error(`expected ${line} to fail`);
+  return report.error;
+}
+
+describe("plain-language errors", () => {
+  it("a formula that stops after a sign says what to add, with an example", () => {
+    expect(errorText(errorOf("2d6+"))).toBe(
+      "The formula stops too soon. Add a number or dice after the last sign, like 2d6+3.",
+    );
+  });
+
+  it("a bare word where a number belongs is read as a variable missing its @", () => {
+    expect(errorText(errorOf("1d20+str"))).toBe("Variables start with @. Try 1d20+@str.");
+  });
+
+  it("a word that is neither a formula nor a preset says so plainly", () => {
+    expect(errorText(errorOf("banana"))).toBe("“banana” isn’t a formula or one of your presets.");
+  });
+
+  it("an unknown variable names the character that lacks it", () => {
+    expect(errorText(errorOf("1d20+@str"))).toBe("default has no variable called @str yet.");
+  });
+
+  it("any other mistake keeps the engine's own explanation, as a sentence", () => {
+    expect(errorText(errorOf("2d6 3"))).toBe(
+      "Expected ',' or the end of the formula, found number 3.",
+    );
+  });
+});
