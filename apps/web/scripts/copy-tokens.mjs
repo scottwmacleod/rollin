@@ -15,8 +15,6 @@ const copies = [
   [`${logos}/rollin-icon-192.png`, `${pub}/icons/icon-192.png`],
   [`${logos}/rollin-icon-512.png`, `${pub}/icons/icon-512.png`],
   [`${logos}/rollin-icon-maskable-512.png`, `${pub}/icons/icon-maskable-512.png`],
-  [`${logos}/rollin-wordmark-dark.svg`, `${pub}/rollin-wordmark-dark.svg`],
-  [`${logos}/rollin-wordmark-light.svg`, `${pub}/rollin-wordmark-light.svg`],
 ];
 for (const [from, to] of copies) {
   mkdirSync(dirname(to), { recursive: true });

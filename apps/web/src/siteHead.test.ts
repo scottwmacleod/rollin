@@ -24,18 +24,6 @@ describe("index.html head", () => {
     );
     expect(html).not.toContain("on its way");
   });
-
-  it("preloads only the wordmark the colour scheme shows, at high priority", async () => {
-    expect.hasAssertions();
-    const raw = await readText("apps/web/index.html");
-    const html = raw.replaceAll(/\s+/gu, " ");
-    expect(html).toContain(
-      '<link rel="preload" as="image" href="/rollin-wordmark-light.svg" media="(prefers-color-scheme: light)" fetchpriority="high" />',
-    );
-    expect(html).toContain(
-      '<link rel="preload" as="image" href="/rollin-wordmark-dark.svg" media="not (prefers-color-scheme: light)" fetchpriority="high" />',
-    );
-  });
 });
 
 describe("vercel headers", () => {
