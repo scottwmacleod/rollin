@@ -1,7 +1,8 @@
-/* sm_ core 26.11.35: Tailwind 4 theme, generated from tokens.json. Do not edit. */
+/* sm_ core 26.11.36 Spec sheet: Tailwind 4 theme. Keep it in step with tokens.json. */
 
 @theme inline {
   --color-ground: var(--sm-ground);
+  --color-dot: var(--sm-dot);
   --color-surface: var(--sm-surface);
   --color-surface-hover: var(--sm-surface-hover);
   --color-surface-sunken: var(--sm-surface-sunken);
@@ -33,6 +34,8 @@
   --spacing-space-8: var(--sm-space-8);
   --radius-0: var(--sm-radius-0);
   --radius-1: var(--sm-radius-1);
+  --radius-2: var(--sm-radius-2);
+  --radius-pill: var(--sm-radius-pill);
   --text-display-xl: 96px;
   --text-display-xl--line-height: 1;
   --text-display-xl--font-weight: 600;

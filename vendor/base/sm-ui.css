@@ -1,7 +1,7 @@
 :root {
-  --ui-background: var(--sm-ground);
+  --ui-background: var(--sm-surface);
   --ui-foreground: var(--sm-ink);
-  --ui-muted: light-dark(var(--sm-code-bg), var(--sm-line));
+  --ui-muted: var(--sm-surface-sunken);
   --ui-muted-foreground: var(--sm-ink-muted);
   --ui-border: var(--sm-line);
   --ui-input: var(--sm-control-line);
@@ -10,7 +10,7 @@
   --ui-destructive: var(--sm-danger);
   --ui-ring: var(--sm-signal-ink);
   --ui-ring-border: var(--sm-signal-ink);
-  --ui-radius: 6px;
+  --ui-radius: var(--sm-radius-1);
   --ui-font-sans: var(--sm-font-sans);
   --ui-font-mono: var(--sm-font-mono);
 }
@@ -30,7 +30,7 @@
     height: 36px;
     padding-inline: 14px;
     border: 1px solid transparent;
-    border-radius: var(--ui-radius);
+    border-radius: var(--sm-radius-pill);
     background: var(--ui-muted);
     color: var(--ui-foreground);
     font-family: var(--ui-font-sans);
@@ -47,8 +47,13 @@
       color 150ms ease-out,
       transform 100ms ease-out;
 
-    &:hover:not(:disabled, [data-disabled], [data-pending], [aria-disabled="true"]) {
-      background: color-mix(in oklab, var(--ui-muted) 86%, var(--ui-foreground));
+    &[data-variant="secondary"] {
+      border-color: var(--ui-input);
+
+      &:hover:not(:disabled, [data-disabled], [data-pending], [aria-disabled="true"]) {
+        border-color: var(--ui-foreground);
+        background: color-mix(in oklab, var(--ui-muted) 92%, var(--ui-foreground));
+      }
     }
 
     &:active:not(:disabled, [data-disabled], [data-pending], [aria-disabled="true"]) {
@@ -74,7 +79,7 @@
       font-weight: 600;
 
       &:hover:not(:disabled, [data-disabled], [data-pending], [aria-disabled="true"]) {
-        background: color-mix(in oklab, var(--ui-primary) 90%, var(--ui-primary-foreground));
+        background: var(--sm-signal-hover);
       }
     }
 
@@ -98,11 +103,12 @@
     }
 
     &[data-variant="destructive"] {
-      background: color-mix(in oklab, var(--ui-destructive) 14%, transparent);
+      border-color: color-mix(in oklab, var(--ui-destructive) 45%, transparent);
+      background: transparent;
       color: var(--ui-destructive);
 
       &:hover:not(:disabled, [data-disabled], [data-pending], [aria-disabled="true"]) {
-        background: color-mix(in oklab, var(--ui-destructive) 22%, transparent);
+        background: var(--sm-danger-tint);
       }
     }
 
