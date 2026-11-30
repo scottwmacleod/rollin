@@ -76,9 +76,12 @@ const MARKS: Record<Mark, string> = {
   exploded: "border-signal-ink bg-signal-tint after:sr-only after:content-['_exploded']",
 };
 
+const MAX_SHOWN_DICE = 30;
+
 function DieChip({ die }: { die: Shown }) {
   return (
     <span
+      data-die=""
       data-mark={die.mark}
       className={`rounded-full border px-1.5 py-0.5 ${
         die.mark
@@ -122,11 +125,16 @@ export function RollLine({ roll, showFormula }: { roll: Roll; showFormula: boole
           ) : (
             <span key={i} data-term="" className="flex flex-wrap items-baseline gap-1">
               <span className="text-ink-body">{cell.term} </span>
-              {cell.dice.map((die, j) => (
+              {cell.dice.slice(0, MAX_SHOWN_DICE).map((die, j) => (
                 <span key={j}>
                   <DieChip die={die} />{" "}
                 </span>
               ))}
+              {cell.dice.length > MAX_SHOWN_DICE && (
+                <span data-more="" className="text-ink-muted">
+                  +{cell.dice.length - MAX_SHOWN_DICE} more
+                </span>
+              )}
             </span>
           ),
         )}

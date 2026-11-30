@@ -106,6 +106,46 @@ test("an invalid formula shows the error and where it went wrong, accessibly", a
   expect(results.violations).toEqual([]);
 });
 
+test("an error keeps the formula box, Roll and the buttons beside it where they were", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.getByLabel("Formula").fill("2d6+");
+  const controls = [
+    page.getByLabel("Formula"),
+    page.getByRole("button", { name: "Roll", exact: true }),
+    page.getByRole("button", { name: "Keypad" }),
+    page.getByRole("button", { name: "Save as preset" }),
+  ];
+  const before = await Promise.all(
+    controls.map(async (control) => {
+      const box = await control.boundingBox();
+      return box?.y;
+    }),
+  );
+  await page.getByLabel("Formula").press("Enter");
+  await expect(page.locator("#formula-error")).toContainText("stops too soon");
+  const after = await Promise.all(
+    controls.map(async (control) => {
+      const box = await control.boundingBox();
+      return box?.y;
+    }),
+  );
+  expect(after).toEqual(before);
+});
+
+test("a huge roll shows the first 30 dice and a count of the rest, with the total in view", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.getByLabel("Formula").fill("1000d1000");
+  await page.getByLabel("Formula").press("Enter");
+  const entry = page.getByRole("tree", { name: "Roll log" }).getByRole("treeitem").first();
+  await expect(entry.locator("[data-term] [data-die]")).toHaveCount(30);
+  await expect(entry.locator("[data-more]")).toHaveText("+970 more");
+  await expect(entry.getByText("total", { exact: true })).toBeInViewport();
+});
+
 test("a formula over a hard limit is refused with the cap named", async ({ page }) => {
   await page.goto("/");
   await page.getByLabel("Formula").fill("1001d6");

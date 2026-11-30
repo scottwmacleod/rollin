@@ -109,7 +109,10 @@ test.describe("D&D 5e checks and crits", () => {
     await page.getByRole("button", { name: "New character" }).click();
     const dialog = page.getByRole("dialog");
     await dialog.getByLabel("Name").fill("aria");
+    await expect(dialog).toContainText("Pick a game system to apply its crit rules.");
+    await expect(dialog).not.toContainText("Under D&D 5e");
     await dialog.getByLabel("Game system").selectOption("dnd5e");
+    await expect(dialog).toContainText("Under D&D 5e a natural 20 on an attack");
     await dialog.getByLabel("Crit range").fill("1");
     await expect(dialog).toContainText("crit range is a whole number from 2 to 20");
     await expect(dialog.getByRole("button", { name: "Create" })).toBeDisabled();

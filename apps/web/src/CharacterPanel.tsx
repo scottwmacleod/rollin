@@ -67,13 +67,11 @@ export function CharacterPanel({
 
       <aside aria-labelledby="variables-heading" className="flex flex-col gap-3">
         <div className="flex items-center justify-between gap-2">
-          <div className="flex min-w-0 items-baseline gap-2">
+          <div className="flex min-w-0 flex-wrap items-baseline gap-x-2">
             <h2 id="variables-heading" className="m-0 shrink-0 text-sm font-medium text-ink-body">
               Variables{active === null ? "" : ` · ${characterTitle(active)}`}
             </h2>
-            {active !== null && vars.length === 0 && (
-              <span className="truncate text-xs text-ink-muted">No variables yet</span>
-            )}
+            {vars.length === 0 && <span className="text-xs text-ink-muted">No variables yet</span>}
           </div>
           <Button
             type="button"
