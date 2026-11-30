@@ -16,10 +16,6 @@ permissions:
   contents: write
   pull-requests: write
 
-concurrency:
-  group: sm-auto-merge-${{ github.repository }}-${{ github.event.pull_request.number }}
-  cancel-in-progress: true
-
 jobs:
   auto-merge:
     if: >-
@@ -30,6 +26,9 @@ jobs:
         (github.event.action != 'labeled' && github.event.action != 'unlabeled') ||
         github.event.label.name == (inputs.hold-label || 'hold')
       )
+    concurrency:
+      group: sm-auto-merge-${{ github.repository }}-${{ github.event.pull_request.number }}
+      cancel-in-progress: true
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
