@@ -94,7 +94,7 @@
       "count": 7
     },
     "require-unicode-regexp": {
-      "count": 22
+      "count": 18
     },
     "typescript/no-unsafe-assignment": {
       "count": 2
@@ -348,7 +348,7 @@
       "count": 1
     },
     "require-unicode-regexp": {
-      "count": 21
+      "count": 18
     },
     "typescript/consistent-type-imports": {
       "count": 7
@@ -609,13 +609,10 @@
       "count": 1
     },
     "import/consistent-type-specifier-style": {
-      "count": 4
+      "count": 1
     },
     "jsx-a11y/no-autofocus": {
       "count": 1
-    },
-    "no-nested-ternary": {
-      "count": 2
     },
     "react/jsx-filename-extension": {
       "count": 1
@@ -643,15 +640,9 @@
     },
     "typescript/strict-void-return": {
       "count": 2
-    },
-    "unicorn/no-nested-ternary": {
-      "count": 1
     }
   },
   "apps/web/src/CharacterPanel.tsx": {
-    "import/consistent-type-specifier-style": {
-      "count": 2
-    },
     "react/jsx-filename-extension": {
       "count": 1
     },

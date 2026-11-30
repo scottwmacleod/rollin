@@ -2,6 +2,7 @@ import { MAX_INT, validateVariableName } from "@rollin/engine";
 import { type FormEvent, useState } from "react";
 
 import type { Character } from "./characters";
+import { characterTitle } from "./characters";
 import { FIELD, OVERLAY } from "./dialogStyles";
 import {
   Button,
@@ -91,7 +92,8 @@ export function VariableDialog({
               {editing === null ? "New variable" : `Edit @${editing}`}
             </DialogTitle>
             <DialogDescription className="m-0 text-sm text-ink-muted">
-              A whole number on {character.name}. Use it in a formula as @name, as in d20+@str.
+              A whole number on {characterTitle(character)}. Use it in a formula as @name, as in
+              d20+@str.
             </DialogDescription>
           </div>
 
@@ -119,7 +121,7 @@ export function VariableDialog({
             )}
             {replaces && (
               <span className="text-sm text-ink-muted">
-                @{stored} is already set on {character.name}. Saving replaces it.
+                @{stored} is already set on {characterTitle(character)}. Saving replaces it.
               </span>
             )}
           </Field>

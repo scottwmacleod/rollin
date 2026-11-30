@@ -1,5 +1,5 @@
 import type { Character } from "./characters";
-import { sortedVars } from "./characters";
+import { characterTitle, sortedVars } from "./characters";
 import type { PresetEntry } from "./presets";
 
 export type PaletteGroup = "Presets" | "Characters" | "Commands";
@@ -33,7 +33,7 @@ export interface PaletteRow {
 
 export interface PaletteData {
   presets: readonly PresetEntry[];
-  characters: readonly string[];
+  characters: readonly Character[];
   active: Character;
   hasLog: boolean;
 }
@@ -64,7 +64,7 @@ export function paletteRows(data: PaletteData): PaletteRow[] {
     })),
     {
       value: `edit-character:${data.active.name}`,
-      label: `Edit character ${data.active.name}`,
+      label: `Edit character ${characterTitle(data.active)}`,
       group: "Commands",
       searchOnly: true,
       action: { type: "edit-character", name: data.active.name },
@@ -86,13 +86,13 @@ export function paletteRows(data: PaletteData): PaletteRow[] {
       group: "Presets",
       action: { type: "roll", name: p.name },
     })),
-    ...data.characters.map((name): PaletteRow => ({
-      value: `switch:${name}`,
-      label: name,
-      detail: name === data.active.name ? "active" : undefined,
+    ...data.characters.map((character): PaletteRow => ({
+      value: `switch:${character.name}`,
+      label: characterTitle(character),
+      detail: character.name === data.active.name ? "active" : undefined,
       group: "Characters",
       searchOnly: true,
-      action: { type: "switch", name },
+      action: { type: "switch", name: character.name },
     })),
     ...commands,
     ...edits,

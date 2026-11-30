@@ -598,14 +598,14 @@ test.describe("characters and variables", () => {
 
     await page.getByRole("button", { name: "New character" }).click();
     const dialog = page.getByRole("dialog");
-    await dialog.getByLabel("Name").fill("roll");
-    await expect(dialog).toContainText("it is reserved");
+    await dialog.getByLabel("Name").fill("!!!");
+    await expect(dialog).toContainText("Use at least one letter or number.");
     await expect(dialog.getByRole("button", { name: "Create" })).toBeDisabled();
-    await dialog.getByLabel("Name").fill("Aria");
+    await dialog.getByLabel("Name").fill("Aria Moonwhisper");
     expect((await (await axe(page)).analyze()).violations).toEqual([]);
     await dialog.getByRole("button", { name: "Create" }).click();
     await expect(dialog).toBeHidden();
-    await expect(characters.getByRole("button", { name: /^aria/ })).toHaveAttribute(
+    await expect(characters.getByRole("button", { name: /^aria/iu })).toHaveAttribute(
       "aria-pressed",
       "true",
     );
@@ -626,7 +626,7 @@ test.describe("characters and variables", () => {
       "default has no variable called @str yet.",
     );
 
-    await characters.getByRole("button", { name: /^aria/ }).click();
+    await characters.getByRole("button", { name: /^aria/iu }).click();
     await expect(variables).toContainText("@str");
     expect((await (await axe(page)).analyze()).violations).toEqual([]);
   });
@@ -685,7 +685,7 @@ test.describe("characters and variables", () => {
     await newCharacter(a, "aria");
     await setVariable(a, "str", "3");
     const characters = b.getByRole("complementary", { name: "Characters" });
-    await expect(characters.getByRole("button", { name: /^aria/ })).toHaveAttribute(
+    await expect(characters.getByRole("button", { name: /^aria/iu })).toHaveAttribute(
       "aria-pressed",
       "true",
     );

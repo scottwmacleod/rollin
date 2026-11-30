@@ -11,7 +11,8 @@ import {
   addCharacter,
   removeCharacter,
   removeVariable,
-  renameCharacter,
+  characterTitle,
+  setCharacterTitle,
   setCharacterRules,
   setVariable,
   sortedCharacters,
@@ -103,7 +104,7 @@ export function App() {
         ? []
         : paletteRows({
             presets: available,
-            characters: sortedCharacters(roster).map((c) => c.name),
+            characters: sortedCharacters(roster),
             active: acting,
             hasLog: entries.length > 0,
           }),
@@ -435,12 +436,16 @@ export function App() {
             <Dialog open={overlay.type === "side"} onOpenChange={openSide}>
               <DialogTrigger
                 aria-label={
-                  acting === null ? "Characters and presets" : `Character: ${acting.name}`
+                  acting === null
+                    ? "Characters and presets"
+                    : `Character: ${characterTitle(acting)}`
                 }
                 render={<Button type="button" variant="outline" size="sm" />}
                 className="min-w-0 max-w-40"
               >
-                <span className="truncate">{acting?.name ?? "Characters"}</span>
+                <span className="truncate">
+                  {acting === null ? "Characters" : characterTitle(acting)}
+                </span>
                 <span aria-hidden="true" className="text-ink-muted">
                   ▾
                 </span>
@@ -712,12 +717,12 @@ export function App() {
         <CharacterDialog
           mode={overlay.mode}
           roster={roster}
-          onSave={async (name, from, rules) =>
+          onSave={async ({ name, from, rules, title }) =>
             changeRoster((r) =>
-              setCharacterRules(
-                from === null ? addCharacter(r, name) : renameCharacter(r, from, name),
+              setCharacterTitle(
+                setCharacterRules(from === null ? addCharacter(r, name) : r, name, rules),
                 name,
-                rules,
+                title,
               ),
             )
           }

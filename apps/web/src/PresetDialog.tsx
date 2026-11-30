@@ -3,6 +3,7 @@ import { type FormEvent, useState } from "react";
 
 import { caretLines } from "./caret";
 import type { Character } from "./characters";
+import { characterTitle } from "./characters";
 import { FIELD, OVERLAY } from "./dialogStyles";
 import { errorText } from "./errorText";
 import type { PresetMap, PresetRef, PresetScope } from "./presets";
@@ -152,7 +153,7 @@ export function PresetDialog({
                 checked={scope === "character"}
                 onChange={() => setScope("character")}
               />
-              Only {character.name}
+              Only {characterTitle(character)}
             </label>
             <label className="flex items-center gap-2 text-sm">
               <input

@@ -57,13 +57,14 @@ A **backup** with `"kind": "full"` holds everything. It is what Export writes, a
 
 Each character has these fields:
 
-| Field       | Meaning                                                                                         |
-| ----------- | ----------------------------------------------------------------------------------------------- |
-| `name`      | The character's name.                                                                           |
-| `vars`      | Variable name to whole number. Use lowercase names matching `[a-z][a-z0-9_]*`, as the app does. |
-| `presets`   | Preset name to formula. Use lowercase names matching `[a-z][a-z0-9_-]*`, as the app does.       |
-| `system`    | Optional. `"dnd5e"` is the only game system.                                                    |
-| `critRange` | Optional. 2 to 20; the lowest kept d20 that is a critical hit. Left out for the default, 20.    |
+| Field       | Meaning                                                                                                                                                                                          |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `name`      | The character's name.                                                                                                                                                                            |
+| `title`     | Optional. The name as typed, such as `Grog Strongjaw`, shown in the app. Up to 40 characters. `name` is the handle made from it (`grog-strongjaw`), which stays the same when the title changes. |
+| `vars`      | Variable name to whole number. Use lowercase names matching `[a-z][a-z0-9_]*`, as the app does.                                                                                                  |
+| `presets`   | Preset name to formula. Use lowercase names matching `[a-z][a-z0-9_-]*`, as the app does.                                                                                                        |
+| `system`    | Optional. `"dnd5e"` is the only game system.                                                                                                                                                     |
+| `critRange` | Optional. 2 to 20; the lowest kept d20 that is a critical hit. Left out for the default, 20.                                                                                                     |
 
 After choosing a full backup, the app offers **Add** or **Replace**.
 

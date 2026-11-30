@@ -9,12 +9,14 @@ import {
   validateVariableName,
 } from "@rollin/engine";
 
+import { cleanTitle } from "./characterNames";
 import type { Storage } from "./storage";
 
 export const CHARACTERS_KEY = "characters";
 
 export interface Character {
   name: string;
+  title?: string;
   vars: Record<string, number>;
   presets: Record<string, string>;
   system?: GameSystem;
@@ -82,8 +84,10 @@ function cleanCharacter(value: unknown, tally?: Tally): Character | null {
     typeof value.critRange === "number" && isCritRange(value.critRange) && value.critRange < 20
       ? value.critRange
       : undefined;
+  const title = cleanTitle(value.title);
   return {
     name: checked.name,
+    ...(title !== undefined && title !== checked.name && { title }),
     vars,
     presets,
     ...(system ? { system } : {}),
@@ -153,6 +157,17 @@ export function setCharacterRules(roster: Roster, name: string, rules: Rules): R
       ? { critRange: rules.critRange }
       : {}),
   }));
+}
+
+export function characterTitle(character: Character): string {
+  return character.title ?? character.name;
+}
+
+export function setCharacterTitle(roster: Roster, name: string, title: string): Roster {
+  const clean = cleanTitle(title);
+  return mapCharacter(roster, name, ({ title: _t, ...rest }) =>
+    clean === undefined || clean === rest.name ? rest : { ...rest, title: clean },
+  );
 }
 
 export function renameCharacter(roster: Roster, from: string, to: string): Roster {
