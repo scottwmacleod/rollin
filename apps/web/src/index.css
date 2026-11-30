@@ -51,15 +51,18 @@ button,
   -webkit-tap-highlight-color: transparent;
 }
 
-.wordmark-light {
-  display: none;
+.wordmark-cursor {
+  fill: var(--sm-signal);
+  animation: sm-blink var(--sm-duration-blink) steps(1) infinite;
 }
-@media (prefers-color-scheme: light) {
-  .wordmark-light {
-    display: block;
+@media (prefers-reduced-motion: reduce) {
+  .wordmark-cursor {
+    animation: none;
   }
-  .wordmark-dark {
-    display: none;
+}
+@media print {
+  .wordmark-cursor {
+    animation: none;
   }
 }
 
