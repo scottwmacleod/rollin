@@ -5,6 +5,7 @@ import {
   BACKUP_STATE_KEY,
   buildBackup,
   fingerprint,
+  reminderDue,
   trackState,
 } from "./backup";
 import type { Roster } from "./characters";
@@ -28,6 +29,7 @@ export interface SavedState {
   entries: Entry[];
   settings: Settings;
   backupState: BackupState;
+  backupDue: boolean;
   presets: PresetMap | null;
   roster: Roster | null;
   kept: boolean;
@@ -41,7 +43,7 @@ export interface SavedData {
   addRoll: (input: string, report: Entry["report"]) => void;
   clearLog: () => void;
   changeSettings: (next: Settings) => void;
-  changeBackupState: (next: BackupState) => void;
+  dismissBackupReminder: () => void;
   changeRoster: (apply: (roster: Roster) => Roster) => Promise<void>;
   changePresetData: (apply: (data: PresetData) => PresetData) => Promise<void>;
   exportBackup: (hand: (backup: Backup) => void) => Promise<void>;
@@ -66,6 +68,7 @@ export function createSavedData(now: () => number = Date.now): SavedData {
     entries: [],
     settings: DEFAULT_SETTINGS,
     backupState: {},
+    backupDue: false,
     presets: null,
     roster: null,
     kept: true,
@@ -75,7 +78,8 @@ export function createSavedData(now: () => number = Date.now): SavedData {
   const listeners = new Set<() => void>();
 
   function update(change: (state: SavedState) => Partial<SavedState>): void {
-    current = { ...current, ...change(current) };
+    const next = { ...current, ...change(current) };
+    current = { ...next, backupDue: reminderDue(next.backupState, now()) };
     for (const listener of listeners) listener();
   }
 
@@ -229,9 +233,7 @@ export function createSavedData(now: () => number = Date.now): SavedData {
         stop?.();
       };
     },
-
     storage: () => storage,
-
     addRoll: (input, report) => {
       update((state) => ({ entries: addEntry(state.entries, input, report) }));
       if (storage) void quietly(saveLog(storage, current.entries), lost);
@@ -248,10 +250,10 @@ export function createSavedData(now: () => number = Date.now): SavedData {
       else settingsChangedEarly = true;
     },
 
-    changeBackupState,
-
+    dismissBackupReminder: () => {
+      changeBackupState({ ...current.backupState, dismissedAt: now() });
+    },
     changePresetData,
-
     changeRoster: async (apply) => {
       await changePresetData((data) => ({ ...data, roster: apply(data.roster) }));
     },
@@ -268,7 +270,6 @@ export function createSavedData(now: () => number = Date.now): SavedData {
     },
 
     markBackedUp,
-
     importBackup: async (backup) => {
       await applyBackup(needStorage(), backup);
       const { data } = backup;
