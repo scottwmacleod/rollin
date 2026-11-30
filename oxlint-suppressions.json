@@ -503,7 +503,7 @@
       "count": 1
     },
     "import/consistent-type-specifier-style": {
-      "count": 10
+      "count": 9
     },
     "import/max-dependencies": {
       "count": 1
@@ -518,10 +518,10 @@
       "count": 1
     },
     "no-shadow": {
-      "count": 2
+      "count": 1
     },
     "no-use-before-define": {
-      "count": 2
+      "count": 1
     },
     "no-useless-return": {
       "count": 1
@@ -557,7 +557,7 @@
       "count": 1
     },
     "typescript/no-confusing-void-expression": {
-      "count": 23
+      "count": 22
     },
     "typescript/no-deprecated": {
       "count": 1

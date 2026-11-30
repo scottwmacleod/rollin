@@ -17,10 +17,11 @@ import {
   switchCharacter,
 } from "./characters";
 import { CommandPalette } from "./CommandPalette";
-import { accept, complete } from "./completion";
 import { dieSource } from "./dice";
+import type { BoxEvent, FormulaBox } from "./formulaBox";
+import { EMPTY_BOX, stepBox, suggestions } from "./formulaBox";
 import { CompletionList } from "./FormulaCompletion";
-import { type HistoryNav, pastFormulas, stepHistory } from "./history";
+import { pastFormulas } from "./history";
 import { Keypad } from "./Keypad";
 import { type PaletteRow, paletteRows } from "./palette";
 import { PresetChips } from "./PresetChips";
@@ -61,9 +62,8 @@ import { useScrollEdges } from "./useScrollEdges";
 import { VariableDialog, type VariableDialogMode } from "./VariableDialog";
 
 export function App() {
-  const [formula, setFormula] = useState("");
-  const [historyNav, setHistoryNav] = useState<HistoryNav>(null);
-  const [fresh, setFresh] = useState(false);
+  const [box, setBox] = useState<FormulaBox>(EMPTY_BOX);
+  const formula = box.text;
   const [{ entries, kept, settings, backupState, presets, roster }, saved] = useSavedData();
   const [announcement, setAnnouncement] = useState("");
   const [confirming, setConfirming] = useState(false);
@@ -75,11 +75,6 @@ export function App() {
   const [sideOpen, setSideOpen] = useState(false);
   const swipe = useSwipeClose(() => setSideOpen(false));
   const [rollCount, setRollCount] = useState(0);
-  const [caret, setCaret] = useState<number | null>(null);
-  const [focused, setFocused] = useState(false);
-  const [highlighted, setHighlighted] = useState(0);
-  const [armed, setArmed] = useState(false);
-  const [dismissed, setDismissed] = useState(false);
   const opener = useRef<HTMLElement | null>(null);
   const paletteFrom = useRef<HTMLElement | null>(null);
   const handoff = useRef(false);
@@ -112,16 +107,17 @@ export function App() {
           }),
     [available, acting, roster, entries.length],
   );
-  const completion = useMemo(
-    () =>
-      complete(formula, caret ?? formula.length, {
+  const boxContext = useMemo(
+    () => ({
+      past: pastFormulas(entries.map((e) => e.input)),
+      data: {
         presets: available?.map((p) => p.name) ?? [],
         variables: acting === null ? [] : Object.keys(acting.vars),
-      }),
-    [formula, caret, available, acting],
+      },
+    }),
+    [entries, available, acting],
   );
-  const suggesting = focused && !dismissed && completion.candidates.length > 0;
-  const current = Math.min(highlighted, Math.max(completion.candidates.length - 1, 0));
+  const shown = suggestions(box, boxContext.data);
 
   const { changeSettings, changeRoster, changePresetData, markBackedUp, importBackup, addFrom } =
     saved;
@@ -166,16 +162,18 @@ export function App() {
     const at = pendingCaret.current;
     pendingCaret.current = null;
     if (at !== null) input.current?.setSelectionRange(at, at);
-  }, [formula]);
+  }, [box]);
 
   useEffect(() => {
-    if (!focused) return;
+    if (!box.focused) return;
     const follow = () => {
-      if (document.activeElement === input.current) setCaret(input.current?.selectionStart ?? null);
+      if (document.activeElement !== input.current) return;
+      const at = input.current?.selectionStart ?? null;
+      setBox((current) => stepBox(current, { type: "caret", at }, boxContext).box);
     };
     document.addEventListener("selectionchange", follow);
     return () => document.removeEventListener("selectionchange", follow);
-  }, [focused]);
+  }, [box.focused, boxContext]);
 
   useEffect(() => {
     if (confirming && confirmFocus.current) {
@@ -183,23 +181,6 @@ export function App() {
       confirmYes.current?.focus();
     }
   }, [confirming]);
-
-  function changeFormula(next: string) {
-    setHistoryNav(null);
-    setFresh(false);
-    setFormula(next);
-    setHighlighted(0);
-    setArmed(false);
-    setDismissed(false);
-  }
-
-  function pick(candidate: string) {
-    const done = accept(formula, caret ?? formula.length, completion, candidate);
-    pendingCaret.current = done.caret;
-    setCaret(done.caret);
-    changeFormula(done.line);
-    input.current?.focus();
-  }
 
   function openPalette(next: boolean) {
     if (next) {
@@ -298,35 +279,6 @@ export function App() {
     );
   }
 
-  function submit(event?: FormEvent) {
-    event?.preventDefault();
-    const text = formula.trim();
-    const recalled = historyNav !== null;
-    setHistoryNav(null);
-    if (text === "") return;
-    rollLine(text, recalled ? "history" : "input");
-    setFresh(true);
-  }
-
-  function stepThroughHistory(event: KeyboardEvent): boolean {
-    if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return false;
-    if (event.shiftKey || event.altKey || event.ctrlKey || event.metaKey) return false;
-    const step = stepHistory(
-      pastFormulas(entries.map((e) => e.input)),
-      historyNav,
-      event.key === "ArrowUp" ? "up" : "down",
-      formula,
-    );
-    if (step === null) return false;
-    event.preventDefault();
-    pendingCaret.current = step.text.length;
-    setCaret(step.text.length);
-    changeFormula(step.text);
-    setHistoryNav(step.nav);
-    setDismissed(true);
-    return true;
-  }
-
   async function savePreset(
     name: string,
     formula: string,
@@ -348,35 +300,6 @@ export function App() {
     );
   }
 
-  function formulaKeys(event: KeyboardEvent) {
-    if (event.nativeEvent.isComposing) return;
-    if (suggesting) {
-      const count = completion.candidates.length;
-      if (event.key === "ArrowDown" || event.key === "ArrowUp") {
-        event.preventDefault();
-        setArmed(true);
-        setHighlighted((current + (event.key === "ArrowDown" ? 1 : count - 1)) % count);
-        return;
-      }
-      const chosen = completion.candidates[current];
-      if (
-        chosen !== undefined &&
-        ((event.key === "Tab" && !event.shiftKey) || (event.key === "Enter" && armed))
-      ) {
-        event.preventDefault();
-        pick(chosen);
-        return;
-      }
-      if (event.key === "Escape") {
-        event.preventDefault();
-        setDismissed(true);
-        return;
-      }
-    }
-    if (stepThroughHistory(event)) return;
-    focusLog(event);
-  }
-
   function focusLog(event: KeyboardEvent) {
     if (event.key !== "Escape") return;
     const items = log.current?.querySelectorAll<HTMLElement>('[role="treeitem"]');
@@ -385,7 +308,36 @@ export function App() {
     const current = log.current?.querySelector<HTMLElement>('[role="treeitem"][tabindex="0"]');
     (current ?? items[items.length - 1])?.focus();
   }
-
+  function send(event: BoxEvent, keyboard?: KeyboardEvent) {
+    const result = stepBox(box, event, boxContext);
+    setBox(result.box);
+    if (result.handled) keyboard?.preventDefault();
+    const { effect } = result;
+    if (effect?.type === "caret") {
+      pendingCaret.current = effect.at;
+      input.current?.focus();
+    }
+    if (effect?.type === "roll") rollLine(effect.text, effect.from);
+    if (effect?.type === "log" && keyboard) focusLog(keyboard);
+  }
+  function typeFormula(text: string) {
+    send({ type: "type", text });
+  }
+  function tapKeypad(text: string) {
+    send({ type: "type", text, caret: null });
+  }
+  function pickSuggestion(candidate: string) {
+    send({ type: "pick", candidate });
+  }
+  function submit(event?: FormEvent) {
+    event?.preventDefault();
+    send({ type: "submit" });
+  }
+  function formulaKeys(event: KeyboardEvent) {
+    if (event.nativeEvent.isComposing) return;
+    const modified = event.altKey || event.ctrlKey || event.metaKey;
+    send({ type: "key", key: event.key, shift: event.shiftKey, modified }, event);
+  }
   const panels = (
     <>
       <CharacterPanel
@@ -601,7 +553,7 @@ export function App() {
               <FieldLabel className="text-sm text-ink-body max-md:sr-only">Formula</FieldLabel>
               <Input
                 value={formula}
-                onValueChange={changeFormula}
+                onValueChange={typeFormula}
                 placeholder="2d6+3"
                 autoComplete="off"
                 autoCapitalize="off"
@@ -611,23 +563,26 @@ export function App() {
                 ref={input}
                 onKeyDown={formulaKeys}
                 onFocus={(event) => {
-                  setFocused(true);
-                  setCaret(event.currentTarget.selectionStart);
+                  send({ type: "focus", focused: true, caret: event.currentTarget.selectionStart });
                 }}
-                onBlur={() => setFocused(false)}
+                onBlur={() => {
+                  send({ type: "focus", focused: false, caret: null });
+                }}
                 role="combobox"
                 aria-autocomplete="list"
-                aria-expanded={suggesting}
-                aria-controls={suggesting ? "formula-completions" : undefined}
-                aria-activedescendant={suggesting ? `formula-completions-${current}` : undefined}
+                aria-expanded={shown.open}
+                aria-controls={shown.open ? "formula-completions" : undefined}
+                aria-activedescendant={
+                  shown.open ? `formula-completions-${shown.active}` : undefined
+                }
                 className="h-10 max-md:h-11 w-full rounded-1 border border-control-line bg-surface px-3 font-mono text-ink placeholder:text-ink-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal-ink"
               />
-              {suggesting && (
+              {shown.open && (
                 <CompletionList
                   id="formula-completions"
-                  candidates={completion.candidates}
-                  active={current}
-                  onPick={pick}
+                  candidates={shown.candidates}
+                  active={shown.active}
+                  onPick={pickSuggestion}
                 />
               )}
             </Field>
@@ -700,8 +655,8 @@ export function App() {
           {keypadOn && (
             <Keypad
               formula={formula}
-              fresh={fresh}
-              onChange={changeFormula}
+              fresh={box.fresh}
+              onChange={tapKeypad}
               onRoll={() => submit()}
             />
           )}
