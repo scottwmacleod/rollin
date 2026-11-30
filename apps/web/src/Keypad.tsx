@@ -15,9 +15,18 @@ export function Keypad({
   onChange: (formula: string) => void;
   onRoll: () => void;
 }) {
-  const tap = (key: Key) => onChange(press(formula, key, fresh));
+  const tap = (key: Key) => {
+    onChange(press(formula, key, fresh));
+  };
   const digit = (d: string) => (
-    <Button key={d} type="button" className={KEY} onClick={() => tap({ kind: "digit", digit: d })}>
+    <Button
+      key={d}
+      type="button"
+      className={KEY}
+      onClick={() => {
+        tap({ kind: "digit", digit: d });
+      }}
+    >
       {d}
     </Button>
   );
@@ -30,27 +39,43 @@ export function Keypad({
             type="button"
             aria-label={`d${sides}`}
             className={`${KEY} px-0 text-sm`}
-            onClick={() => tap({ kind: "die", sides })}
+            onClick={() => {
+              tap({ kind: "die", sides });
+            }}
           >
             d{sides}
           </Button>
         ))}
       </div>
-      <div className="grid grid-cols-5 gap-1">
+      <div className="grid grid-cols-6 gap-1">
         {["1", "2", "3"].map(digit)}
         <Button
           type="button"
           aria-label="plus"
           className={KEY}
-          onClick={() => tap({ kind: "op", op: "+" })}
+          onClick={() => {
+            tap({ kind: "op", op: "+" });
+          }}
         >
           +
         </Button>
         <Button
           type="button"
+          aria-label="kh, keep highest"
+          className={`${KEY} text-sm`}
+          onClick={() => {
+            tap({ kind: "keep" });
+          }}
+        >
+          kh
+        </Button>
+        <Button
+          type="button"
           aria-label="backspace"
           className={KEY}
-          onClick={() => tap({ kind: "back" })}
+          onClick={() => {
+            tap({ kind: "back" });
+          }}
         >
           ⌫
         </Button>
@@ -59,20 +84,39 @@ export function Keypad({
           type="button"
           aria-label="minus"
           className={KEY}
-          onClick={() => tap({ kind: "op", op: "-" })}
+          onClick={() => {
+            tap({ kind: "op", op: "-" });
+          }}
         >
           −
         </Button>
         <Button
           type="button"
+          aria-label="comma, another roll"
+          className={KEY}
+          onClick={() => {
+            tap({ kind: "comma" });
+          }}
+        >
+          ,
+        </Button>
+        <Button
+          type="button"
           aria-label="all clear"
           className={KEY}
-          onClick={() => tap({ kind: "clear" })}
+          onClick={() => {
+            tap({ kind: "clear" });
+          }}
         >
           C
         </Button>
         {["7", "8", "9", "0"].map(digit)}
-        <Button type="button" onClick={onRoll} variant="primary" className="min-h-11 text-base">
+        <Button
+          type="button"
+          onClick={onRoll}
+          variant="primary"
+          className="col-span-2 min-h-11 text-base"
+        >
           Roll
         </Button>
       </div>

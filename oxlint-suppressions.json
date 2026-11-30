@@ -771,9 +771,6 @@
     "typescript/explicit-module-boundary-types": {
       "count": 1
     },
-    "typescript/no-confusing-void-expression": {
-      "count": 7
-    },
     "unicorn/no-array-callback-reference": {
       "count": 3
     }
@@ -1343,13 +1340,10 @@
   },
   "apps/web/src/keypad.ts": {
     "require-unicode-regexp": {
-      "count": 4
+      "count": 3
     },
     "typescript/consistent-return": {
       "count": 1
-    },
-    "unicorn/switch-case-braces": {
-      "count": 4
     }
   },
   "apps/web/src/main.tsx": {
