@@ -10,7 +10,8 @@ import {
 import type { Roster } from "./characters";
 import { CHARACTERS_KEY, cleanRoster, DEFAULT_ROSTER, loadRoster } from "./characters";
 import type { PresetData, PresetMap } from "./presets";
-import { cleanPresets, loadPresets, PRESETS_KEY } from "./presets";
+import { cleanPresets, dropsAPreset, loadPresets, PRESETS_KEY } from "./presets";
+import { reminderClock } from "./reminderClock";
 import type { Entry } from "./Result";
 import { addEntry, cleanLog, loadLog, mergeLoaded, ROLL_LOG_KEY, saveLog } from "./rollLog.ts";
 import type { Settings } from "./settings";
@@ -28,6 +29,7 @@ export interface SavedState {
   entries: Entry[];
   settings: Settings;
   backupState: BackupState;
+  backupDue: boolean;
   presets: PresetMap | null;
   roster: Roster | null;
   kept: boolean;
@@ -41,17 +43,13 @@ export interface SavedData {
   addRoll: (input: string, report: Entry["report"]) => void;
   clearLog: () => void;
   changeSettings: (next: Settings) => void;
-  changeBackupState: (next: BackupState) => void;
+  dismissBackupReminder: () => void;
   changeRoster: (apply: (roster: Roster) => Roster) => Promise<void>;
   changePresetData: (apply: (data: PresetData) => PresetData) => Promise<void>;
   exportBackup: (hand: (backup: Backup) => void) => Promise<void>;
   markBackedUp: (backup: Backup) => void;
   importBackup: (backup: Backup) => Promise<void>;
   addFrom: (incoming: Incoming, choices: Choices) => Promise<AddResult>;
-}
-
-function dropsAPreset(before: PresetMap, after: PresetMap): boolean {
-  return Object.keys(before).some((name) => !Object.hasOwn(after, name));
 }
 
 function changedParts(before: PresetData, after: PresetData): Partial<SavedState> {
@@ -66,6 +64,7 @@ export function createSavedData(now: () => number = Date.now): SavedData {
     entries: [],
     settings: DEFAULT_SETTINGS,
     backupState: {},
+    backupDue: false,
     presets: null,
     roster: null,
     kept: true,
@@ -73,9 +72,11 @@ export function createSavedData(now: () => number = Date.now): SavedData {
   let storage: Storage | null = null;
   let settingsChangedEarly = false;
   const listeners = new Set<() => void>();
+  const reminder = reminderClock(now);
 
   function update(change: (state: SavedState) => Partial<SavedState>): void {
-    current = { ...current, ...change(current) };
+    const next = { ...current, ...change(current) };
+    current = { ...next, backupDue: reminder.due(next.backupState, update) };
     for (const listener of listeners) listener();
   }
 
@@ -226,12 +227,11 @@ export function createSavedData(now: () => number = Date.now): SavedData {
       );
       return () => {
         live = false;
+        reminder.stop();
         stop?.();
       };
     },
-
     storage: () => storage,
-
     addRoll: (input, report) => {
       update((state) => ({ entries: addEntry(state.entries, input, report) }));
       if (storage) void quietly(saveLog(storage, current.entries), lost);
@@ -248,10 +248,10 @@ export function createSavedData(now: () => number = Date.now): SavedData {
       else settingsChangedEarly = true;
     },
 
-    changeBackupState,
-
+    dismissBackupReminder: () => {
+      changeBackupState({ ...current.backupState, dismissedAt: now() });
+    },
     changePresetData,
-
     changeRoster: async (apply) => {
       await changePresetData((data) => ({ ...data, roster: apply(data.roster) }));
     },
@@ -268,7 +268,6 @@ export function createSavedData(now: () => number = Date.now): SavedData {
     },
 
     markBackedUp,
-
     importBackup: async (backup) => {
       await applyBackup(needStorage(), backup);
       const { data } = backup;

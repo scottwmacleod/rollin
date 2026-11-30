@@ -494,7 +494,7 @@
       "count": 1
     },
     "import/consistent-type-specifier-style": {
-      "count": 9
+      "count": 6
     },
     "import/max-dependencies": {
       "count": 1
@@ -509,9 +509,6 @@
       "count": 1
     },
     "no-shadow": {
-      "count": 1
-    },
-    "no-use-before-define": {
       "count": 1
     },
     "no-useless-return": {
@@ -535,9 +532,6 @@
     "react/no-unescaped-entities": {
       "count": 1
     },
-    "react/todo": {
-      "count": 1
-    },
     "require-await": {
       "count": 4
     },
@@ -548,15 +542,9 @@
       "count": 1
     },
     "typescript/no-confusing-void-expression": {
-      "count": 22
+      "count": 10
     },
     "typescript/no-deprecated": {
-      "count": 1
-    },
-    "typescript/strict-boolean-expressions": {
-      "count": 1
-    },
-    "unicorn/consistent-function-scoping": {
       "count": 1
     },
     "unicorn/prefer-at": {

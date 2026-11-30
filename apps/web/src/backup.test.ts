@@ -21,6 +21,7 @@ import {
   listClashes,
   parseBackup,
   REMIND_AFTER_MS,
+  reminderAt,
   reminderDue,
   type Saved,
   SNOOZE_MS,
@@ -362,6 +363,12 @@ describe("backup reminder", () => {
     expect(reminderDue(dismissed, 5 * day + SNOOZE_MS - 1)).toBe(false);
     expect(reminderDue(dismissed, 5 * day + SNOOZE_MS)).toBe(true);
     expect(reminderDue({}, 100 * day)).toBe(false);
+  });
+
+  it("says when the reminder falls due", () => {
+    expect(reminderAt({ unsavedSince: 0 })).toBe(REMIND_AFTER_MS);
+    expect(reminderAt({ unsavedSince: 0, dismissedAt: 5 * day })).toBe(5 * day + SNOOZE_MS);
+    expect(reminderAt({ dismissedAt: 5 * day })).toBeNull();
   });
 });
 

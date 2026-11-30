@@ -2,8 +2,8 @@ import { roll } from "@rollin/engine";
 import { type FormEvent, type KeyboardEvent, useEffect, useMemo, useRef, useState } from "react";
 
 import { captureRoll, type RollSource } from "./analytics";
-import { downloadBackup, reminderDue } from "./backup";
-import { CharacterDialog, type CharacterDialogMode } from "./CharacterDialog";
+import { downloadBackup } from "./backup";
+import { CharacterDialog } from "./CharacterDialog";
 import { CharacterPanel } from "./CharacterPanel";
 import {
   activeCharacter,
@@ -23,9 +23,11 @@ import { EMPTY_BOX, stepBox, suggestions } from "./formulaBox";
 import { CompletionList } from "./FormulaCompletion";
 import { pastFormulas } from "./history";
 import { Keypad } from "./Keypad";
+import type { Overlay, Overlays } from "./overlay";
+import { closed, focusBack, NO_OVERLAY, opened } from "./overlay";
 import { type PaletteRow, paletteRows } from "./palette";
 import { PresetChips } from "./PresetChips";
-import { PresetDialog, type PresetDialogMode } from "./PresetDialog";
+import { PresetDialog } from "./PresetDialog";
 import {
   effectivePresets,
   type PresetRef,
@@ -59,28 +61,20 @@ import {
 import { SMALL, TOUCH, useMedia, WIDE } from "./useMedia";
 import { useSavedData } from "./useSavedData";
 import { useScrollEdges } from "./useScrollEdges";
-import { VariableDialog, type VariableDialogMode } from "./VariableDialog";
+import { VariableDialog } from "./VariableDialog";
 
 export function App() {
   const [box, setBox] = useState<FormulaBox>(EMPTY_BOX);
   const latestBox = useRef<FormulaBox>(EMPTY_BOX);
   const formula = box.text;
-  const [{ entries, kept, settings, backupState, presets, roster }, saved] = useSavedData();
+  const [{ entries, kept, settings, backupDue, presets, roster }, saved] = useSavedData();
   const [announcement, setAnnouncement] = useState("");
-  const [confirming, setConfirming] = useState(false);
-  const [dialog, setDialog] = useState<PresetDialogMode | null>(null);
-  const [characterDialog, setCharacterDialog] = useState<CharacterDialogMode | null>(null);
-  const [variableDialog, setVariableDialog] = useState<VariableDialogMode | null>(null);
-  const [paletteOpen, setPaletteOpen] = useState(false);
-  const [settingsOpen, setSettingsOpen] = useState(false);
-  const [sideOpen, setSideOpen] = useState(false);
-  const swipe = useSwipeClose(() => setSideOpen(false));
+  const [overlays, setOverlays] = useState<Overlays<HTMLElement>>(NO_OVERLAY);
+  const latestOverlays = useRef<Overlays<HTMLElement>>(NO_OVERLAY);
+  const overlay = overlays.open;
   const [rollCount, setRollCount] = useState(0);
-  const opener = useRef<HTMLElement | null>(null);
-  const paletteFrom = useRef<HTMLElement | null>(null);
-  const handoff = useRef(false);
   const confirmYes = useRef<HTMLButtonElement>(null);
-  const confirmFocus = useRef(false);
+  const pendingFocus = useRef<HTMLElement | null>(null);
   const pendingCaret = useRef<number | null>(null);
   const input = useRef<HTMLInputElement>(null);
   const log = useRef<HTMLDivElement>(null);
@@ -125,8 +119,15 @@ export function App() {
 
   const shown = useMemo(() => suggestions(box, boxContext.data), [box, boxContext.data]);
 
-  const { changeSettings, changeRoster, changePresetData, markBackedUp, importBackup, addFrom } =
-    saved;
+  const {
+    changeSettings,
+    changeRoster,
+    changePresetData,
+    markBackedUp,
+    importBackup,
+    addFrom,
+    dismissBackupReminder,
+  } = saved;
 
   async function exportNow() {
     await saved.exportBackup((backup) => {
@@ -134,35 +135,32 @@ export function App() {
     });
   }
 
-  function remember() {
-    opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+  function changeOverlays(next: Overlays<HTMLElement>) {
+    latestOverlays.current = next;
+    setOverlays(next);
   }
 
-  function openDialog(mode: PresetDialogMode) {
-    remember();
-    setSideOpen(false);
-    setDialog(mode);
+  function open(next: Overlay) {
+    const focused = document.activeElement;
+    const from = focused instanceof HTMLElement && focused !== document.body ? focused : null;
+    changeOverlays(opened(latestOverlays.current, next, from));
   }
 
-  function openCharacterDialog(mode: CharacterDialogMode) {
-    remember();
-    setSideOpen(false);
-    setCharacterDialog(mode);
+  function close(which: Overlay["type"]) {
+    changeOverlays(closed(latestOverlays.current, which));
   }
 
-  function openVariableDialog(mode: VariableDialogMode) {
-    remember();
-    setSideOpen(false);
-    setVariableDialog(mode);
+  function closeAndReturn(which: Overlay["type"]) {
+    const before = latestOverlays.current;
+    close(which);
+    if (before.open.type === which) pendingFocus.current = focusBack(before, input.current);
   }
 
   useEffect(() => {
-    if (dialog !== null || characterDialog !== null || variableDialog !== null) return;
-    const back = opener.current;
-    opener.current = null;
-    if (back === null) return;
-    (back.isConnected ? back : input.current)?.focus();
-  }, [dialog, characterDialog, variableDialog]);
+    const back = pendingFocus.current;
+    pendingFocus.current = null;
+    back?.focus();
+  }, [overlays]);
 
   useEffect(() => {
     const at = pendingCaret.current;
@@ -181,89 +179,57 @@ export function App() {
     return () => document.removeEventListener("selectionchange", follow);
   }, [box.focused, boxContext]);
 
+  const confirming = overlay.type === "clear-log";
+
   useEffect(() => {
-    if (confirming && confirmFocus.current) {
-      confirmFocus.current = false;
-      confirmYes.current?.focus();
-    }
+    if (confirming) confirmYes.current?.focus();
   }, [confirming]);
 
   function openPalette(next: boolean) {
-    if (next) {
-      const from = document.activeElement;
-      paletteFrom.current = from instanceof HTMLElement && from !== document.body ? from : null;
-      handoff.current = false;
-    }
-    setPaletteOpen(next);
+    if (next) open({ type: "palette" });
+    else close("palette");
   }
 
   function paletteFocus(): HTMLElement | null {
-    if (handoff.current && document.activeElement instanceof HTMLElement) {
+    const now = latestOverlays.current;
+    if (now.open.type !== "none" && document.activeElement instanceof HTMLElement) {
       return document.activeElement;
     }
-    const back = paletteFrom.current;
-    return back?.isConnected ? back : input.current;
+    return focusBack(now, input.current);
   }
 
-  function runPalette(row: PaletteRow) {
-    const action = row.action;
-    setPaletteOpen(false);
-    const handOff = (open: () => void) => {
-      opener.current = paletteFrom.current;
-      handoff.current = true;
-      open();
-    };
-    switch (action.type) {
-      case "roll":
-        rollLine(action.name);
-        return;
-      case "switch":
-        void changeRoster((r) => switchCharacter(r, action.name));
-        return;
-      case "edit-preset":
-        handOff(() => setDialog({ kind: "edit", name: action.name, scope: action.scope }));
-        return;
-      case "edit-character":
-        handOff(() => setCharacterDialog({ kind: "edit", name: action.name }));
-        return;
-      case "edit-variable":
-        handOff(() => setVariableDialog({ kind: "edit", name: action.name }));
-        return;
-      case "command":
-        switch (action.id) {
-          case "new-preset":
-            handOff(() => setDialog({ kind: "new", formula: formula.trim() }));
-            return;
-          case "new-character":
-            handOff(() => setCharacterDialog({ kind: "new" }));
-            return;
-          case "new-variable":
-            handOff(() => setVariableDialog({ kind: "new" }));
-            return;
-          case "export":
-            void exportNow();
-            return;
-          case "settings":
-          case "import":
-            handoff.current = true;
-            setSettingsOpen(true);
-            return;
-          case "clear-log":
-            handoff.current = true;
-            confirmFocus.current = true;
-            setConfirming(true);
-            return;
-        }
-    }
+  function openSide(next: boolean) {
+    if (next) open({ type: "side" });
+    else close("side");
+  }
+
+  function openSettings(next: boolean) {
+    if (next) open({ type: "settings" });
+    else close("settings");
+  }
+
+  function closePreset() {
+    closeAndReturn("preset");
+  }
+
+  function closeCharacter() {
+    closeAndReturn("character");
+  }
+
+  function closeVariable() {
+    closeAndReturn("variable");
+  }
+
+  function cancelClear() {
+    closeAndReturn("clear-log");
   }
 
   function startClear() {
-    confirmFocus.current = true;
-    setConfirming(true);
+    open({ type: "clear-log" });
   }
 
   function clearLog() {
-    setConfirming(false);
+    close("clear-log");
     saved.clearLog();
     input.current?.focus();
   }
@@ -306,6 +272,52 @@ export function App() {
     );
   }
 
+  function runPalette(row: PaletteRow) {
+    const action = row.action;
+    switch (action.type) {
+      case "roll":
+        close("palette");
+        rollLine(action.name);
+        return;
+      case "switch":
+        close("palette");
+        void changeRoster((r) => switchCharacter(r, action.name));
+        return;
+      case "edit-preset":
+        open({ type: "preset", mode: { kind: "edit", name: action.name, scope: action.scope } });
+        return;
+      case "edit-character":
+        open({ type: "character", mode: { kind: "edit", name: action.name } });
+        return;
+      case "edit-variable":
+        open({ type: "variable", mode: { kind: "edit", name: action.name } });
+        return;
+      case "command":
+        switch (action.id) {
+          case "new-preset":
+            open({ type: "preset", mode: { kind: "new", formula: formula.trim() } });
+            return;
+          case "new-character":
+            open({ type: "character", mode: { kind: "new" } });
+            return;
+          case "new-variable":
+            open({ type: "variable", mode: { kind: "new" } });
+            return;
+          case "export":
+            close("palette");
+            void exportNow();
+            return;
+          case "settings":
+          case "import":
+            open({ type: "settings" });
+            return;
+          case "clear-log":
+            open({ type: "clear-log" });
+            return;
+        }
+    }
+  }
+
   function focusLog(event: KeyboardEvent) {
     if (event.key !== "Escape") return;
     const items = log.current?.querySelectorAll<HTMLElement>('[role="treeitem"]');
@@ -344,25 +356,29 @@ export function App() {
     const modified = event.altKey || event.ctrlKey || event.metaKey;
     send({ type: "key", key: event.key, shift: event.shiftKey, modified }, event);
   }
+  const swipe = useSwipeClose(() => {
+    close("side");
+  });
+
   const panels = (
     <>
       <CharacterPanel
         roster={roster}
         active={acting}
         onSwitch={(name) => void changeRoster((r) => switchCharacter(r, name))}
-        onNew={() => openCharacterDialog({ kind: "new" })}
-        onEdit={(name) => openCharacterDialog({ kind: "edit", name })}
-        onNewVariable={() => openVariableDialog({ kind: "new" })}
-        onEditVariable={(name) => openVariableDialog({ kind: "edit", name })}
+        onNew={() => open({ type: "character", mode: { kind: "new" } })}
+        onEdit={(name) => open({ type: "character", mode: { kind: "edit", name } })}
+        onNewVariable={() => open({ type: "variable", mode: { kind: "new" } })}
+        onEditVariable={(name) => open({ type: "variable", mode: { kind: "edit", name } })}
       />
       <PresetSidebar
         presets={available}
         onRoll={(name) => {
-          setSideOpen(false);
+          close("side");
           rollLine(name);
         }}
-        onNew={() => openDialog({ kind: "new", formula: formula.trim() })}
-        onEdit={(name, scope) => openDialog({ kind: "edit", name, scope })}
+        onNew={() => open({ type: "preset", mode: { kind: "new", formula: formula.trim() } })}
+        onEdit={(name, scope) => open({ type: "preset", mode: { kind: "edit", name, scope } })}
       />
     </>
   );
@@ -393,7 +409,7 @@ export function App() {
         <h1 className="sr-only">rollin</h1>
         <div className="ml-auto flex min-w-0 items-center gap-2">
           {!wide && (
-            <Dialog open={sideOpen} onOpenChange={setSideOpen}>
+            <Dialog open={overlay.type === "side"} onOpenChange={openSide}>
               <DialogTrigger
                 aria-label={
                   acting === null ? "Characters and presets" : `Character: ${acting.name}`
@@ -430,7 +446,7 @@ export function App() {
           )}
           <CommandPalette
             rows={rows}
-            open={paletteOpen}
+            open={overlay.type === "palette"}
             onOpenChange={openPalette}
             onRun={runPalette}
             finalFocus={paletteFocus}
@@ -442,8 +458,8 @@ export function App() {
             onExported={markBackedUp}
             onImported={importBackup}
             onAdded={addFrom}
-            open={settingsOpen}
-            onOpenChange={setSettingsOpen}
+            open={overlay.type === "settings"}
+            onOpenChange={openSettings}
           />
         </div>
       </header>
@@ -464,7 +480,7 @@ export function App() {
         </div>
       )}
 
-      {reminderDue(backupState, Date.now()) && (
+      {backupDue && (
         <div
           role="status"
           className="mx-auto mb-2 flex w-full max-w-5xl shrink-0 flex-wrap items-center gap-3 rounded-1 border border-line-strong bg-surface px-3 py-2 text-sm"
@@ -479,7 +495,7 @@ export function App() {
           </Button>
           <Button
             type="button"
-            onClick={() => saved.changeBackupState({ ...backupState, dismissedAt: Date.now() })}
+            onClick={dismissBackupReminder}
             className="h-8 max-md:h-11 rounded-1 border border-control-line px-3 font-mono text-ui lowercase text-ink-body focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal-ink"
           >
             Not now
@@ -523,7 +539,7 @@ export function App() {
                   </Button>
                   <Button
                     type="button"
-                    onClick={() => setConfirming(false)}
+                    onClick={cancelClear}
                     className="h-8 max-md:h-11 rounded-1 border border-control-line px-3 font-mono text-ui lowercase text-ink-body focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal-ink"
                   >
                     Cancel
@@ -610,7 +626,9 @@ export function App() {
             {saveInMenu && (
               <Menu
                 onAction={(value) => {
-                  if (value === "save") openDialog({ kind: "new", formula: formula.trim() });
+                  if (value === "save") {
+                    open({ type: "preset", mode: { kind: "new", formula: formula.trim() } });
+                  }
                   if (value === "clear") startClear();
                 }}
               >
@@ -651,7 +669,9 @@ export function App() {
               <Button
                 type="button"
                 disabled={saveDisabled}
-                onClick={() => openDialog({ kind: "new", formula: formula.trim() })}
+                onClick={() =>
+                  open({ type: "preset", mode: { kind: "new", formula: formula.trim() } })
+                }
                 className={`${barButton} px-4 disabled:opacity-50`}
               >
                 Save as preset
@@ -669,9 +689,9 @@ export function App() {
         </div>
       </form>
 
-      {characterDialog !== null && roster !== null && (
+      {overlay.type === "character" && roster !== null && (
         <CharacterDialog
-          mode={characterDialog}
+          mode={overlay.mode}
           roster={roster}
           onSave={async (name, from, rules) =>
             changeRoster((r) =>
@@ -683,30 +703,30 @@ export function App() {
             )
           }
           onDelete={async (name) => changeRoster((r) => removeCharacter(r, name))}
-          onClose={() => setCharacterDialog(null)}
+          onClose={closeCharacter}
         />
       )}
 
-      {variableDialog !== null && acting !== null && (
+      {overlay.type === "variable" && acting !== null && (
         <VariableDialog
-          mode={variableDialog}
+          mode={overlay.mode}
           character={acting}
           onSave={async (name, value, from) =>
             changeRoster((r) => setVariable(r, acting.name, name, value, from))
           }
           onDelete={async (name) => changeRoster((r) => removeVariable(r, acting.name, name))}
-          onClose={() => setVariableDialog(null)}
+          onClose={closeVariable}
         />
       )}
 
-      {dialog !== null && presets !== null && acting !== null && (
+      {overlay.type === "preset" && presets !== null && acting !== null && (
         <PresetDialog
-          mode={dialog}
+          mode={overlay.mode}
           presets={presets}
           character={acting}
           onSave={savePreset}
           onDelete={removePreset}
-          onClose={() => setDialog(null)}
+          onClose={closePreset}
         />
       )}
     </main>

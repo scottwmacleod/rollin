@@ -558,9 +558,15 @@ export function trackState(state: BackupState, data: BackupData, now: number): B
   return state.unsavedSince === undefined ? { ...state, unsavedSince: now } : state;
 }
 
+export function reminderAt(state: BackupState): number | null {
+  if (state.unsavedSince === undefined) return null;
+  const snoozedUntil = state.dismissedAt === undefined ? 0 : state.dismissedAt + SNOOZE_MS;
+  return Math.max(state.unsavedSince + REMIND_AFTER_MS, snoozedUntil);
+}
+
 export function reminderDue(state: BackupState, now: number): boolean {
-  if (state.unsavedSince === undefined || now - state.unsavedSince < REMIND_AFTER_MS) return false;
-  return state.dismissedAt === undefined || now - state.dismissedAt >= SNOOZE_MS;
+  const at = reminderAt(state);
+  return at !== null && now >= at;
 }
 
 export function downloadBackup(
