@@ -34,6 +34,19 @@ test("the keypad builds a formula by tapping and rolls it", async ({ page }) => 
   expect(results.violations).toEqual([]);
 });
 
+test("the keypad writes keep-highest and a second roll", async ({ page }) => {
+  await page.goto("/");
+  const pad = page.getByRole("group", { name: "Dice keypad" });
+  await pad.getByRole("button", { name: "2", exact: true }).tap();
+  await pad.getByRole("button", { name: "d20", exact: true }).tap();
+  await pad.getByRole("button", { name: "kh, keep highest" }).tap();
+  await pad.getByRole("button", { name: "1", exact: true }).tap();
+  await pad.getByRole("button", { name: "comma, another roll" }).tap();
+  await pad.getByRole("button", { name: "d6", exact: true }).tap();
+  await expect(page.getByLabel("Formula")).toHaveValue("2d20kh1,d6");
+  await expectNoPageScroll(page);
+});
+
 test("free typing still works beside the keypad", async ({ page }) => {
   await page.goto("/");
   await page.getByLabel("Formula").fill("d20");
