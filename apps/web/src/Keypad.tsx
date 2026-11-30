@@ -2,7 +2,7 @@ import { KEYPAD_DICE, type Key, press } from "./keypad.ts";
 import { Button } from "./ui";
 
 const KEY =
-  "press inline-flex min-h-11 min-w-11 items-center justify-center rounded-control border border-control-line bg-surface font-mono text-base text-ink active:bg-surface-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal-ink";
+  "press inline-flex min-h-11 min-w-11 items-center justify-center rounded-control border border-b-2 border-control-line bg-surface font-mono text-base text-ink active:bg-surface-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal-ink";
 
 export function Keypad({
   formula,

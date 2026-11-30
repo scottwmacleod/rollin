@@ -7,7 +7,7 @@
 
 @theme inline {
   --radius-control: var(--ui-radius);
-  --radius-surface: calc(var(--ui-radius) + 4px);
+  --radius-surface: var(--sm-radius-2);
   --container-palette: var(--rollin-size-palette);
   --container-dialog: var(--rollin-size-dialog);
   --container-slide-over: var(--rollin-size-slide-over);
@@ -43,7 +43,9 @@
 }
 
 body {
-  background: var(--sm-ground);
+  background-color: var(--sm-ground);
+  background-image: radial-gradient(var(--sm-dot) 1px, transparent 1.2px);
+  background-size: 16px 16px;
   color: var(--sm-ink);
   font-family: var(--sm-font-sans);
   margin: 0;

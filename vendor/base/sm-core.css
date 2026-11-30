@@ -1,78 +1,81 @@
-/* sm_ core 26.11.35: generated from tokens.json by scripts/build.mjs. Do not edit. */
+/* sm_ core 26.11.36 Spec sheet: rollin owns this copy. Keep it in step with tokens.json. */
 
 :root,
 [data-theme="dark"] {
   color-scheme: dark;
-  --sm-ground: #0B0C0B;
-  --sm-surface: #131513;
-  --sm-surface-hover: #171A17;
-  --sm-surface-sunken: #080908;
-  --sm-code-bg: #1A1D1A;
-  --sm-line: #262A26;
-  --sm-line-strong: #333833;
-  --sm-control-line: #6B716A;
-  --sm-ink: #EDEFEA;
-  --sm-ink-body: #D9DCD5;
-  --sm-ink-muted: #9BA19A;
-  --sm-signal: #C5F04A;
-  --sm-signal-hover: #B5DD44;
-  --sm-on-signal: #0B0C0B;
-  --sm-signal-ink: #C5F04A;
-  --sm-signal-tint: rgba(197, 240, 74, 0.08);
+  --sm-ground: #131311;
+  --sm-dot: #262622;
+  --sm-surface: #1C1C19;
+  --sm-surface-hover: #252521;
+  --sm-surface-sunken: #171715;
+  --sm-code-bg: #252521;
+  --sm-line: #2E2E29;
+  --sm-line-strong: #3D3D37;
+  --sm-control-line: #74736C;
+  --sm-ink: #ECEBE6;
+  --sm-ink-body: #D6D5CF;
+  --sm-ink-muted: #A3A19A;
+  --sm-signal: #2FBFB7;
+  --sm-signal-hover: #4FCDC6;
+  --sm-on-signal: #131311;
+  --sm-signal-ink: #2FBFB7;
+  --sm-signal-tint: rgba(47, 191, 183, 0.12);
   --sm-wip: #FFB547;
   --sm-wip-tint: rgba(255, 181, 71, 0.08);
-  --sm-danger: #FF8A80;
-  --sm-danger-tint: rgba(255, 138, 128, 0.06);
+  --sm-danger: #FF7B7B;
+  --sm-danger-tint: rgba(255, 123, 123, 0.08);
 }
 
 @media (prefers-color-scheme: light) {
   :root:not([data-theme="dark"]) {
     color-scheme: light;
-    --sm-ground: #F6F7F3;
-    --sm-surface: #FFFFFF;
-    --sm-surface-hover: #EEF0EA;
-    --sm-surface-sunken: #EEF0EA;
-    --sm-code-bg: #E6E9E1;
-    --sm-line: #D9DCD3;
-    --sm-line-strong: #AEB3A8;
-    --sm-control-line: #7C8178;
-    --sm-ink: #121412;
-    --sm-ink-body: #2A2E29;
-    --sm-ink-muted: #5B615A;
-    --sm-signal: #C5F04A;
-    --sm-signal-hover: #B5DD44;
-    --sm-on-signal: #0B0C0B;
-    --sm-signal-ink: #3E5A00;
-    --sm-signal-tint: rgba(197, 240, 74, 0.28);
-    --sm-wip: #8A5300;
+    --sm-ground: #E9E7E2;
+    --sm-dot: #D3D0C9;
+    --sm-surface: #F7F6F3;
+    --sm-surface-hover: #EFEDE8;
+    --sm-surface-sunken: #EFEDE8;
+    --sm-code-bg: #E3E0DA;
+    --sm-line: #DFDCD5;
+    --sm-line-strong: #C4C0B7;
+    --sm-control-line: #7E7B73;
+    --sm-ink: #1B1A18;
+    --sm-ink-body: #2F2E2A;
+    --sm-ink-muted: #5C5A54;
+    --sm-signal: #0A7370;
+    --sm-signal-hover: #08605D;
+    --sm-on-signal: #FFFFFF;
+    --sm-signal-ink: #08625F;
+    --sm-signal-tint: rgba(10, 115, 112, 0.12);
+    --sm-wip: #7F4C00;
     --sm-wip-tint: rgba(255, 181, 71, 0.18);
-    --sm-danger: #B42318;
-    --sm-danger-tint: rgba(180, 35, 24, 0.06);
+    --sm-danger: #B4232A;
+    --sm-danger-tint: rgba(180, 35, 42, 0.08);
   }
 }
 
 [data-theme="light"] {
   color-scheme: light;
-  --sm-ground: #F6F7F3;
-  --sm-surface: #FFFFFF;
-  --sm-surface-hover: #EEF0EA;
-  --sm-surface-sunken: #EEF0EA;
-  --sm-code-bg: #E6E9E1;
-  --sm-line: #D9DCD3;
-  --sm-line-strong: #AEB3A8;
-  --sm-control-line: #7C8178;
-  --sm-ink: #121412;
-  --sm-ink-body: #2A2E29;
-  --sm-ink-muted: #5B615A;
-  --sm-signal: #C5F04A;
-  --sm-signal-hover: #B5DD44;
-  --sm-on-signal: #0B0C0B;
-  --sm-signal-ink: #3E5A00;
-  --sm-signal-tint: rgba(197, 240, 74, 0.28);
-  --sm-wip: #8A5300;
+  --sm-ground: #E9E7E2;
+  --sm-dot: #D3D0C9;
+  --sm-surface: #F7F6F3;
+  --sm-surface-hover: #EFEDE8;
+  --sm-surface-sunken: #EFEDE8;
+  --sm-code-bg: #E3E0DA;
+  --sm-line: #DFDCD5;
+  --sm-line-strong: #C4C0B7;
+  --sm-control-line: #7E7B73;
+  --sm-ink: #1B1A18;
+  --sm-ink-body: #2F2E2A;
+  --sm-ink-muted: #5C5A54;
+  --sm-signal: #0A7370;
+  --sm-signal-hover: #08605D;
+  --sm-on-signal: #FFFFFF;
+  --sm-signal-ink: #08625F;
+  --sm-signal-tint: rgba(10, 115, 112, 0.12);
+  --sm-wip: #7F4C00;
   --sm-wip-tint: rgba(255, 181, 71, 0.18);
-  --sm-danger: #B42318;
-  --sm-danger-tint: rgba(180, 35, 24, 0.06);
+  --sm-danger: #B4232A;
+  --sm-danger-tint: rgba(180, 35, 42, 0.08);
 }
 
 @font-face {
@@ -105,7 +108,9 @@
   --sm-space-7: 48px;
   --sm-space-8: 72px;
   --sm-radius-0: 0px;
-  --sm-radius-1: 2px;
+  --sm-radius-1: 8px;
+  --sm-radius-2: 14px;
+  --sm-radius-pill: 999px;
   --sm-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --sm-ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
   --sm-duration-press: 100ms;
@@ -151,26 +156,27 @@
 @media print {
   :root {
     color-scheme: light;
-    --sm-ground: #F6F7F3;
-    --sm-surface: #FFFFFF;
-    --sm-surface-hover: #EEF0EA;
-    --sm-surface-sunken: #EEF0EA;
-    --sm-code-bg: #E6E9E1;
-    --sm-line: #D9DCD3;
-    --sm-line-strong: #AEB3A8;
-    --sm-control-line: #7C8178;
-    --sm-ink: #121412;
-    --sm-ink-body: #2A2E29;
-    --sm-ink-muted: #5B615A;
-    --sm-signal: #C5F04A;
-    --sm-signal-hover: #B5DD44;
-    --sm-on-signal: #0B0C0B;
-    --sm-signal-ink: #3E5A00;
-    --sm-signal-tint: rgba(197, 240, 74, 0.28);
-    --sm-wip: #8A5300;
+    --sm-ground: #E9E7E2;
+    --sm-dot: #D3D0C9;
+    --sm-surface: #F7F6F3;
+    --sm-surface-hover: #EFEDE8;
+    --sm-surface-sunken: #EFEDE8;
+    --sm-code-bg: #E3E0DA;
+    --sm-line: #DFDCD5;
+    --sm-line-strong: #C4C0B7;
+    --sm-control-line: #7E7B73;
+    --sm-ink: #1B1A18;
+    --sm-ink-body: #2F2E2A;
+    --sm-ink-muted: #5C5A54;
+    --sm-signal: #0A7370;
+    --sm-signal-hover: #08605D;
+    --sm-on-signal: #FFFFFF;
+    --sm-signal-ink: #08625F;
+    --sm-signal-tint: rgba(10, 115, 112, 0.12);
+    --sm-wip: #7F4C00;
     --sm-wip-tint: rgba(255, 181, 71, 0.18);
-    --sm-danger: #B42318;
-    --sm-danger-tint: rgba(180, 35, 24, 0.06);
+    --sm-danger: #B4232A;
+    --sm-danger-tint: rgba(180, 35, 42, 0.08);
   }
 }
 
