@@ -205,16 +205,7 @@
     "typescript/explicit-module-boundary-types": {
       "count": 5
     },
-    "typescript/no-confusing-void-expression": {
-      "count": 1
-    },
-    "typescript/prefer-promise-reject-errors": {
-      "count": 1
-    },
     "typescript/promise-function-async": {
-      "count": 1
-    },
-    "unicorn/prefer-add-event-listener": {
       "count": 1
     }
   },
