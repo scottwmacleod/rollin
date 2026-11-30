@@ -40,6 +40,13 @@ describe("overlays", () => {
     expect(focusBack(closed(dialog, "settings"), null)).toBe(trigger);
   });
 
+  it("hands what opened the side panel on to the dialog opened from it", () => {
+    const trigger = element("characters");
+    const side = opened(none, { type: "side" }, trigger);
+    const dialog = opened(side, { type: "variable", mode: { kind: "new" } }, element("new"));
+    expect(focusBack(closed(dialog, "variable"), null)).toBe(trigger);
+  });
+
   it("ignores closing an overlay that isn't open", () => {
     const palette = opened(none, { type: "palette" }, element("commands"));
     expect(closed(palette, "clear-log")).toBe(palette);

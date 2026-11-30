@@ -150,7 +150,7 @@ export function App() {
     changeOverlays(closed(latestOverlays.current, which));
   }
 
-  function closeEditor(which: Overlay["type"]) {
+  function closeAndReturn(which: Overlay["type"]) {
     const before = latestOverlays.current;
     close(which);
     if (before.open.type === which) pendingFocus.current = focusBack(before, input.current);
@@ -209,19 +209,19 @@ export function App() {
   }
 
   function closePreset() {
-    closeEditor("preset");
+    closeAndReturn("preset");
   }
 
   function closeCharacter() {
-    closeEditor("character");
+    closeAndReturn("character");
   }
 
   function closeVariable() {
-    closeEditor("variable");
+    closeAndReturn("variable");
   }
 
   function cancelClear() {
-    close("clear-log");
+    closeAndReturn("clear-log");
   }
 
   function startClear() {

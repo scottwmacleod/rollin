@@ -96,3 +96,7 @@ export function effectivePresets(global: PresetMap, own: PresetMap): PresetEntry
 export async function loadPresets(storage: Storage): Promise<PresetMap> {
   return cleanPresets(await storage.get<PresetMap>(PRESETS_KEY));
 }
+
+export function dropsAPreset(before: PresetMap, after: PresetMap): boolean {
+  return Object.keys(before).some((name) => !Object.hasOwn(after, name));
+}

@@ -28,7 +28,7 @@ export function opened<E extends Focusable>(
   next: Overlay,
   focused: E | null,
 ): Overlays<E> {
-  const handedOn = state.open.type === "palette";
+  const handedOn = state.open.type === "palette" || state.open.type === "side";
   return { open: next, from: handedOn ? state.from : focused };
 }
 

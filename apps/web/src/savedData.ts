@@ -5,13 +5,13 @@ import {
   BACKUP_STATE_KEY,
   buildBackup,
   fingerprint,
-  reminderDue,
   trackState,
 } from "./backup";
 import type { Roster } from "./characters";
 import { CHARACTERS_KEY, cleanRoster, DEFAULT_ROSTER, loadRoster } from "./characters";
 import type { PresetData, PresetMap } from "./presets";
-import { cleanPresets, loadPresets, PRESETS_KEY } from "./presets";
+import { cleanPresets, dropsAPreset, loadPresets, PRESETS_KEY } from "./presets";
+import { reminderClock } from "./reminderClock";
 import type { Entry } from "./Result";
 import { addEntry, cleanLog, loadLog, mergeLoaded, ROLL_LOG_KEY, saveLog } from "./rollLog.ts";
 import type { Settings } from "./settings";
@@ -52,10 +52,6 @@ export interface SavedData {
   addFrom: (incoming: Incoming, choices: Choices) => Promise<AddResult>;
 }
 
-function dropsAPreset(before: PresetMap, after: PresetMap): boolean {
-  return Object.keys(before).some((name) => !Object.hasOwn(after, name));
-}
-
 function changedParts(before: PresetData, after: PresetData): Partial<SavedState> {
   const parts: Partial<SavedState> = {};
   if (after.globalPresets !== before.globalPresets) parts.presets = after.globalPresets;
@@ -76,10 +72,11 @@ export function createSavedData(now: () => number = Date.now): SavedData {
   let storage: Storage | null = null;
   let settingsChangedEarly = false;
   const listeners = new Set<() => void>();
+  const reminder = reminderClock(now);
 
   function update(change: (state: SavedState) => Partial<SavedState>): void {
     const next = { ...current, ...change(current) };
-    current = { ...next, backupDue: reminderDue(next.backupState, now()) };
+    current = { ...next, backupDue: reminder.due(next.backupState, update) };
     for (const listener of listeners) listener();
   }
 
@@ -230,6 +227,7 @@ export function createSavedData(now: () => number = Date.now): SavedData {
       );
       return () => {
         live = false;
+        reminder.stop();
         stop?.();
       };
     },
