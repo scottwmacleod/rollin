@@ -2,8 +2,8 @@ import type { GameSystem } from "@rollin/engine";
 import { type FormEvent, useState } from "react";
 
 import { buildPartial, characterFilename, downloadBackup } from "./backup";
-import { handleFrom, MAX_TITLE } from "./characterNames";
-import type { Character, Roster, Rules } from "./characters";
+import { nameProblem } from "./characterNames";
+import type { Roster, Rules } from "./characters";
 import { characterTitle, GAME_SYSTEMS, isCritRange } from "./characters";
 import { FIELD, OVERLAY } from "./dialogStyles";
 import {
@@ -23,18 +23,9 @@ import {
 export type CharacterDialogMode = { kind: "new" } | { kind: "edit"; name: string };
 
 export interface SavedCharacter {
-  name: string;
   from: string | null;
   rules: Rules;
   title: string;
-}
-
-function nameProblem(title: string, handle: string | null, clash: Character | undefined) {
-  if (title === "") return null;
-  if (title.length > MAX_TITLE) return `Keep the name to ${MAX_TITLE} characters or fewer.`;
-  if (handle === null) return "Use at least one letter or number.";
-  if (clash !== undefined) return `There's already a character called ${characterTitle(clash)}.`;
-  return null;
 }
 
 export function CharacterDialog({
@@ -62,9 +53,7 @@ export function CharacterDialog({
   const [exported, setExported] = useState<string | null>(null);
 
   const title = name.trim();
-  const stored = editing ?? handleFrom(title);
-  const clash = editing === null ? roster.characters.find((c) => c.name === stored) : undefined;
-  const problem = nameProblem(title, stored, clash);
+  const problem = nameProblem(title, roster, editing);
   const crit = critText.trim() === "" ? 20 : Number(critText);
   const critProblem =
     system !== "" && !isCritRange(crit) ? "crit range is a whole number from 2 to 20" : null;
@@ -75,7 +64,7 @@ export function CharacterDialog({
   const rulesChanged = rules.system !== existing?.system || rules.critRange !== existing?.critRange;
   const titleChanged = existing === undefined || title !== characterTitle(existing);
   const ready =
-    stored !== null && problem === null && critProblem === null && (titleChanged || rulesChanged);
+    title !== "" && problem === null && critProblem === null && (titleChanged || rulesChanged);
   const canDelete = editing !== null && roster.characters.length > 1;
 
   async function save(event: FormEvent) {
@@ -83,7 +72,7 @@ export function CharacterDialog({
     if (!ready || saving) return;
     setSaving(true);
     try {
-      await onSave({ name: stored, from: editing, rules, title });
+      await onSave({ from: editing, rules, title });
       onClose();
     } finally {
       setSaving(false);
@@ -119,7 +108,7 @@ export function CharacterDialog({
             <DialogDescription className="m-0 text-sm text-ink-muted">
               {editing === null
                 ? "A character keeps its own variables and presets. Creating one switches to it."
-                : "Rename this character, export it to a file, or delete it with its variables and presets."}
+                : "Change this character's name or rules, export it to a file, or delete it with its variables and presets."}
             </DialogDescription>
           </div>
 

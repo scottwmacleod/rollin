@@ -1,4 +1,4 @@
-import type { ErrorReport } from "@rollin/engine";
+import type { ErrorReport, Hint } from "@rollin/engine";
 
 const EXPECTED_VALUE = "expected a number, a dice group or '(', found ";
 const BARE_WORD = /^expected a number, a dice group or '\(', found '(?<word>[a-z_][\w-]*)'$/iu;
@@ -37,4 +37,18 @@ export function errorText(error: ErrorReport | LegacyError): string {
   }
   if (error.kind === "usage") return "Type a formula to roll, like 1d20+5.";
   return asSentence(error.message);
+}
+
+function hintNamed(hint: Hint, handle: string, title: string): Hint {
+  return hint.kind === "set_variable" && hint.character === handle
+    ? { ...hint, character: title }
+    : hint;
+}
+
+export function namedFor(error: ErrorReport, handle: string, title: string): ErrorReport {
+  const hints = error.hints.map((hint) => hintNamed(hint, handle, title));
+  if (error.kind === "undefined_variable" && error.character === handle) {
+    return { ...error, character: title, hints };
+  }
+  return { ...error, hints };
 }

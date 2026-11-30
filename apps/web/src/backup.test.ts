@@ -486,6 +486,19 @@ describe("Add", () => {
     );
   });
 
+  it("keep both numbers the copy's full name too, so the two can be told apart", () => {
+    const mine: Saved = {
+      roster: { active: "grog", characters: [{ ...ch("grog"), title: "Grog" }] },
+      globalPresets: {},
+    };
+    const file = { characters: [{ ...ch("grog", { str: 9 }), title: "Grog" }], globalPresets: {} };
+    const { roster } = addToSaved(mine, file, all("keep-both"));
+    expect(roster.characters.map((c) => [c.name, c.title])).toStrictEqual([
+      ["grog", "Grog"],
+      ["grog-2", "Grog (2)"],
+    ]);
+  });
+
   it("keep both skips taken names, including ones in the file", () => {
     const crowded: Saved = {
       roster: { active: "grog", characters: [ch("grog"), ch("grog-2"), ch("grog-3")] },

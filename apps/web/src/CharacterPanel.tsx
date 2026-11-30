@@ -69,7 +69,7 @@ export function CharacterPanel({
         <div className="flex items-center justify-between gap-2">
           <div className="flex min-w-0 items-baseline gap-2">
             <h2 id="variables-heading" className="m-0 shrink-0 text-sm font-medium text-ink-body">
-              Variables{active === null ? "" : ` · ${active.name}`}
+              Variables{active === null ? "" : ` · ${characterTitle(active)}`}
             </h2>
             {active !== null && vars.length === 0 && (
               <span className="truncate text-xs text-ink-muted">No variables yet</span>

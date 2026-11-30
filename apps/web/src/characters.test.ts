@@ -7,7 +7,6 @@ import {
   DEFAULT_ROSTER,
   removeCharacter,
   removeVariable,
-  renameCharacter,
   setCharacterPreset,
   setCharacterRules,
   setVariable,
@@ -41,12 +40,6 @@ test("creating a character switches to it; the last one is never deleted", () =>
   expect(removeCharacter(roster, "default")).toBe(roster);
 });
 
-test("renaming keeps the active character active and refuses a taken name", () => {
-  const roster = addCharacter(DEFAULT_ROSTER, "aria");
-  expect(renameCharacter(roster, "aria", "bo").active).toBe("bo");
-  expect(renameCharacter(roster, "aria", "default")).toBe(roster);
-});
-
 test("variables and presets belong to one character", () => {
   let roster = addCharacter(DEFAULT_ROSTER, "aria");
   roster = setVariable(roster, "aria", "str", 3);
@@ -74,11 +67,10 @@ test("a character's game system and crit range are kept, cleaned and cleared", (
   let roster = addCharacter(DEFAULT_ROSTER, "aria");
   roster = setCharacterRules(roster, "aria", { system: "dnd5e", critRange: 19 });
   expect(activeCharacter(roster)).toMatchObject({ system: "dnd5e", critRange: 19 });
-  roster = renameCharacter(roster, "aria", "bryn");
   expect(cleanRoster(JSON.parse(JSON.stringify(roster)))).toEqual(roster);
   expect(
-    setCharacterRules(roster, "bryn", { system: "dnd5e", critRange: 20 }).characters[1],
-  ).toEqual({ name: "bryn", vars: {}, presets: {}, system: "dnd5e" });
+    setCharacterRules(roster, "aria", { system: "dnd5e", critRange: 20 }).characters[1],
+  ).toEqual({ name: "aria", vars: {}, presets: {}, system: "dnd5e" });
   const messy = cleanRoster({
     characters: [
       { name: "x", system: "pf2e", critRange: 1 },
@@ -89,8 +81,8 @@ test("a character's game system and crit range are kept, cleaned and cleared", (
     { name: "x", vars: {}, presets: {} },
     { name: "y", vars: {}, presets: {} },
   ]);
-  expect(setCharacterRules(roster, "bryn", {}).characters[1]).toEqual({
-    name: "bryn",
+  expect(setCharacterRules(roster, "aria", {}).characters[1]).toEqual({
+    name: "aria",
     vars: {},
     presets: {},
   });

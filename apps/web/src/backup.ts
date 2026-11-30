@@ -394,7 +394,13 @@ export function addToSaved(saved: Saved, incoming: Incoming, choices: Choices): 
       } else if (choice === "keep-both") {
         const name = freeName(character.name, takenCharacters, validateCharacterName);
         takenCharacters.add(name);
-        characters.push({ ...character, name });
+        const copy = { ...character, name };
+        const number = /-(?<n>\d+)$/u.exec(name)?.groups?.n;
+        characters.push(
+          character.title === undefined || number === undefined
+            ? copy
+            : { ...copy, title: `${character.title} (${number})` },
+        );
         counts.charactersAdded += 1;
         counts.charactersRenamed += 1;
       } else counts.charactersKept += 1;

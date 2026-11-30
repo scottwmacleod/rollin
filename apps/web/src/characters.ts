@@ -9,7 +9,7 @@ import {
   validateVariableName,
 } from "@rollin/engine";
 
-import { cleanTitle } from "./characterNames";
+import { cleanTitle, handleFrom } from "./characterNames";
 import type { Storage } from "./storage";
 
 export const CHARACTERS_KEY = "characters";
@@ -170,13 +170,14 @@ export function setCharacterTitle(roster: Roster, name: string, title: string): 
   );
 }
 
-export function renameCharacter(roster: Roster, from: string, to: string): Roster {
-  if (from === to || roster.characters.some((c) => c.name === to)) return roster;
-  if (!roster.characters.some((c) => c.name === from)) return roster;
-  return {
-    active: roster.active === from ? to : roster.active,
-    characters: roster.characters.map((c) => (c.name === from ? { ...c, name: to } : c)),
-  };
+export function saveCharacter(
+  roster: Roster,
+  saved: { from: string | null; rules: Rules; title: string },
+): Roster {
+  const name = saved.from ?? handleFrom(saved.title, new Set(roster.characters.map((c) => c.name)));
+  if (name === null) return roster;
+  const base = saved.from === null ? addCharacter(roster, name) : roster;
+  return setCharacterTitle(setCharacterRules(base, name, saved.rules), name, saved.title);
 }
 
 export function removeCharacter(roster: Roster, name: string): Roster {

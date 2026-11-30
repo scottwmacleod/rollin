@@ -1,7 +1,7 @@
 import { roll, scriptedDice } from "@rollin/engine";
 import { describe, expect, it } from "vitest";
 
-import { errorText } from "./errorText";
+import { errorText, namedFor } from "./errorText";
 
 function errorOf(line: string) {
   const report = roll(line, scriptedDice([]), { globalPresets: { fireball: "8d6" } });
@@ -47,5 +47,11 @@ describe("plain-language errors", () => {
   it("a stored report from an older version keeps its own message", () => {
     const stored = { message: "dice per term cap (1000) exceeded by '1001d6'" };
     expect(errorText(stored)).toBe("Dice per term cap (1000) exceeded by '1001d6'.");
+  });
+
+  it("a missing variable names the character by its full name", () => {
+    expect(errorText(namedFor(errorOf("1d20+@str"), "default", "Aria Moonwhisper"))).toBe(
+      "Aria Moonwhisper has no variable called @str yet.",
+    );
   });
 });
