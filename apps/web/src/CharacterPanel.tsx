@@ -1,4 +1,5 @@
-import { type Character, type Roster, sortedCharacters, sortedVars } from "./characters";
+import type { Character, Roster } from "./characters";
+import { characterTitle, sortedCharacters, sortedVars } from "./characters";
 import { EditButton } from "./EditButton";
 import { Button } from "./ui";
 
@@ -49,13 +50,13 @@ export function CharacterPanel({
                   onClick={() => onSwitch(character.name)}
                   className="flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-control border border-control-line bg-surface px-3 py-1 text-left hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal-ink aria-pressed:border-control-line aria-pressed:bg-surface-hover"
                 >
-                  <span className="truncate text-sm text-ink">{character.name}</span>
+                  <span className="truncate text-sm text-ink">{characterTitle(character)}</span>
                   {character.name === roster?.active && (
                     <span className="ml-auto text-xs text-ink-muted">active</span>
                   )}
                 </Button>
                 <EditButton
-                  label={`Edit ${character.name}`}
+                  label={`Edit ${characterTitle(character)}`}
                   onClick={() => onEdit(character.name)}
                 />
               </li>
@@ -68,7 +69,7 @@ export function CharacterPanel({
         <div className="flex items-center justify-between gap-2">
           <div className="flex min-w-0 items-baseline gap-2">
             <h2 id="variables-heading" className="m-0 shrink-0 text-sm font-medium text-ink-body">
-              Variables{active === null ? "" : ` · ${active.name}`}
+              Variables{active === null ? "" : ` · ${characterTitle(active)}`}
             </h2>
             {active !== null && vars.length === 0 && (
               <span className="truncate text-xs text-ink-muted">No variables yet</span>

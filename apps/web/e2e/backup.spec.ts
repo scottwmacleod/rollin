@@ -83,7 +83,7 @@ test("export, clear storage, import: the same characters and presets come back",
   await again.getByRole("button", { name: "Done" }).click();
 
   await expect(sidebar(page)).toContainText("fireball");
-  await expect(characters(page).getByRole("button", { name: /^aria/ })).toHaveAttribute(
+  await expect(characters(page).getByRole("button", { name: /^aria/iu })).toHaveAttribute(
     "aria-pressed",
     "true",
   );
@@ -206,7 +206,7 @@ test("add: a partial file with new names comes in and nothing else changes", asy
   await expect(sidebar(page)).toContainText("smite");
   await expect(sidebar(page)).toContainText("fireball");
   await expect(characters(page).getByRole("button", { name: /^borin/ })).toBeVisible();
-  await expect(characters(page).getByRole("button", { name: /^aria/ })).toHaveAttribute(
+  await expect(characters(page).getByRole("button", { name: /^aria/iu })).toHaveAttribute(
     "aria-pressed",
     "true",
   );
@@ -274,7 +274,7 @@ for (const [choice, summary] of [
       await expect(page.getByRole("complementary", { name: /^Variables/ })).toContainText("3");
     }
     await page.reload();
-    await expect(characters(page).getByRole("button", { name: /^aria/ }).first()).toHaveAttribute(
+    await expect(characters(page).getByRole("button", { name: /^aria/iu }).first()).toHaveAttribute(
       "aria-pressed",
       "true",
     );
@@ -448,7 +448,7 @@ test("export one character, clear storage, add the file: it rolls the same", asy
   await dialog.getByRole("button", { name: "Export" }).click();
   const got = await download;
   expect(got.suggestedFilename()).toMatch(/^rollin-character-grog-\d{4}-\d{2}-\d{2}\.json$/);
-  await expect(dialog.getByRole("status")).toHaveText("Exported grog.");
+  await expect(dialog.getByRole("status")).toHaveText("Exported Grog.");
   await expect(dialog.getByRole("button", { name: "Export" })).toBeFocused();
   const file = testInfo.outputPath("grog.json");
   await got.saveAs(file);
@@ -459,6 +459,7 @@ test("export one character, clear storage, add the file: it rolls the same", asy
   expect(saved.data.characters.characters).toEqual([
     {
       name: "grog",
+      title: "Grog",
       vars: { str: 5 },
       presets: { atk: "d20+@str, 1d8+3" },
       system: "dnd5e",
@@ -478,7 +479,7 @@ test("export one character, clear storage, add the file: it rolls the same", asy
   await expect(settings.getByRole("status")).toHaveText("Added 1 character.");
   await settings.getByRole("button", { name: "Done" }).click();
 
-  await characters(page).getByRole("button", { name: /^grog/ }).click();
+  await characters(page).getByRole("button", { name: /^grog/iu }).click();
   await expect(sidebar(page)).toContainText("atk");
   await page.getByLabel("Formula").fill("d20+@str, 1d8+3");
   await page.getByLabel("Formula").press("Enter");

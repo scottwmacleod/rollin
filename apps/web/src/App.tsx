@@ -8,18 +8,17 @@ import { CharacterDialog } from "./CharacterDialog";
 import { CharacterPanel } from "./CharacterPanel";
 import {
   activeCharacter,
-  addCharacter,
   removeCharacter,
   removeVariable,
-  renameCharacter,
-  setCharacterRules,
+  characterTitle,
+  saveCharacter,
   setVariable,
   sortedCharacters,
   switchCharacter,
 } from "./characters";
 import { CommandPalette } from "./CommandPalette";
 import { dieSource } from "./dice";
-import { errorText } from "./errorText";
+import { errorText, namedFor } from "./errorText";
 import type { BoxEvent, FormulaBox } from "./formulaBox";
 import { EMPTY_BOX, stepBox, suggestions } from "./formulaBox";
 import { CompletionList } from "./FormulaCompletion";
@@ -103,7 +102,7 @@ export function App() {
         ? []
         : paletteRows({
             presets: available,
-            characters: sortedCharacters(roster).map((c) => c.name),
+            characters: sortedCharacters(roster),
             active: acting,
             hasLog: entries.length > 0,
           }),
@@ -247,12 +246,16 @@ export function App() {
       character: acting ?? undefined,
     });
     if ("error" in report) {
-      setAnnouncement(`Can't roll ${text}: ${errorText(report.error)}`);
+      const error =
+        acting === null
+          ? report.error
+          : namedFor(report.error, acting.name, characterTitle(acting));
+      setAnnouncement(`Can't roll ${text}: ${errorText(error)}`);
       if (from === "preset") {
-        saved.addRoll(text, report);
+        saved.addRoll(text, { error });
         return true;
       }
-      setFailure({ report: report.error, character: acting?.name ?? null });
+      setFailure({ report: error, character: acting?.name ?? null });
       return false;
     }
     setFailure(null);
@@ -435,12 +438,16 @@ export function App() {
             <Dialog open={overlay.type === "side"} onOpenChange={openSide}>
               <DialogTrigger
                 aria-label={
-                  acting === null ? "Characters and presets" : `Character: ${acting.name}`
+                  acting === null
+                    ? "Characters and presets"
+                    : `Character: ${characterTitle(acting)}`
                 }
                 render={<Button type="button" variant="outline" size="sm" />}
                 className="min-w-0 max-w-40"
               >
-                <span className="truncate">{acting?.name ?? "Characters"}</span>
+                <span className="truncate">
+                  {acting === null ? "Characters" : characterTitle(acting)}
+                </span>
                 <span aria-hidden="true" className="text-ink-muted">
                   ▾
                 </span>
@@ -712,15 +719,7 @@ export function App() {
         <CharacterDialog
           mode={overlay.mode}
           roster={roster}
-          onSave={async (name, from, rules) =>
-            changeRoster((r) =>
-              setCharacterRules(
-                from === null ? addCharacter(r, name) : renameCharacter(r, from, name),
-                name,
-                rules,
-              ),
-            )
-          }
+          onSave={async (character) => changeRoster((r) => saveCharacter(r, character))}
           onDelete={async (name) => changeRoster((r) => removeCharacter(r, name))}
           onClose={closeCharacter}
         />

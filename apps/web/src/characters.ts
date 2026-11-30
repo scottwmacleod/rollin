@@ -9,12 +9,14 @@ import {
   validateVariableName,
 } from "@rollin/engine";
 
+import { cleanTitle, handleFrom } from "./characterNames";
 import type { Storage } from "./storage";
 
 export const CHARACTERS_KEY = "characters";
 
 export interface Character {
   name: string;
+  title?: string;
   vars: Record<string, number>;
   presets: Record<string, string>;
   system?: GameSystem;
@@ -82,8 +84,10 @@ function cleanCharacter(value: unknown, tally?: Tally): Character | null {
     typeof value.critRange === "number" && isCritRange(value.critRange) && value.critRange < 20
       ? value.critRange
       : undefined;
+  const title = cleanTitle(value.title);
   return {
     name: checked.name,
+    ...(title !== undefined && title !== checked.name && { title }),
     vars,
     presets,
     ...(system ? { system } : {}),
@@ -155,13 +159,25 @@ export function setCharacterRules(roster: Roster, name: string, rules: Rules): R
   }));
 }
 
-export function renameCharacter(roster: Roster, from: string, to: string): Roster {
-  if (from === to || roster.characters.some((c) => c.name === to)) return roster;
-  if (!roster.characters.some((c) => c.name === from)) return roster;
-  return {
-    active: roster.active === from ? to : roster.active,
-    characters: roster.characters.map((c) => (c.name === from ? { ...c, name: to } : c)),
-  };
+export function characterTitle(character: Character): string {
+  return character.title ?? character.name;
+}
+
+export function setCharacterTitle(roster: Roster, name: string, title: string): Roster {
+  const clean = cleanTitle(title);
+  return mapCharacter(roster, name, ({ title: _t, ...rest }) =>
+    clean === undefined || clean === rest.name ? rest : { ...rest, title: clean },
+  );
+}
+
+export function saveCharacter(
+  roster: Roster,
+  saved: { from: string | null; rules: Rules; title: string },
+): Roster {
+  const name = saved.from ?? handleFrom(saved.title, new Set(roster.characters.map((c) => c.name)));
+  if (name === null) return roster;
+  const base = saved.from === null ? addCharacter(roster, name) : roster;
+  return setCharacterTitle(setCharacterRules(base, name, saved.rules), name, saved.title);
 }
 
 export function removeCharacter(roster: Roster, name: string): Roster {

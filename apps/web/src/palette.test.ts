@@ -7,8 +7,11 @@ const data: PaletteData = {
     { name: "attack", formula: "d20+@str", scope: "character" },
     { name: "fireball", formula: "8d6", scope: "global" },
   ],
-  characters: ["default", "mira"],
-  active: { name: "mira", vars: { str: 3 }, presets: { attack: "d20+@str" } },
+  characters: [
+    { name: "default", vars: {}, presets: {} },
+    { name: "mira", title: "Mira Vale", vars: {}, presets: {} },
+  ],
+  active: { name: "mira", title: "Mira Vale", vars: { str: 3 }, presets: { attack: "d20+@str" } },
   hasLog: false,
 };
 const rows = paletteRows(data);
@@ -35,8 +38,8 @@ test("clear is disabled while the log is empty", () => {
 });
 
 test("@ searches characters only, and lists them all when empty", () => {
-  expect(labels("@")).toEqual(["default", "mira"]);
-  expect(labels("@mi")).toEqual(["mira"]);
+  expect(labels("@")).toEqual(["default", "Mira Vale"]);
+  expect(labels("@vale")).toEqual(["Mira Vale"]);
 });
 
 test("> searches commands only", () => {
@@ -45,7 +48,7 @@ test("> searches commands only", () => {
 });
 
 test("plain typing finds presets, characters and edit commands", () => {
-  expect(labels("mir")).toEqual(["mira", "Edit character mira"]);
+  expect(labels("mir")).toEqual(["Mira Vale", "Edit character Mira Vale"]);
   expect(labels("fire")).toEqual(["fireball", "Edit preset fireball"]);
   expect(labels("edit var")).toEqual(["Edit variable @str"]);
 });

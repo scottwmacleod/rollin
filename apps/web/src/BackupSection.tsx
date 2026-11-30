@@ -45,6 +45,11 @@ const describeContent = (clash: Clash, characters: Character[], globalPresets: P
   return `${plural(vars, "variable")}, ${plural(presets, "preset")}`;
 };
 
+function clashLabel(clash: { kind: string; name: string }, characters: readonly Character[]) {
+  if (clash.kind !== "character") return clash.name;
+  return characters.find((c) => c.name === clash.name)?.title ?? clash.name;
+}
+
 export function BackupSection({
   storage,
   onExported,
@@ -309,7 +314,7 @@ export function BackupSection({
         >
           <p id="add-clash-label" className="m-0">
             You already have {clash.kind === "character" ? "a character" : "a global preset"} called{" "}
-            <strong>{clash.name}</strong>.
+            <strong>{clashLabel(clash, asking.saved.roster.characters)}</strong>.
           </p>
           <p className="m-0 text-ink-muted">
             Yours:{" "}

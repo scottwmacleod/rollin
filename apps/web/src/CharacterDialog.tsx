@@ -1,8 +1,10 @@
-import { type GameSystem, validateCharacterName } from "@rollin/engine";
+import type { GameSystem } from "@rollin/engine";
 import { type FormEvent, useState } from "react";
 
 import { buildPartial, characterFilename, downloadBackup } from "./backup";
-import { GAME_SYSTEMS, isCritRange, type Roster, type Rules } from "./characters";
+import { nameProblem } from "./characterNames";
+import type { Roster, Rules } from "./characters";
+import { characterTitle, GAME_SYSTEMS, isCritRange } from "./characters";
 import { FIELD, OVERLAY } from "./dialogStyles";
 import {
   Button,
@@ -20,6 +22,12 @@ import {
 
 export type CharacterDialogMode = { kind: "new" } | { kind: "edit"; name: string };
 
+export interface SavedCharacter {
+  from: string | null;
+  rules: Rules;
+  title: string;
+}
+
 export function CharacterDialog({
   mode,
   roster,
@@ -29,31 +37,23 @@ export function CharacterDialog({
 }: {
   mode: CharacterDialogMode;
   roster: Roster;
-  onSave: (name: string, from: string | null, rules: Rules) => Promise<void>;
+  onSave: (saved: SavedCharacter) => Promise<void>;
   onDelete: (name: string) => Promise<void>;
   onClose: () => void;
 }) {
   const editing = mode.kind === "edit" ? mode.name : null;
-  const [name, setName] = useState(editing ?? "");
   const existing = editing === null ? undefined : roster.characters.find((c) => c.name === editing);
+  const [name, setName] = useState(
+    existing === undefined ? (editing ?? "") : characterTitle(existing),
+  );
   const [system, setSystem] = useState<GameSystem | "">(existing?.system ?? "");
   const [critText, setCritText] = useState(existing?.critRange ? String(existing.critRange) : "");
   const [confirming, setConfirming] = useState(false);
   const [saving, setSaving] = useState(false);
   const [exported, setExported] = useState<string | null>(null);
 
-  const checked = validateCharacterName(name.trim());
-  const stored = "name" in checked ? checked.name : null;
-  const taken =
-    stored !== null && stored !== editing && roster.characters.some((c) => c.name === stored);
-  const problem =
-    name.trim() === ""
-      ? null
-      : "error" in checked
-        ? checked.error.reason
-        : taken
-          ? `there is already a character named '${stored}'`
-          : null;
+  const title = name.trim();
+  const problem = nameProblem(title, roster, editing);
   const crit = critText.trim() === "" ? 20 : Number(critText);
   const critProblem =
     system !== "" && !isCritRange(crit) ? "crit range is a whole number from 2 to 20" : null;
@@ -62,8 +62,9 @@ export function CharacterDialog({
     ...(system !== "" && crit < 20 ? { critRange: crit } : {}),
   };
   const rulesChanged = rules.system !== existing?.system || rules.critRange !== existing?.critRange;
-  const nameOk = stored !== null && !taken;
-  const ready = nameOk && critProblem === null && (stored !== editing || rulesChanged);
+  const titleChanged = existing === undefined || title !== characterTitle(existing);
+  const ready =
+    title !== "" && problem === null && critProblem === null && (titleChanged || rulesChanged);
   const canDelete = editing !== null && roster.characters.length > 1;
 
   async function save(event: FormEvent) {
@@ -71,7 +72,7 @@ export function CharacterDialog({
     if (!ready || saving) return;
     setSaving(true);
     try {
-      await onSave(stored, editing, rules);
+      await onSave({ from: editing, rules, title });
       onClose();
     } finally {
       setSaving(false);
@@ -81,7 +82,7 @@ export function CharacterDialog({
   function exportCharacter() {
     if (existing === undefined) return;
     downloadBackup(buildPartial({ characters: [existing] }), characterFilename(existing.name));
-    setExported(`Exported ${existing.name}.`);
+    setExported(`Exported ${characterTitle(existing)}.`);
   }
 
   async function remove() {
@@ -102,12 +103,12 @@ export function CharacterDialog({
         <form onSubmit={save} className="flex flex-col gap-4">
           <div className="flex flex-col gap-1">
             <DialogTitle className="m-0 text-lg font-semibold">
-              {editing === null ? "New character" : `Edit ${editing}`}
+              {existing === undefined ? "New character" : `Edit ${characterTitle(existing)}`}
             </DialogTitle>
             <DialogDescription className="m-0 text-sm text-ink-muted">
               {editing === null
                 ? "A character keeps its own variables and presets. Creating one switches to it."
-                : "Rename this character, export it to a file, or delete it with its variables and presets."}
+                : "Change this character's name or rules, export it to a file, or delete it with its variables and presets."}
             </DialogDescription>
           </div>
 
@@ -123,10 +124,9 @@ export function CharacterDialog({
                 setName(v);
                 setExported(null);
               }}
-              placeholder="aria"
+              placeholder="Aria Moonwhisper"
               autoComplete="off"
-              autoCapitalize="off"
-              autoCorrect="off"
+              autoCapitalize="words"
               spellCheck={false}
               autoFocus
               className={FIELD}

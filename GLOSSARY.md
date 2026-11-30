@@ -57,7 +57,7 @@ A named formula saved for reuse. Variables inside it are resolved when it is rol
 _Avoid_: Macro, alias, shortcut
 
 **Character**:
-A named sheet holding variables and presets for one player character. One is always active.
+A named sheet holding variables and presets for one player character. One is always active. Its name is free text, such as `Grog Strongjaw`; the app keeps a lowercase **handle** made from it (`grog-strongjaw`) to identify it in backups, and the handle stays the same when the name changes.
 _Avoid_: Profile, sheet owner, user
 
 **Variable**:
