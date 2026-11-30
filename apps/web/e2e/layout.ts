@@ -14,18 +14,25 @@ export async function seedPresets(page: Page, count: number) {
   await page.evaluate(
     (n) =>
       new Promise<void>((resolve, reject) => {
-        const open = indexedDB.open("rollin");
-        open.onerror = () => reject(open.error);
-        open.onsuccess = () => {
+        const failed = () => {
+          reject(new Error("seeding presets failed"));
+        };
+        const open = indexedDB.open("rollin", 1);
+        open.addEventListener("upgradeneeded", () => {
+          open.result.createObjectStore("kv");
+        });
+        open.addEventListener("error", failed);
+        open.addEventListener("success", () => {
           const tx = open.result.transaction("kv", "readwrite");
           const presets: Record<string, string> = {};
           for (let i = 1; i <= n; i++) presets[`preset${String(i).padStart(2, "0")}`] = `1d20+${i}`;
           tx.objectStore("kv").put(presets, "globalPresets");
-          tx.oncomplete = () => {
+          tx.addEventListener("error", failed);
+          tx.addEventListener("complete", () => {
             open.result.close();
             resolve();
-          };
-        };
+          });
+        });
       }),
     count,
   );
