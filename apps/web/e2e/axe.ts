@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
 
-export async function axe(page: Page): Promise<AxeBuilder> {
+export async function settleAnimations(page: Page): Promise<void> {
   await page.evaluate(() =>
     Promise.all(
       document
@@ -10,5 +10,9 @@ export async function axe(page: Page): Promise<AxeBuilder> {
         .map((a) => a.finished.catch(() => {})),
     ),
   );
+}
+
+export async function axe(page: Page): Promise<AxeBuilder> {
+  await settleAnimations(page);
   return new AxeBuilder({ page });
 }
