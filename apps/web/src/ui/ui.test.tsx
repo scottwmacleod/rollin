@@ -13,6 +13,11 @@ test("Button renders a link with its href", () => {
 });
 
 describe("button variants", () => {
+  it("with a size but no variant it is a secondary button, not an unstyled one", () => {
+    const html = renderToStaticMarkup(<Button size="sm">Cancel</Button>);
+    expect(html).toContain('data-variant="secondary"');
+  });
+
   it("without a variant it stays unstyled, so list rows and keypad keys style themselves", () => {
     const html = renderToStaticMarkup(<Button>Close</Button>);
     expect(html).not.toContain("data-variant");

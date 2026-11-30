@@ -1293,11 +1293,8 @@
     "node/no-sync": {
       "count": 2
     },
-    "prefer-named-capture-group": {
-      "count": 4
-    },
     "require-unicode-regexp": {
-      "count": 3
+      "count": 1
     },
     "unicorn/import-style": {
       "count": 1

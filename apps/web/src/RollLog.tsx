@@ -174,7 +174,7 @@ export function RollLog({
           }}
           variant="outline"
           size="sm"
-          className="absolute right-3 bottom-3 bg-surface"
+          className="absolute right-3 bottom-3 bg-surface hover:bg-surface-hover"
         >
           Jump to newest
         </Button>

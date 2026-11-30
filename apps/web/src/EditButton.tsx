@@ -9,7 +9,7 @@ export function EditButton({ label, onClick }: { label: string; onClick: () => v
       onClick={onClick}
       variant="ghost"
       size="icon"
-      className="shrink-0"
+      className="min-h-11 w-11 shrink-0"
     >
       <svg
         viewBox="0 0 16 16"

@@ -7,8 +7,8 @@ type ButtonProps = ComponentProps<typeof UiButton> & {
   size?: "lg" | "md" | "sm" | "icon-lg" | "icon" | "icon-sm";
 };
 
-export function Button({ variant, size = "md", ...props }: ButtonProps): ReactElement {
-  if (variant === undefined) return createElement(UiButton, props);
-  const look = { "data-variant": variant, "data-size": size };
+export function Button({ variant, size, ...props }: ButtonProps): ReactElement {
+  if (variant === undefined && size === undefined) return createElement(UiButton, props);
+  const look = { "data-variant": variant ?? "secondary", "data-size": size ?? "md" };
   return createElement(UiButton, { ...props, ...look });
 }
