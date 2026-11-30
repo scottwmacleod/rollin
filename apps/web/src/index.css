@@ -1,9 +1,13 @@
+@layer theme, base, sm-ui, components, utilities;
 @import "tailwindcss";
 @import "../../../vendor/base/sm-core.css";
 @import "../../../vendor/base/sm-tailwind.css";
+@import "../../../vendor/base/sm-ui.css";
 @import "./generated/tokens.css";
 
 @theme inline {
+  --radius-control: var(--ui-radius);
+  --radius-surface: calc(var(--ui-radius) + 4px);
   --container-palette: var(--rollin-size-palette);
   --container-dialog: var(--rollin-size-dialog);
   --container-slide-over: var(--rollin-size-slide-over);

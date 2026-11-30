@@ -2,7 +2,7 @@ import { MAX_INT, validateVariableName } from "@rollin/engine";
 import { type FormEvent, useState } from "react";
 
 import type { Character } from "./characters";
-import { CONFIRM_NO, CONFIRM_YES, FIELD, OVERLAY, PRIMARY, SECONDARY } from "./dialogStyles";
+import { FIELD, OVERLAY } from "./dialogStyles";
 import {
   Button,
   Dialog,
@@ -154,23 +154,34 @@ export function VariableDialog({
               className="flex flex-wrap items-center gap-3 text-sm"
             >
               <span>Remove @{editing}?</span>
-              <Button type="button" onClick={remove} disabled={saving} className={CONFIRM_YES}>
+              <Button
+                type="button"
+                onClick={remove}
+                disabled={saving}
+                variant="destructive"
+                size="sm"
+              >
                 Yes, remove
               </Button>
-              <Button type="button" onClick={() => setConfirming(false)} className={CONFIRM_NO}>
+              <Button type="button" onClick={() => setConfirming(false)} variant="ghost" size="sm">
                 Keep it
               </Button>
             </div>
           ) : (
             <div className="flex items-center gap-2">
               {editing !== null && (
-                <Button type="button" onClick={() => setConfirming(true)} className={SECONDARY}>
+                <Button
+                  type="button"
+                  onClick={() => setConfirming(true)}
+                  variant="ghost"
+                  className="text-danger"
+                >
                   Remove
                 </Button>
               )}
               <span className="flex-1" />
-              <DialogClose className={SECONDARY}>Cancel</DialogClose>
-              <Button type="submit" disabled={!ready || saving} className={PRIMARY}>
+              <DialogClose render={<Button type="button" variant="ghost" />}>Cancel</DialogClose>
+              <Button type="submit" disabled={!ready || saving} variant="primary">
                 {replaces ? "Replace" : "Save"}
               </Button>
             </div>

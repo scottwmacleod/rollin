@@ -28,11 +28,6 @@ import { loadPresets, type PresetMap } from "./presets";
 import type { Storage } from "./storage";
 import { Button } from "./ui";
 
-const focusRing =
-  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal-ink";
-const secondary = `h-8 max-md:h-11 rounded-1 border border-control-line px-3 font-mono text-ui lowercase text-ink-body ${focusRing}`;
-const primary = `h-8 max-md:h-11 rounded-1 bg-signal px-3 font-mono text-ui-strong lowercase text-on-signal hover:bg-signal-hover ${focusRing}`;
-
 interface Asking {
   incoming: Incoming;
   saved: Saved;
@@ -215,7 +210,7 @@ export function BackupSection({
         Include the roll log
       </label>
       <div className="flex flex-wrap gap-2">
-        <Button type="button" onClick={() => void exportFile()} className={secondary}>
+        <Button type="button" onClick={() => void exportFile()} variant="secondary" size="sm">
           Export backup
         </Button>
         <Button
@@ -223,7 +218,8 @@ export function BackupSection({
           type="button"
           onClick={() => picker.current?.click()}
           disabled={asking !== null}
-          className={`${secondary} disabled:opacity-50`}
+          variant="secondary"
+          size="sm"
         >
           Import backup…
         </Button>
@@ -250,7 +246,8 @@ export function BackupSection({
               type="button"
               onClick={() => void startAdd()}
               disabled={busy}
-              className={primary}
+              variant="primary"
+              size="sm"
             >
               Add to my data
             </Button>
@@ -258,11 +255,12 @@ export function BackupSection({
               type="button"
               onClick={() => void replace()}
               disabled={busy}
-              className={secondary}
+              variant="secondary"
+              size="sm"
             >
               Replace my data
             </Button>
-            <Button type="button" onClick={() => setPending(null)} className={secondary}>
+            <Button type="button" onClick={() => setPending(null)} variant="secondary" size="sm">
               Cancel
             </Button>
           </div>
@@ -282,7 +280,8 @@ export function BackupSection({
               type="button"
               onClick={() => void startAdd()}
               disabled={busy}
-              className={primary}
+              variant="primary"
+              size="sm"
             >
               Add to my data
             </Button>
@@ -293,7 +292,8 @@ export function BackupSection({
                 setMessage("");
                 importButton.current?.focus();
               }}
-              className={secondary}
+              variant="secondary"
+              size="sm"
             >
               Close
             </Button>
@@ -322,7 +322,8 @@ export function BackupSection({
               type="button"
               onClick={() => answer("keep-mine")}
               disabled={busy}
-              className={secondary}
+              variant="secondary"
+              size="sm"
             >
               Keep mine
             </Button>
@@ -330,7 +331,8 @@ export function BackupSection({
               type="button"
               onClick={() => answer("take-theirs")}
               disabled={busy}
-              className={secondary}
+              variant="secondary"
+              size="sm"
             >
               Take the file's
             </Button>
@@ -338,7 +340,8 @@ export function BackupSection({
               type="button"
               onClick={() => answer("keep-both")}
               disabled={busy}
-              className={secondary}
+              variant="secondary"
+              size="sm"
             >
               Keep both
             </Button>
@@ -362,7 +365,7 @@ export function BackupSection({
             </label>
           )}
           <div className="flex gap-2">
-            <Button type="button" onClick={cancelAdd} disabled={busy} className={secondary}>
+            <Button type="button" onClick={cancelAdd} disabled={busy} variant="secondary" size="sm">
               Cancel
             </Button>
           </div>

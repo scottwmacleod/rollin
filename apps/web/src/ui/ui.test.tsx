@@ -2,7 +2,7 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 
 import { renderToStaticMarkup } from "react-dom/server";
-import { expect, test } from "vitest";
+import { describe, expect, it, test } from "vitest";
 
 import { Button } from "./index";
 
@@ -10,6 +10,29 @@ test("Button renders a link with its href", () => {
   const html = renderToStaticMarkup(<Button render={<a href="/x" />}>Go</Button>);
   expect(html).toContain('href="/x"');
   expect(html).toContain("Go");
+});
+
+describe("button variants", () => {
+  it("without a variant it stays unstyled, so list rows and keypad keys style themselves", () => {
+    const html = renderToStaticMarkup(<Button>Close</Button>);
+    expect(html).not.toContain("data-variant");
+    expect(html).not.toContain("data-size");
+  });
+
+  it("with a variant it is medium unless told otherwise", () => {
+    const html = renderToStaticMarkup(<Button variant="secondary">Close</Button>);
+    expect(html).toContain('data-size="md"');
+  });
+
+  it("takes its look from the variant and size it is given", () => {
+    const html = renderToStaticMarkup(
+      <Button variant="primary" size="sm">
+        Roll
+      </Button>,
+    );
+    expect(html).toContain('data-variant="primary"');
+    expect(html).toContain('data-size="sm"');
+  });
 });
 
 function sourceFiles(dir: string): string[] {

@@ -2,7 +2,7 @@ import { KEYPAD_DICE, type Key, press } from "./keypad.ts";
 import { Button } from "./ui";
 
 const KEY =
-  "press inline-flex min-h-11 min-w-11 items-center justify-center rounded-1 border border-control-line bg-surface font-mono text-base text-ink active:bg-surface-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal-ink";
+  "press inline-flex min-h-11 min-w-11 items-center justify-center rounded-control border border-control-line bg-surface font-mono text-base text-ink active:bg-surface-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal-ink";
 
 export function Keypad({
   formula,
@@ -72,11 +72,7 @@ export function Keypad({
           C
         </Button>
         {["7", "8", "9", "0"].map(digit)}
-        <Button
-          type="button"
-          onClick={onRoll}
-          className="press inline-flex min-h-11 items-center justify-center rounded-1 bg-signal font-mono text-base font-semibold lowercase text-on-signal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal-ink"
-        >
+        <Button type="button" onClick={onRoll} variant="primary" className="min-h-11 text-base">
           Roll
         </Button>
       </div>

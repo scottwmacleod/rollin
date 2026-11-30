@@ -384,8 +384,6 @@ export function App() {
   );
   const saveInMenu = !wide && (keypadOn || touch || small);
   const saveDisabled = presets === null || acting === null;
-  const barButton =
-    "inline-flex h-10 max-md:h-11 items-center justify-center rounded-1 border border-control-line px-3 font-mono text-ui lowercase text-ink-body hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal-ink";
 
   return (
     <main className="flex h-dvh flex-col overflow-hidden">
@@ -422,9 +420,10 @@ export function App() {
                 aria-label={
                   acting === null ? "Characters and presets" : `Character: ${acting.name}`
                 }
-                className="inline-flex h-8 max-md:h-11 min-w-0 max-w-40 items-center gap-2 rounded-1 border border-control-line px-3 text-sm text-ink-body hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal-ink"
+                render={<Button type="button" variant="outline" size="sm" />}
+                className="min-w-0 max-w-40"
               >
-                <span className="truncate font-mono">{acting?.name ?? "Characters"}</span>
+                <span className="truncate">{acting?.name ?? "Characters"}</span>
                 <span aria-hidden="true" className="text-ink-muted">
                   ▾
                 </span>
@@ -438,10 +437,7 @@ export function App() {
                   <DialogTitle className="m-0 text-lg font-semibold">
                     Characters and presets
                   </DialogTitle>
-                  <DialogClose
-                    render={<Button type="button" />}
-                    className="inline-flex h-8 max-md:h-11 items-center rounded-1 border border-control-line px-3 font-mono text-ui lowercase text-ink-body hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal-ink"
-                  >
+                  <DialogClose render={<Button type="button" variant="ghost" size="sm" />}>
                     Close
                   </DialogClose>
                 </div>
@@ -475,14 +471,10 @@ export function App() {
       {update.available && (
         <div
           role="status"
-          className="mx-auto mb-2 flex w-full max-w-5xl shrink-0 flex-wrap items-center gap-3 rounded-1 border border-line-strong bg-surface px-3 py-2 text-sm"
+          className="mx-auto mb-2 flex w-full max-w-5xl shrink-0 flex-wrap items-center gap-3 rounded-surface border border-line-strong bg-surface px-3 py-2 text-sm"
         >
           <span>A new version of rollin is ready.</span>
-          <Button
-            type="button"
-            onClick={update.reload}
-            className="h-8 max-md:h-11 rounded-1 bg-signal px-3 font-mono text-ui-strong lowercase text-on-signal hover:bg-signal-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal-ink"
-          >
+          <Button type="button" onClick={update.reload} variant="primary" size="sm">
             Reload to update
           </Button>
         </div>
@@ -491,21 +483,13 @@ export function App() {
       {backupDue && (
         <div
           role="status"
-          className="mx-auto mb-2 flex w-full max-w-5xl shrink-0 flex-wrap items-center gap-3 rounded-1 border border-line-strong bg-surface px-3 py-2 text-sm"
+          className="mx-auto mb-2 flex w-full max-w-5xl shrink-0 flex-wrap items-center gap-3 rounded-surface border border-line-strong bg-surface px-3 py-2 text-sm"
         >
           <span>Your characters and presets live only in this browser. Save a backup file?</span>
-          <Button
-            type="button"
-            onClick={() => void exportNow()}
-            className="h-8 max-md:h-11 rounded-1 bg-signal px-3 font-mono text-ui-strong lowercase text-on-signal hover:bg-signal-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal-ink"
-          >
+          <Button type="button" onClick={() => void exportNow()} variant="primary" size="sm">
             Export backup
           </Button>
-          <Button
-            type="button"
-            onClick={dismissBackupReminder}
-            className="h-8 max-md:h-11 rounded-1 border border-control-line px-3 font-mono text-ui lowercase text-ink-body focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal-ink"
-          >
+          <Button type="button" onClick={dismissBackupReminder} variant="ghost" size="sm">
             Not now
           </Button>
         </div>
@@ -541,15 +525,12 @@ export function App() {
                     type="button"
                     ref={confirmYes}
                     onClick={clearLog}
-                    className="h-8 max-md:h-11 rounded-1 bg-signal px-3 font-mono text-ui-strong lowercase text-on-signal hover:bg-signal-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal-ink"
+                    variant="destructive"
+                    size="sm"
                   >
                     Yes, clear
                   </Button>
-                  <Button
-                    type="button"
-                    onClick={cancelClear}
-                    className="h-8 max-md:h-11 rounded-1 border border-control-line px-3 font-mono text-ui lowercase text-ink-body focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal-ink"
-                  >
+                  <Button type="button" onClick={cancelClear} variant="ghost" size="sm">
                     Cancel
                   </Button>
                 </div>
@@ -605,7 +586,7 @@ export function App() {
                 aria-activedescendant={
                   shown.open ? `formula-completions-${shown.active}` : undefined
                 }
-                className="h-10 max-md:h-11 w-full rounded-1 border border-control-line bg-surface px-3 font-mono text-ink placeholder:text-ink-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal-ink"
+                className="h-10 max-md:h-11 w-full rounded-control border border-control-line bg-surface px-3 font-mono text-ink placeholder:text-ink-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal-ink"
               />
               {shown.open && (
                 <CompletionList
@@ -621,7 +602,9 @@ export function App() {
               aria-label="Keypad"
               aria-pressed={keypadOn}
               onClick={() => changeSettings({ ...settings, keypad: keypadOn ? "off" : "on" })}
-              className={`${barButton} w-10 max-md:w-11 px-0 aria-pressed:border-signal aria-pressed:bg-signal-tint aria-pressed:text-signal-ink`}
+              variant="outline"
+              size="icon-lg"
+              className="aria-pressed:border-signal-ink aria-pressed:bg-signal-tint aria-pressed:text-signal-ink"
             >
               <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false">
                 {[3, 8, 13].flatMap((x) =>
@@ -640,25 +623,25 @@ export function App() {
                   if (value === "clear") startClear();
                 }}
               >
-                <MenuTrigger aria-label="More" className={`${barButton} w-10 max-md:w-11 px-0`}>
+                <MenuTrigger aria-label="More" data-variant="outline" data-size="icon-lg">
                   <span aria-hidden="true">⋯</span>
                 </MenuTrigger>
                 <MenuContent
                   side="top"
                   align="end"
-                  className="pop min-w-44 rounded-1 border border-line-strong bg-surface p-1 font-mono text-ui lowercase text-ink"
+                  className="pop min-w-44 rounded-surface border border-line-strong bg-surface p-1 text-ui text-ink"
                 >
                   <MenuItem
                     value="save"
                     disabled={saveDisabled}
-                    className="flex min-h-11 cursor-default items-center rounded-0 px-3 data-[highlighted]:bg-surface-hover aria-disabled:text-ink-muted"
+                    className="flex min-h-11 cursor-default items-center rounded-control px-3 data-[highlighted]:bg-surface-hover aria-disabled:text-ink-muted"
                   >
                     Save as preset
                   </MenuItem>
                   <MenuItem
                     value="clear"
                     disabled={entries.length === 0}
-                    className="flex min-h-11 cursor-default items-center rounded-0 px-3 data-[highlighted]:bg-surface-hover aria-disabled:text-ink-muted"
+                    className="flex min-h-11 cursor-default items-center rounded-control px-3 data-[highlighted]:bg-surface-hover aria-disabled:text-ink-muted"
                   >
                     Clear roll log
                   </MenuItem>
@@ -666,10 +649,7 @@ export function App() {
               </Menu>
             )}
             {!keypadOn && (
-              <Button
-                type="submit"
-                className="press inline-flex h-10 max-md:h-11 items-center justify-center rounded-1 bg-signal px-5 font-mono text-ui-strong lowercase text-on-signal hover:bg-signal-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal-ink"
-              >
+              <Button type="submit" variant="primary" size="lg">
                 Roll
               </Button>
             )}
@@ -680,7 +660,8 @@ export function App() {
                 onClick={() =>
                   open({ type: "preset", mode: { kind: "new", formula: formula.trim() } })
                 }
-                className={`${barButton} px-4 disabled:opacity-50`}
+                variant="secondary"
+                size="lg"
               >
                 Save as preset
               </Button>

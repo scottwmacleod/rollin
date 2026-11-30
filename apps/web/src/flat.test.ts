@@ -4,9 +4,9 @@ import { join } from "node:path";
 import { expect, test } from "vitest";
 
 const BANNED =
-  /(?<![\w-])(shadow(-[\w/[\]]+)?|rounded(-(none|xs|sm|md|lg|xl|2xl|3xl|4xl|full))?)(?![\w-])/g;
+  /(?<![\w-])(shadow(-[\w/[\]]+)?|rounded(-(none|xs|sm|md|lg|xl|2xl|3xl|4xl|0|1|\[[^\]]*\]))?)(?![\w-])/g;
 
-test("no component uses shadows or rounded corners other than rounded-0 and rounded-1", () => {
+test("no component uses shadows, and corners come only from rounded-control, rounded-surface or rounded-full", () => {
   const offenders = readdirSync(__dirname)
     .filter((f) => /\.tsx?$/.test(f) && !f.endsWith(".test.ts"))
     .flatMap((f) =>
