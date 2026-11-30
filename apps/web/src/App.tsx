@@ -63,6 +63,7 @@ import { VariableDialog, type VariableDialogMode } from "./VariableDialog";
 
 export function App() {
   const [box, setBox] = useState<FormulaBox>(EMPTY_BOX);
+  const latestBox = useRef<FormulaBox>(EMPTY_BOX);
   const formula = box.text;
   const [{ entries, kept, settings, backupState, presets, roster }, saved] = useSavedData();
   const [announcement, setAnnouncement] = useState("");
@@ -117,7 +118,12 @@ export function App() {
     }),
     [entries, available, acting],
   );
-  const shown = suggestions(box, boxContext.data);
+  function changeBox(next: FormulaBox) {
+    latestBox.current = next;
+    setBox(next);
+  }
+
+  const shown = useMemo(() => suggestions(box, boxContext.data), [box, boxContext.data]);
 
   const { changeSettings, changeRoster, changePresetData, markBackedUp, importBackup, addFrom } =
     saved;
@@ -169,7 +175,7 @@ export function App() {
     const follow = () => {
       if (document.activeElement !== input.current) return;
       const at = input.current?.selectionStart ?? null;
-      setBox((current) => stepBox(current, { type: "caret", at }, boxContext).box);
+      changeBox(stepBox(latestBox.current, { type: "caret", at }, boxContext).box);
     };
     document.addEventListener("selectionchange", follow);
     return () => document.removeEventListener("selectionchange", follow);
@@ -309,8 +315,8 @@ export function App() {
     (current ?? items[items.length - 1])?.focus();
   }
   function send(event: BoxEvent, keyboard?: KeyboardEvent) {
-    const result = stepBox(box, event, boxContext);
-    setBox(result.box);
+    const result = stepBox(latestBox.current, event, boxContext);
+    changeBox(result.box);
     if (result.handled) keyboard?.preventDefault();
     const { effect } = result;
     if (effect?.type === "caret") {

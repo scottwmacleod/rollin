@@ -101,9 +101,13 @@ describe("the formula box", () => {
   });
 
   it("doesn't offer suggestions for a recalled formula until you type", () => {
-    const recalled = run([key("ArrowUp")], { ...EMPTY_BOX, text: "" });
-    const atEnd = stepBox(recalled.box, { type: "caret", at: 1 }, context);
-    expect(suggestions(atEnd.box, context.data).open).toBe(false);
+    const withPreset = { ...context, past: ["at"] };
+    const recalled = stepBox(EMPTY_BOX, key("ArrowUp"), withPreset).box;
+    const focused = stepBox(recalled, { type: "focus", focused: true, caret: 2 }, withPreset).box;
+    expect(focused.text).toBe("at");
+    expect(suggestions(focused, withPreset.data).open).toBe(false);
+    const typed = stepBox(focused, { type: "type", text: "att" }, withPreset).box;
+    expect(suggestions({ ...typed, caret: 3 }, withPreset.data).open).toBe(true);
   });
 
   it("ignores arrows with a modifier key", () => {
