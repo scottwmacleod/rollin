@@ -43,12 +43,15 @@ export interface SavedData {
   changeSettings: (next: Settings) => void;
   changeBackupState: (next: BackupState) => void;
   changeRoster: (apply: (roster: Roster) => Roster) => Promise<void>;
-  changePresets: (apply: (presets: PresetMap) => PresetMap) => Promise<void>;
   changePresetData: (apply: (data: PresetData) => PresetData) => Promise<void>;
   exportBackup: (hand: (backup: Backup) => void) => Promise<void>;
   markBackedUp: (backup: Backup) => void;
   importBackup: (backup: Backup) => Promise<void>;
   addFrom: (incoming: Incoming, choices: Choices) => Promise<AddResult>;
+}
+
+function dropsAPreset(before: PresetMap, after: PresetMap): boolean {
+  return Object.keys(before).some((name) => !Object.hasOwn(after, name));
 }
 
 function changedParts(before: PresetData, after: PresetData): Partial<SavedState> {
@@ -170,9 +173,21 @@ export function createSavedData(now: () => number = Date.now): SavedData {
           roster: await loadRoster(storage),
         };
         const next = changedParts(before, apply(before));
-        if (next.presets) await storage.set(PRESETS_KEY, next.presets);
-        if (next.roster) await storage.set(CHARACTERS_KEY, next.roster);
-        update(() => ({ presets: before.globalPresets, roster: before.roster, ...next }));
+        const opened = storage;
+        const savePresets = async () => {
+          if (next.presets) await opened.set(PRESETS_KEY, next.presets);
+        };
+        const saveRoster = async () => {
+          if (next.roster) await opened.set(CHARACTERS_KEY, next.roster);
+        };
+        if (next.presets && dropsAPreset(before.globalPresets, next.presets)) {
+          await saveRoster();
+          await savePresets();
+        } else {
+          await savePresets();
+          await saveRoster();
+        }
+        update(() => next);
         return;
       } catch {
         lost();
@@ -239,10 +254,6 @@ export function createSavedData(now: () => number = Date.now): SavedData {
 
     changeRoster: async (apply) => {
       await changePresetData((data) => ({ ...data, roster: apply(data.roster) }));
-    },
-
-    changePresets: async (apply) => {
-      await changePresetData((data) => ({ ...data, globalPresets: apply(data.globalPresets) }));
     },
 
     exportBackup: async (hand) => {

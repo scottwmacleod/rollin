@@ -41,20 +41,24 @@ function withoutGlobal(presets: PresetMap, name: string): PresetMap {
   return Object.fromEntries(Object.entries(presets).filter(([key]) => key !== name));
 }
 
-export function presetRemoved(data: PresetData, ref: PresetRef): PresetData {
+export interface CharacterPresetRef extends PresetRef {
+  character: string;
+}
+
+export function presetRemoved(data: PresetData, ref: CharacterPresetRef): PresetData {
   if (ref.scope === "global") {
     return { ...data, globalPresets: withoutGlobal(data.globalPresets, ref.name) };
   }
-  return { ...data, roster: removeCharacterPreset(data.roster, data.roster.active, ref.name) };
+  return { ...data, roster: removeCharacterPreset(data.roster, ref.character, ref.name) };
 }
 
 export function presetSaved(
   data: PresetData,
-  saved: PresetRef & { formula: string },
+  saved: CharacterPresetRef & { formula: string },
   from: PresetRef | null,
 ): PresetData {
   const moved = from !== null && from.scope !== saved.scope;
-  const before = moved ? presetRemoved(data, from) : data;
+  const before = moved ? presetRemoved(data, { ...from, character: saved.character }) : data;
   if (saved.scope === "global") {
     const kept =
       from === null || moved
@@ -65,13 +69,7 @@ export function presetSaved(
   const renamed = from !== null && !moved ? from.name : null;
   return {
     ...before,
-    roster: setCharacterPreset(
-      before.roster,
-      before.roster.active,
-      saved.name,
-      saved.formula,
-      renamed,
-    ),
+    roster: setCharacterPreset(before.roster, saved.character, saved.name, saved.formula, renamed),
   };
 }
 
@@ -97,13 +95,4 @@ export function effectivePresets(global: PresetMap, own: PresetMap): PresetEntry
 
 export async function loadPresets(storage: Storage): Promise<PresetMap> {
   return cleanPresets(await storage.get<PresetMap>(PRESETS_KEY));
-}
-
-export async function updatePresets(
-  storage: Storage,
-  change: (presets: PresetMap) => PresetMap,
-): Promise<PresetMap> {
-  const next = change(await loadPresets(storage));
-  await storage.set(PRESETS_KEY, next);
-  return next;
 }

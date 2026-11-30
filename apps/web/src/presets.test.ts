@@ -1,16 +1,7 @@
 import { describe, expect, it, test } from "vitest";
 
 import type { PresetData } from "./presets";
-import {
-  cleanPresets,
-  loadPresets,
-  PRESETS_KEY,
-  presetRemoved,
-  presetSaved,
-  sortedPresets,
-  updatePresets,
-} from "./presets";
-import { memoryStorage } from "./storage";
+import { cleanPresets, presetRemoved, presetSaved, sortedPresets } from "./presets";
 
 test("cleanPresets keeps only text formulas", () => {
   expect(cleanPresets({ a: "d6", b: 3, c: null })).toEqual({ a: "d6" });
@@ -24,14 +15,6 @@ test("presets list in name order", () => {
     "attack",
     "zap",
   ]);
-});
-
-test("updatePresets builds on what is saved, so another tab's preset survives", async () => {
-  const storage = memoryStorage();
-  await storage.set(PRESETS_KEY, { attack: "d20+5" });
-  const saved = await updatePresets(storage, (p) => ({ ...p, smite: "2d8" }));
-  expect(saved).toEqual({ attack: "d20+5", smite: "2d8" });
-  expect(await loadPresets(storage)).toEqual(saved);
 });
 
 function own(result: PresetData, name: string) {
@@ -51,15 +34,19 @@ describe("saving and removing a preset", () => {
   };
 
   it("adds a new global preset", () => {
-    const result = presetSaved(data, { name: "heal", scope: "global", formula: "2d4" }, null);
+    const result = presetSaved(
+      data,
+      { character: "aria", name: "heal", scope: "global", formula: "2d4" },
+      null,
+    );
     expect(result.globalPresets).toStrictEqual({ hit: "d20", dmg: "d8", heal: "2d4" });
     expect(result.roster).toBe(data.roster);
   });
 
-  it("adds and renames the active character's own preset, leaving others alone", () => {
+  it("adds and renames a character's own preset, leaving others alone", () => {
     const result = presetSaved(
       data,
-      { name: "stab", scope: "character", formula: "4d6" },
+      { character: "aria", name: "stab", scope: "character", formula: "4d6" },
       { name: "sneak", scope: "character" },
     );
     expect(own(result, "aria")).toStrictEqual({ stab: "4d6" });
@@ -70,7 +57,7 @@ describe("saving and removing a preset", () => {
   it("moves a global preset onto the character in one change", () => {
     const result = presetSaved(
       data,
-      { name: "hit", scope: "character", formula: "d20+5" },
+      { character: "aria", name: "hit", scope: "character", formula: "d20+5" },
       { name: "hit", scope: "global" },
     );
     expect(result.globalPresets).toStrictEqual({ dmg: "d8" });
@@ -80,7 +67,7 @@ describe("saving and removing a preset", () => {
   it("moves a character's preset to the global presets in one change", () => {
     const result = presetSaved(
       data,
-      { name: "sneak", scope: "global", formula: "3d6" },
+      { character: "aria", name: "sneak", scope: "global", formula: "3d6" },
       { name: "sneak", scope: "character" },
     );
     expect(result.globalPresets).toStrictEqual({ hit: "d20", dmg: "d8", sneak: "3d6" });
@@ -88,10 +75,12 @@ describe("saving and removing a preset", () => {
   });
 
   it("removes a global preset or the active character's own preset", () => {
-    expect(presetRemoved(data, { name: "hit", scope: "global" }).globalPresets).toStrictEqual({
+    expect(
+      presetRemoved(data, { character: "aria", name: "hit", scope: "global" }).globalPresets,
+    ).toStrictEqual({
       dmg: "d8",
     });
-    const result = presetRemoved(data, { name: "sneak", scope: "character" });
+    const result = presetRemoved(data, { character: "aria", name: "sneak", scope: "character" });
     expect(own(result, "aria")).toStrictEqual({});
     expect(own(result, "bo")).toStrictEqual({ sneak: "1d6" });
   });

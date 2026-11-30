@@ -333,11 +333,19 @@ export function App() {
     scope: PresetScope,
     from: PresetRef | null,
   ) {
-    await changePresetData((data) => presetSaved(data, { name, scope, formula }, from));
+    await changePresetData((data) =>
+      presetSaved(
+        data,
+        { character: acting?.name ?? data.roster.active, name, scope, formula },
+        from,
+      ),
+    );
   }
 
   async function removePreset(ref: PresetRef) {
-    await changePresetData((data) => presetRemoved(data, ref));
+    await changePresetData((data) =>
+      presetRemoved(data, { ...ref, character: acting?.name ?? data.roster.active }),
+    );
   }
 
   function formulaKeys(event: KeyboardEvent) {
