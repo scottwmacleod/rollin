@@ -127,16 +127,13 @@ export function RollLog({
         {confirm ?? <h2 className="m-0 text-sm font-medium text-ink-body">Roll log</h2>}
         {!compact && count > 0 && !confirm && (
           <Menu onAction={(value) => value === "clear" && onClear()}>
-            <MenuTrigger
-              aria-label="Roll log menu"
-              className="inline-flex h-8 max-md:h-11 min-w-8 max-md:min-w-11 items-center justify-center rounded-1 border border-control-line px-2 font-mono text-ui lowercase text-ink-body hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal-ink"
-            >
+            <MenuTrigger aria-label="Roll log menu" data-variant="ghost" data-size="icon-sm">
               <span aria-hidden="true">⋯</span>
             </MenuTrigger>
-            <MenuContent className="pop min-w-40 rounded-1 border border-line-strong bg-surface p-1 font-mono text-ui lowercase text-ink">
+            <MenuContent className="pop min-w-40 rounded-surface border border-line-strong bg-surface p-1 text-ui text-ink">
               <MenuItem
                 value="clear"
-                className="flex min-h-9 max-md:min-h-11 cursor-default items-center rounded-0 px-3 data-[highlighted]:bg-surface-hover"
+                className="flex min-h-9 max-md:min-h-11 cursor-default items-center rounded-control px-3 data-[highlighted]:bg-surface-hover"
               >
                 Clear roll log
               </MenuItem>
@@ -175,7 +172,9 @@ export function RollLog({
             setAway(false);
             toBottom();
           }}
-          className="absolute right-3 bottom-3 inline-flex h-9 max-md:h-11 items-center rounded-1 border border-control-line bg-surface px-4 font-mono text-ui lowercase text-ink hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal-ink"
+          variant="outline"
+          size="sm"
+          className="absolute right-3 bottom-3 bg-surface hover:bg-surface-hover"
         >
           Jump to newest
         </Button>

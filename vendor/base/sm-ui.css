@@ -1,0 +1,157 @@
+:root {
+  --ui-background: var(--sm-ground);
+  --ui-foreground: var(--sm-ink);
+  --ui-muted: light-dark(var(--sm-code-bg), var(--sm-line));
+  --ui-muted-foreground: var(--sm-ink-muted);
+  --ui-border: var(--sm-line);
+  --ui-input: var(--sm-control-line);
+  --ui-primary: var(--sm-signal);
+  --ui-primary-foreground: var(--sm-on-signal);
+  --ui-destructive: var(--sm-danger);
+  --ui-ring: var(--sm-signal-ink);
+  --ui-ring-border: var(--sm-signal-ink);
+  --ui-radius: 6px;
+  --ui-font-sans: var(--sm-font-sans);
+  --ui-font-mono: var(--sm-font-mono);
+}
+
+@layer sm-ui {
+  :is(
+    [data-slot="button"],
+    [data-slot="dialog-trigger"],
+    [data-slot="dialog-close"],
+    [data-slot="menu-trigger"],
+    [data-slot="popover-trigger"]
+  )[data-variant] {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    height: 36px;
+    padding-inline: 14px;
+    border: 1px solid transparent;
+    border-radius: var(--ui-radius);
+    background: var(--ui-muted);
+    color: var(--ui-foreground);
+    font-family: var(--ui-font-sans);
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 20px;
+    white-space: nowrap;
+    text-decoration: none;
+    cursor: pointer;
+    user-select: none;
+    transition:
+      background-color 150ms ease-out,
+      border-color 150ms ease-out,
+      color 150ms ease-out,
+      transform 100ms ease-out;
+
+    &:hover:not(:disabled, [data-disabled], [data-pending], [aria-disabled="true"]) {
+      background: color-mix(in oklab, var(--ui-muted) 86%, var(--ui-foreground));
+    }
+
+    &:active:not(:disabled, [data-disabled], [data-pending], [aria-disabled="true"]) {
+      transform: scale(0.97);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--ui-ring);
+      outline-offset: 2px;
+    }
+
+    &:disabled,
+    &[data-disabled],
+    &[data-pending],
+    &[aria-disabled="true"] {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    &[data-variant="primary"] {
+      background: var(--ui-primary);
+      color: var(--ui-primary-foreground);
+      font-weight: 600;
+
+      &:hover:not(:disabled, [data-disabled], [data-pending], [aria-disabled="true"]) {
+        background: color-mix(in oklab, var(--ui-primary) 90%, var(--ui-primary-foreground));
+      }
+    }
+
+    &[data-variant="outline"] {
+      border-color: var(--ui-input);
+      background: transparent;
+
+      &:hover:not(:disabled, [data-disabled], [data-pending], [aria-disabled="true"]) {
+        background: var(--ui-muted);
+      }
+    }
+
+    &[data-variant="ghost"] {
+      background: transparent;
+      color: var(--ui-muted-foreground);
+
+      &:hover:not(:disabled, [data-disabled], [data-pending], [aria-disabled="true"]) {
+        background: var(--ui-muted);
+        color: var(--ui-foreground);
+      }
+    }
+
+    &[data-variant="destructive"] {
+      background: color-mix(in oklab, var(--ui-destructive) 14%, transparent);
+      color: var(--ui-destructive);
+
+      &:hover:not(:disabled, [data-disabled], [data-pending], [aria-disabled="true"]) {
+        background: color-mix(in oklab, var(--ui-destructive) 22%, transparent);
+      }
+    }
+
+    &[data-size="lg"] {
+      height: 40px;
+      padding-inline: 20px;
+    }
+
+    &[data-size="sm"] {
+      height: 32px;
+      padding-inline: 12px;
+      font-size: 13px;
+    }
+
+    &[data-size="icon-lg"] {
+      width: 40px;
+      height: 40px;
+      padding-inline: 0;
+    }
+
+    &[data-size="icon"] {
+      width: 36px;
+      padding-inline: 0;
+    }
+
+    &[data-size="icon-sm"] {
+      width: 32px;
+      height: 32px;
+      padding-inline: 0;
+    }
+
+    @media (pointer: coarse), (max-width: 767.98px) {
+      min-height: 44px;
+
+      &:is([data-size="icon-lg"], [data-size="icon"], [data-size="icon-sm"]) {
+        min-width: 44px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      transition: none;
+
+      &:active:not(:disabled, [data-disabled], [data-pending], [aria-disabled="true"]) {
+        transform: none;
+      }
+    }
+
+    @media (forced-colors: active) {
+      border-color: ButtonText;
+    }
+  }
+}

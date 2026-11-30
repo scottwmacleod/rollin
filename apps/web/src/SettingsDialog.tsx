@@ -17,9 +17,6 @@ import {
 
 const KEYPAD_LABELS: Record<KeypadSetting, string> = { auto: "Auto", on: "On", off: "Off" };
 
-const focusRing =
-  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal-ink";
-
 export function SettingsDialog({
   settings,
   onChange,
@@ -44,12 +41,13 @@ export function SettingsDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogTrigger
         shortcut="mod+,"
-        className={`inline-flex h-8 max-md:h-11 items-center gap-2 rounded-1 border border-control-line px-3 font-mono text-ui lowercase text-ink-body ${HEADER_ICON_BUTTON} ${focusRing}`}
+        render={<Button type="button" variant="ghost" size="sm" />}
+        className={HEADER_ICON_BUTTON}
       >
         <HeaderLabel label="Settings" hint={hint} icon={<SettingsIcon />} />
       </DialogTrigger>
       <DialogBackdrop className="fixed inset-0 bg-ground/60" />
-      <DialogContent className="fixed top-1/2 left-1/2 w-dialog -translate-x-1/2 -translate-y-1/2 rounded-1 border border-line-strong bg-surface p-5 text-ink">
+      <DialogContent className="fixed top-1/2 left-1/2 w-dialog -translate-x-1/2 -translate-y-1/2 rounded-surface border border-line-strong bg-surface p-5 text-ink">
         <DialogTitle className="m-0 text-lg font-semibold">Settings</DialogTitle>
         <DialogDescription className="mt-1 mb-4 text-sm text-ink-body">
           Kept in this browser only.
@@ -78,10 +76,7 @@ export function SettingsDialog({
           onAdded={onAdded}
         />
         <div className="mt-5 flex justify-end">
-          <DialogClose
-            render={<Button type="button" />}
-            className={`h-8 max-md:h-11 rounded-1 bg-signal px-4 font-mono text-ui-strong lowercase text-on-signal hover:bg-signal-hover ${focusRing}`}
-          >
+          <DialogClose render={<Button type="button" variant="primary" size="sm" />}>
             Done
           </DialogClose>
         </div>

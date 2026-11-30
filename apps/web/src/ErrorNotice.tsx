@@ -32,7 +32,7 @@ export function ErrorNotice({
     <section
       role="alert"
       aria-labelledby="error-title"
-      className="mx-auto flex w-full max-w-2xl flex-col gap-3 rounded-1 border border-line-strong bg-surface p-4 text-ink"
+      className="mx-auto flex w-full max-w-2xl flex-col gap-3 rounded-surface border border-line-strong bg-surface p-4 text-ink"
     >
       <h2 id="error-title" className="m-0 text-base font-semibold">
         Something went wrong
@@ -51,31 +51,19 @@ export function ErrorNotice({
           readOnly
           rows={6}
           value={details}
-          className={`w-full resize-y rounded-1 border border-control-line bg-surface-sunken p-2 font-mono text-xs text-ink ${focusRing}`}
+          className={`w-full resize-y rounded-control border border-control-line bg-surface-sunken p-2 font-mono text-xs text-ink ${focusRing}`}
         />
       </label>
       <div className="flex flex-wrap items-center gap-3">
-        <Button
-          type="button"
-          onClick={() => void copy()}
-          className={`inline-flex h-10 items-center justify-center rounded-1 bg-signal px-4 font-mono text-ui-strong lowercase text-on-signal hover:bg-signal-hover ${focusRing}`}
-        >
+        <Button type="button" onClick={() => void copy()} variant="primary">
           Copy error details
         </Button>
         {fatal ? (
-          <Button
-            type="button"
-            onClick={() => location.reload()}
-            className={`h-10 rounded-1 border border-control-line px-4 font-mono text-ui lowercase text-ink-body hover:bg-surface-hover ${focusRing}`}
-          >
+          <Button type="button" onClick={() => location.reload()} variant="secondary">
             Reload
           </Button>
         ) : (
-          <Button
-            type="button"
-            onClick={onDismiss}
-            className={`h-10 rounded-1 border border-control-line px-4 font-mono text-ui lowercase text-ink-body hover:bg-surface-hover ${focusRing}`}
-          >
+          <Button type="button" onClick={onDismiss} variant="secondary">
             Dismiss
           </Button>
         )}
