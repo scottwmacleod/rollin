@@ -75,7 +75,9 @@ export function App() {
   const latestOverlays = useRef<Overlays<HTMLElement>>(NO_OVERLAY);
   const overlay = overlays.open;
   const [rollCount, setRollCount] = useState(0);
-  const [failure, setFailure] = useState<ErrorReport | null>(null);
+  const [failure, setFailure] = useState<{ report: ErrorReport; character: string | null } | null>(
+    null,
+  );
   const confirmYes = useRef<HTMLButtonElement>(null);
   const pendingFocus = useRef<HTMLElement | null>(null);
   const pendingCaret = useRef<number | null>(null);
@@ -89,6 +91,8 @@ export function App() {
   const small = useMedia(SMALL);
   const keypadOn = settings.keypad === "on" || (settings.keypad === "auto" && touch);
   const acting = roster === null ? null : activeCharacter(roster);
+  const shownFailure =
+    failure !== null && failure.character === (acting?.name ?? null) ? failure.report : null;
   const available = useMemo(
     () => (presets === null || acting === null ? null : effectivePresets(presets, acting.presets)),
     [presets, acting],
@@ -243,8 +247,12 @@ export function App() {
       character: acting ?? undefined,
     });
     if ("error" in report) {
-      setFailure(report.error);
       setAnnouncement(`Can't roll ${text}: ${errorText(report.error)}`);
+      if (from === "preset") {
+        saved.addRoll(text, report);
+        return true;
+      }
+      setFailure({ report: report.error, character: acting?.name ?? null });
       return false;
     }
     setFailure(null);
@@ -334,6 +342,7 @@ export function App() {
   }
   function send(event: BoxEvent, keyboard?: KeyboardEvent) {
     const result = stepBox(latestBox.current, event, boxContext);
+    if (result.box.text !== latestBox.current.text) setFailure(null);
     changeBox(result.box);
     if (result.handled) keyboard?.preventDefault();
     const { effect } = result;
@@ -347,7 +356,6 @@ export function App() {
     if (effect?.type === "log" && keyboard) focusLog(keyboard);
   }
   function typeFormula(text: string) {
-    setFailure(null);
     send({ type: "type", text });
   }
   function tapKeypad(text: string) {
@@ -580,8 +588,8 @@ export function App() {
               <Input
                 value={formula}
                 onValueChange={typeFormula}
-                aria-invalid={failure === null ? undefined : true}
-                aria-describedby={failure === null ? undefined : "formula-error"}
+                aria-invalid={shownFailure === null ? undefined : true}
+                aria-describedby={shownFailure === null ? undefined : "formula-error"}
                 placeholder="2d6+3"
                 autoComplete="off"
                 autoCapitalize="off"
@@ -605,9 +613,9 @@ export function App() {
                 }
                 className="h-10 max-md:h-11 w-full rounded-control border border-control-line bg-surface px-3 font-mono text-ink aria-invalid:border-danger placeholder:text-ink-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal-ink"
               />
-              {failure !== null && (
+              {shownFailure !== null && (
                 <div id="formula-error" data-formula-error className="pt-1">
-                  <ErrorBody error={failure} presets={wide ? "sidebar" : "menu"} />
+                  <ErrorBody error={shownFailure} presets={wide ? "sidebar" : "menu"} />
                 </div>
               )}
               {shown.open && (

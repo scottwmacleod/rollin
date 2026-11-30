@@ -504,9 +504,7 @@ test.describe("global presets", () => {
 
     await dialog.getByLabel("Name").fill("bad");
     await dialog.getByLabel("Formula").fill("d20+");
-    await expect(dialog).toContainText(
-      "error: expected a number, a dice group or '(', found end of input",
-    );
+    await expect(dialog).toContainText("The formula stops too soon.");
     await expect(save).toBeDisabled();
     const results = await (await axe(page)).analyze();
     expect(results.violations).toEqual([]);

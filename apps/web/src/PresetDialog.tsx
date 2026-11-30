@@ -4,6 +4,7 @@ import { type FormEvent, useState } from "react";
 import { caretLines } from "./caret";
 import type { Character } from "./characters";
 import { FIELD, OVERLAY } from "./dialogStyles";
+import { errorText } from "./errorText";
 import type { PresetMap, PresetRef, PresetScope } from "./presets";
 import {
   Button,
@@ -184,7 +185,7 @@ export function PresetDialog({
             />
             {formulaProblem !== null && (
               <FieldError match className="text-sm text-danger">
-                {`error: ${formulaProblem.message}`}
+                {errorText({ kind: "formula", hints: [], ...formulaProblem })}
               </FieldError>
             )}
             {caret && (

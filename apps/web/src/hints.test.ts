@@ -11,7 +11,7 @@ describe("hints", () => {
       "Use * to multiply. Did you mean 2*3?",
     );
     expect(hintText({ kind: "use_help_flag" }, "sidebar")).toBe(
-      "Press Ctrl+K to see everything you can do.",
+      "Open the command palette to see everything you can do.",
     );
   });
 

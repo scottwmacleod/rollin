@@ -178,8 +178,10 @@ test("after a roll the keypad starts a new formula, but a failed roll stays open
   await pad.getByRole("button", { name: "plus" }).tap();
   await expect(formula).toHaveValue("2d6+");
   await pad.getByRole("button", { name: "Roll" }).tap();
+  await expect(page.locator("#formula-error")).toContainText("stops too soon");
   await pad.getByRole("button", { name: "1", exact: true }).tap();
   await expect(formula).toHaveValue("2d6+1");
+  await expect(page.locator("#formula-error")).toHaveCount(0);
 });
 
 test("the header gives the character its full name, with icon buttons beside it", async ({

@@ -1,6 +1,7 @@
 import type { ErrorReport } from "@rollin/engine";
 
-const BARE_WORD = /found '(?<word>[a-z_][\w-]*)'$/iu;
+const EXPECTED_VALUE = "expected a number, a dice group or '(', found ";
+const BARE_WORD = /^expected a number, a dice group or '\(', found '(?<word>[a-z_][\w-]*)'$/iu;
 
 function asSentence(message: string): string {
   const trimmed = message.trim();
@@ -9,7 +10,7 @@ function asSentence(message: string): string {
 }
 
 function syntaxText(error: Extract<ErrorReport, { kind: "formula" }>): string {
-  if (error.message.endsWith("found end of input")) {
+  if (error.message === `${EXPECTED_VALUE}end of input`) {
     return "The formula stops too soon. Add a number or dice after the last sign, like 2d6+3.";
   }
   const word = BARE_WORD.exec(error.message)?.groups?.word;
@@ -21,7 +22,12 @@ function syntaxText(error: Extract<ErrorReport, { kind: "formula" }>): string {
   return asSentence(error.message);
 }
 
-export function errorText(error: ErrorReport): string {
+interface LegacyError {
+  kind?: undefined;
+  message: string;
+}
+
+export function errorText(error: ErrorReport | LegacyError): string {
   if (error.kind === "formula") return syntaxText(error);
   if (error.kind === "unknown_preset") {
     return `“${error.word}” isn’t a formula or one of your presets.`;
@@ -29,5 +35,6 @@ export function errorText(error: ErrorReport): string {
   if (error.kind === "undefined_variable") {
     return `${error.character} has no variable called @${error.name} yet.`;
   }
-  return "Type a formula to roll, like 1d20+5.";
+  if (error.kind === "usage") return "Type a formula to roll, like 1d20+5.";
+  return asSentence(error.message);
 }

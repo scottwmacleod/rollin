@@ -33,4 +33,19 @@ describe("plain-language errors", () => {
       "Expected ',' or the end of the formula, found number 3.",
     );
   });
+
+  it("a modifier typo isn't mistaken for a missing @", () => {
+    expect(errorText(errorOf("4d6k"))).not.toContain("@");
+    expect(errorText(errorOf("d20 str"))).not.toContain("@");
+  });
+
+  it("only a formula that ends after a sign is told it stops too soon", () => {
+    expect(errorText(errorOf("2d6 + d"))).not.toContain("stops too soon");
+    expect(errorText(errorOf("3d6r"))).not.toContain("stops too soon");
+  });
+
+  it("a stored report from an older version keeps its own message", () => {
+    const stored = { message: "dice per term cap (1000) exceeded by '1001d6'" };
+    expect(errorText(stored)).toBe("Dice per term cap (1000) exceeded by '1001d6'.");
+  });
 });

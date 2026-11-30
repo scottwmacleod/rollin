@@ -19,7 +19,7 @@ export function hintText(hint: Hint, presets: PresetPlace): string {
     case "delete_global_preset":
       return `“${hint.name}” is a preset for every character. Delete it from the presets list.`;
     case "use_help_flag":
-      return "Press Ctrl+K to see everything you can do.";
+      return "Open the command palette to see everything you can do.";
     case "defined_variables":
       return hint.names.length === 0
         ? "This character has no variables yet."
