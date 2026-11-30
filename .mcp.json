@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "shadcn": {
+      "command": "bun",
+      "args": ["x", "shadcn@4.23.1", "mcp"]
+    }
+  }
+}
