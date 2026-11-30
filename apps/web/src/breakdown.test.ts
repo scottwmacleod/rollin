@@ -1,7 +1,7 @@
 import { roll, scriptedDice } from "@rollin/engine";
-import { expect, test } from "vitest";
+import { describe, expect, it, test } from "vitest";
 
-import { breakdown, type Cell } from "./breakdown";
+import { breakdown, type Cell, naturalOf } from "./breakdown";
 
 function firstRoll(line: string, faces: { sides: number; face: number }[]) {
   const report = roll(line, scriptedDice(faces));
@@ -44,4 +44,21 @@ test("rerolled and dropped dice stay on the line, marked; the die that exploded 
 
 test("a formula without dice has no line", () => {
   expect(breakdown(firstRoll("3+4", []))).toEqual([]);
+});
+
+const d20 = (face: number) => ({ sides: 20, face });
+
+describe("natural 20s and 1s", () => {
+  it("calls a lone kept d20 that lands on 20 or 1 a natural", () => {
+    expect(naturalOf(firstRoll("1d20+5", [d20(20)]))).toBe(20);
+    expect(naturalOf(firstRoll("d20", [d20(1)]))).toBe(1);
+    expect(naturalOf(firstRoll("2d20kh1+3", [d20(4), d20(20)]))).toBe(20);
+  });
+
+  it("calls anything else not a natural", () => {
+    expect(naturalOf(firstRoll("1d20+5", [d20(12)]))).toBeNull();
+    expect(naturalOf(firstRoll("2d20", [d20(20), d20(3)]))).toBeNull();
+    expect(naturalOf(firstRoll("2d20kh1", [d20(20), d20(1)]))).toBe(20);
+    expect(naturalOf(firstRoll("1d6+1", [d6(1)]))).toBeNull();
+  });
 });

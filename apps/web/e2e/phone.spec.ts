@@ -26,7 +26,7 @@ test("the keypad builds a formula by tapping and rolls it", async ({ page }) => 
   await pad.getByRole("button", { name: "3", exact: true }).tap();
   await expect(page.getByLabel("Formula")).toHaveValue("2d6+3");
 
-  await pad.getByRole("button", { name: "Roll" }).tap();
+  await pad.getByRole("button", { name: "Roll", exact: true }).tap();
   await expect(log(page)).toContainText("total 12");
   await expectNewestAboveFormulaBar(page, "2d6+3");
 
@@ -168,16 +168,16 @@ test("after a roll the keypad starts a new formula, but a failed roll stays open
   const formula = page.getByLabel("Formula");
   await pad.getByRole("button", { name: "2", exact: true }).tap();
   await pad.getByRole("button", { name: "d6", exact: true }).tap();
-  await pad.getByRole("button", { name: "Roll" }).tap();
+  await pad.getByRole("button", { name: "Roll", exact: true }).tap();
   await expect(log(page)).toContainText("total 6");
 
   await expect(formula).toHaveValue("2d6");
-  await pad.getByRole("button", { name: "Roll" }).tap();
+  await pad.getByRole("button", { name: "Roll", exact: true }).tap();
   await expect(log(page)).toContainText("total 6");
 
   await pad.getByRole("button", { name: "plus" }).tap();
   await expect(formula).toHaveValue("2d6+");
-  await pad.getByRole("button", { name: "Roll" }).tap();
+  await pad.getByRole("button", { name: "Roll", exact: true }).tap();
   await expect(page.locator("#formula-error")).toContainText("stops too soon");
   await pad.getByRole("button", { name: "1", exact: true }).tap();
   await expect(formula).toHaveValue("2d6+1");

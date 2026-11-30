@@ -72,7 +72,8 @@ test.describe("D&D 5e checks and crits", () => {
     await page.getByLabel("Formula").press("Enter");
     await expect(log(page)).toContainText("total 25");
     await expect(log(page)).not.toContainText("Critical");
-    await expect(page.getByRole("status")).toHaveText("Rolled d20+5: total 25");
+    await expect(log(page)).toContainText("Natural 20");
+    await expect(page.getByRole("status")).toHaveText("Rolled d20+5: total 25, natural 20");
   });
 
   test("a crit range of 19 makes a 19 a critical hit", async ({ page }) => {
@@ -112,5 +113,25 @@ test.describe("D&D 5e checks and crits", () => {
     await dialog.getByLabel("Crit range").fill("1");
     await expect(dialog).toContainText("crit range is a whole number from 2 to 20");
     await expect(dialog.getByRole("button", { name: "Create" })).toBeDisabled();
+  });
+});
+
+test.describe("naturals without a game system", () => {
+  test("a natural 20 or 1 on a lone d20 is marked, with no crit rules applied", async ({
+    page,
+  }) => {
+    await script(page, [
+      [20, 20],
+      [20, 1],
+    ]);
+    await page.goto("/");
+    await page.getByLabel("Formula").fill("d20+5");
+    await page.getByLabel("Formula").press("Enter");
+    await expect(log(page)).toContainText("Natural 20");
+    await expect(log(page)).not.toContainText("Critical hit");
+
+    await page.getByLabel("Formula").fill("d20+5");
+    await page.getByLabel("Formula").press("Enter");
+    await expect(log(page)).toContainText("Natural 1");
   });
 });

@@ -59,17 +59,6 @@ button,
 
 .wordmark-cursor {
   fill: var(--sm-signal);
-  animation: sm-blink var(--sm-duration-blink) steps(1) infinite;
-}
-@media (prefers-reduced-motion: reduce) {
-  .wordmark-cursor {
-    animation: none;
-  }
-}
-@media print {
-  .wordmark-cursor {
-    animation: none;
-  }
 }
 
 @utility press {

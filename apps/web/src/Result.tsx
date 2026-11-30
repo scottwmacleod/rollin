@@ -1,6 +1,6 @@
 import { type Roll, type RollReport, spanOf } from "@rollin/engine";
 
-import { breakdown, type Mark, type Shown } from "./breakdown";
+import { breakdown, type Mark, naturalOf, type Shown } from "./breakdown";
 import { caretLines } from "./caret";
 import { errorText } from "./errorText";
 import type { PresetPlace } from "./hints";
@@ -17,11 +17,14 @@ export function spoken(roll: Roll): string {
   if (roll.crit === "hit") parts.push("critical hit");
   if (roll.crit === "miss") parts.push("critical miss");
   if (roll.doubled) parts.push("damage dice doubled");
+  const natural = roll.crit === undefined ? naturalOf(roll) : null;
+  if (natural !== null) parts.push(`natural ${natural}`);
   return parts.join(", ");
 }
 
 export function CritMarks({ roll }: { roll: Roll }) {
-  if (roll.crit === undefined && !roll.doubled) return null;
+  const natural = roll.crit === undefined ? naturalOf(roll) : null;
+  if (roll.crit === undefined && !roll.doubled && natural === null) return null;
   return (
     <span className="flex flex-wrap items-center gap-2 text-xs font-medium">
       {roll.crit === "hit" && (
@@ -34,11 +37,18 @@ export function CritMarks({ roll }: { roll: Roll }) {
           Critical miss
         </span>
       )}
+      {natural !== null && (
+        <span
+          className={`rounded-full border px-1.5 py-0.5 ${natural === 20 ? "border-signal-ink text-signal-ink" : "border-danger text-danger"}`}
+        >
+          Natural {natural}
+        </span>
+      )}
       {roll.doubled && (
         <span className="rounded-full border border-line-strong px-1.5 py-0.5 text-ink-body">
           Dice doubled
         </span>
-      )}
+      )}{" "}
     </span>
   );
 }
@@ -122,7 +132,7 @@ export function RollLine({ roll, showFormula }: { roll: Roll; showFormula: boole
         )}
       </span>
       <CritMarks roll={roll} />
-      <span className="ml-auto shrink-0 font-mono text-3xl font-semibold text-ink">
+      <span className="ml-auto min-w-28 shrink-0 text-right font-mono text-3xl font-semibold text-ink tabular-nums">
         <span className="mr-2 font-sans text-xs font-normal text-ink-muted">total</span>{" "}
         {roll.total}
       </span>

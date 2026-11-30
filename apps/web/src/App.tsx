@@ -537,6 +537,9 @@ export function App() {
             compact={saveInMenu}
             presets={wide ? "sidebar" : "menu"}
             onEscape={() => input.current?.focus()}
+            onExample={(text) => {
+              rollLine(text, "input");
+            }}
             onClear={startClear}
             confirm={
               confirming && entries.length > 0 ? (

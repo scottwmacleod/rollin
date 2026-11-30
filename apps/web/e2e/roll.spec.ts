@@ -91,7 +91,7 @@ test("rerolled and exploded dice are marked on the roll's line, accessibly", asy
 test("an invalid formula shows the error and where it went wrong, accessibly", async ({ page }) => {
   await page.goto("/");
   await page.getByLabel("Formula").fill("2d6+");
-  await page.getByRole("button", { name: "Roll" }).click();
+  await page.getByRole("button", { name: "Roll", exact: true }).click();
 
   const problem = page.locator("#formula-error");
   await expect(problem).toContainText(
@@ -729,4 +729,21 @@ test("Up and Down in the formula box step through past rolls and back to the dra
   await expect(formula).toHaveValue("2d6+3");
   await formula.press("ArrowDown");
   await expect(formula).toHaveValue("d4");
+});
+
+test("the empty log offers example rolls that roll when tapped", async ({ page }) => {
+  await page.addInitScript(() =>
+    Object.assign(globalThis, {
+      __rollinDice: [3, 4, 5, 6].map((face) => ({ sides: 6, face })),
+    }),
+  );
+  await page.goto("/");
+  await expect(page.getByText("Rolls will appear here.")).toBeVisible();
+  await expect(page.getByText(/kh3 keeps the highest three/u)).toBeVisible();
+
+  await page.getByRole("button", { name: "Roll 4d6kh3" }).click();
+  const log = page.getByRole("tree", { name: "Roll log" });
+  await expect(log).toContainText("4d6kh3");
+  await expect(log).toContainText("total 15");
+  await expect(page.getByRole("button", { name: "Roll 4d6kh3" })).toHaveCount(0);
 });
