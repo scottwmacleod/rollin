@@ -35,12 +35,14 @@ function EntryItem({
   return (
     <TreeItem value={`entry-${entry.id}`}>
       <TreeItemLabel className="block py-3 outline-none data-[highlighted]:outline-2 data-[highlighted]:outline-offset-2">
-        <span className={`block${fresh ? " roll-arrive" : ""}`}>
+        <span
+          className={`block${fresh ? " roll-arrive -mx-2 rounded-control bg-signal-tint px-2 py-1" : ""}`}
+        >
           <span className="block font-mono text-sm text-ink-muted">
             {"ok" in report && report.ok.preset !== null
               ? `${report.ok.preset[0]} · ${report.ok.preset[1]}`
               : entry.input}
-          </span>
+          </span>{" "}
           {"ok" in report ? (
             report.ok.rolls.map((roll, i) => (
               <span key={i} className="mt-1 flex">
@@ -56,6 +58,38 @@ function EntryItem({
   );
 }
 
+const EXAMPLES = ["1d20+5", "4d6kh3", "1d20+5, 2d6+3"];
+
+function emptyLog(onExample: (formula: string) => void) {
+  return (
+    <div className="flex flex-col gap-3 py-3 text-sm">
+      <p className="m-0 text-ink-muted">Rolls will appear here.</p>
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="text-ink-body">Try one:</span>
+        {EXAMPLES.map((formula) => (
+          <Button
+            key={formula}
+            type="button"
+            variant="secondary"
+            size="sm"
+            aria-label={`Roll ${formula}`}
+            className="font-mono"
+            onClick={() => {
+              onExample(formula);
+            }}
+          >
+            {formula}
+          </Button>
+        ))}
+      </div>
+      <p className="m-0 max-w-120 text-ink-muted">
+        2d6 rolls two six-sided dice, kh3 keeps the highest three, and a comma rolls more than one
+        at once.
+      </p>
+    </div>
+  );
+}
+
 const NEAR_BOTTOM = 48;
 
 export function RollLog({
@@ -63,6 +97,7 @@ export function RollLog({
   treeRef,
   rollCount,
   onEscape,
+  onExample,
   onClear,
   confirm,
   compact,
@@ -72,6 +107,7 @@ export function RollLog({
   treeRef: Ref<HTMLDivElement>;
   rollCount: number;
   onEscape: () => void;
+  onExample: (formula: string) => void;
   onClear: () => void;
   confirm: ReactNode;
   compact: boolean;
@@ -133,7 +169,7 @@ export function RollLog({
   return (
     <div className="relative flex min-h-0 flex-1 flex-col">
       <div
-        className={`min-h-9 items-center justify-between gap-2 border-b border-line px-1 pb-1 ${compact && !confirm ? "hidden" : "flex"}`}
+        className={`min-h-9 max-w-160 items-center justify-between gap-2 border-b border-line px-1 pb-1 ${compact && !confirm ? "hidden" : "flex"}`}
       >
         {confirm ?? <h2 className="m-0 text-sm font-medium text-ink-body">Roll log</h2>}
         {!compact && count > 0 && !confirm && (
@@ -160,7 +196,7 @@ export function RollLog({
       >
         <div ref={content} className="px-1 pt-1">
           {count === 0 ? (
-            <p className="m-0 py-3 text-sm text-ink-muted">Rolls will appear here.</p>
+            emptyLog(onExample)
           ) : (
             <Tree
               ref={treeRef}
