@@ -88,65 +88,6 @@ export interface RollAst {
 
 export type Role = "attack" | "damage";
 
-export function d20Terms(expr: Arith): number {
-  const kind = expr.kind;
-  switch (kind.type) {
-    case "number":
-      return 0;
-    case "dice":
-      return kind.dice.sides === 20 ? 1 : 0;
-    case "neg":
-      return d20Terms(kind.operand);
-    case "group":
-      return d20Terms(kind.inner);
-    case "chain":
-      return d20Terms(kind.first) + kind.rest.reduce((n, r) => n + d20Terms(r.operand), 0);
-  }
-}
-
-export function isCheckDie(term: DiceTerm): boolean {
-  const oneKept = term.select?.n === 1;
-  return (
-    term.sides === 20 &&
-    term.success === undefined &&
-    term.explode === undefined &&
-    (term.count === 1 || (term.count === 2 && oneKept))
-  );
-}
-
-function firstD20(expr: Arith): DiceTerm | undefined {
-  const kind = expr.kind;
-  switch (kind.type) {
-    case "dice":
-      return kind.dice.sides === 20 ? kind.dice : undefined;
-    case "neg":
-      return firstD20(kind.operand);
-    case "group":
-      return firstD20(kind.inner);
-    case "chain":
-      for (const part of [kind.first, ...kind.rest.map((r) => r.operand)]) {
-        const found = firstD20(part);
-        if (found) return found;
-      }
-      return undefined;
-    default:
-      return undefined;
-  }
-}
-
-export function isD20Check(expr: Arith): boolean {
-  if (d20Terms(expr) !== 1) return false;
-  const term = firstD20(expr);
-  return term !== undefined && isCheckDie(term);
-}
-
-export function roleOf(roll: RollAst): Role | undefined {
-  if (roll.role) return roll.role;
-  if (isD20Check(roll.expr)) return "attack";
-  if (d20Terms(roll.expr) === 0 && hasDice(roll.expr)) return "damage";
-  return undefined;
-}
-
 export interface FormulaAst {
   repeat?: number;
   rolls: RollAst[];

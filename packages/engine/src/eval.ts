@@ -1,13 +1,5 @@
-import {
-  type Arith,
-  fails,
-  isCount,
-  isD20Check,
-  type RollAst,
-  type Select,
-  succeeds,
-  test,
-} from "./ast";
+import { type Arith, fails, isCount, type RollAst, type Select, succeeds, test } from "./ast";
+import { markNatural } from "./checks";
 import type { DieSource } from "./dice";
 import { divisionByZero, limitExceeded, overflow } from "./errors";
 import { MAX_DICE_PER_ROLL, MAX_EXPLOSIONS_PER_DIE, MAX_INT, MAX_REROLLS_PER_DIE } from "./limits";
@@ -171,13 +163,7 @@ export function evaluate(roll: RollAst, dice: DieSource, double = false): Roll {
     }
   };
   const expr = walk(roll.expr);
-  if (isD20Check(roll.expr)) {
-    const die = checkDie(expr);
-    if (die) {
-      if (die.value === 20) die.natural = "twenty";
-      else if (die.value === 1) die.natural = "one";
-    }
-  }
+  markNatural(roll, expr);
   return {
     ...(doubled > 0 ? { doubled: true } : {}),
     formula: roll.source,
@@ -228,35 +214,4 @@ function applyDrops(dice: Die[], { kind, n }: Select, clause: string): void {
       die.reason = { clause };
     }
   }
-}
-
-export function checkDie(root: Node): Die | undefined {
-  const groups: Extract<Node, { type: "dice" }>[] = [];
-  const collect = (node: Node): void => {
-    switch (node.type) {
-      case "dice":
-        if (node.sides === 20) groups.push(node);
-        break;
-      case "neg":
-        collect(node.operand);
-        break;
-      case "group":
-        collect(node.inner);
-        break;
-      case "chain":
-        collect(node.first);
-        for (const link of node.rest) collect(link.node);
-        break;
-      case "number":
-        break;
-    }
-  };
-  collect(root);
-  const [group] = groups;
-  if (groups.length !== 1 || !group || group.kind === "count") return undefined;
-  const standing = group.dice.filter((d) => d.status === "kept" || d.status === "exploded");
-  const [die] = standing;
-  if (standing.length !== 1 || !die) return undefined;
-  if (die.parts && die.parts.length > 1) return undefined;
-  return die;
 }
