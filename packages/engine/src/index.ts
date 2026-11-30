@@ -1,14 +1,16 @@
-import { type Role, type RollAst, roleOf } from "./ast";
+import type { GameSystem } from "./checks";
+import { critRules } from "./checks";
 import type { DieSource } from "./dice";
 import { FormulaFailure, hintsOf, messageOf } from "./errors";
-import { checkDie, evaluate } from "./eval";
+import { evaluate } from "./eval";
 import { editDistance, isNameShaped } from "./names";
 import { parse } from "./parser";
 import { Source } from "./source";
-import type { Node, Roll, RollReport } from "./types";
+import type { Roll, RollReport } from "./types";
 
 export const ENGINE_NAME = "rollin-engine";
 
+export type { GameSystem } from "./checks";
 export type { DieSource, Draw } from "./dice";
 export { scriptedDice } from "./dice";
 export { spanOf } from "./errors";
@@ -29,8 +31,6 @@ const USAGE = "roll <formula or preset name>";
 
 export const DEFAULT_CHARACTER = "default";
 
-export type GameSystem = "dnd5e";
-
 export const MIN_CRIT_RANGE = 2;
 export const MAX_CRIT_RANGE = 20;
 
@@ -48,52 +48,6 @@ export interface RollContext {
   defaultSystem?: GameSystem;
 }
 
-function pairing(system: GameSystem | undefined, critRange: number, rolls: Roll[]) {
-  let pending: { at: number; verdict: "hit" | "miss" } | undefined;
-  let attack: "hit" | "miss" | undefined;
-  const role = (spec: RollAst): Role | undefined => (system ? roleOf(spec) : undefined);
-  const mark = (at: number, verdict: "hit" | "miss"): void => {
-    const rolled = rolls[at];
-    if (rolled) rolls[at] = { ...rolled, crit: verdict };
-  };
-  return {
-    doubles(spec: RollAst): boolean {
-      if (role(spec) === "damage" && pending) {
-        mark(pending.at, pending.verdict);
-        pending = undefined;
-      }
-      return spec.crit === true || (role(spec) === "damage" && attack === "hit");
-    },
-    judge(spec: RollAst, rolled: Roll, at: number): void {
-      if (role(spec) !== "attack") return;
-      const die = checkDie(rolled.expr);
-      let verdict: "hit" | "miss" | undefined;
-      if (findNatural(rolled.expr) === "one") verdict = "miss";
-      else if (die && die.value >= critRange) verdict = "hit";
-      attack = verdict;
-      pending = undefined;
-      if (!verdict) return;
-      if (spec.role === "attack") mark(at, verdict);
-      else pending = { at, verdict };
-    },
-  };
-}
-
-function findNatural(node: Node): "twenty" | "one" | undefined {
-  switch (node.type) {
-    case "dice":
-      return node.dice.find((d) => d.natural)?.natural;
-    case "neg":
-      return findNatural(node.operand);
-    case "group":
-      return findNatural(node.inner);
-    case "chain":
-      return findNatural(node.first) ?? node.rest.map((l) => findNatural(l.node)).find(Boolean);
-    case "number":
-      return undefined;
-  }
-}
-
 function rollText(
   text: string,
   dice: DieSource,
@@ -108,7 +62,7 @@ function rollText(
     );
     const rolls: Roll[] = [];
     for (let iteration = 1; iteration <= (formula.repeat ?? 1); iteration += 1) {
-      const rules = pairing(
+      const rules = critRules(
         character.system ?? defaultSystem,
         character.critRange ?? MAX_CRIT_RANGE,
         rolls,
