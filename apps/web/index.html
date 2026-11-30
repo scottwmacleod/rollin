@@ -6,7 +6,7 @@
     <meta name="color-scheme" content="dark light" />
     <meta
       name="description"
-      content="rollin is a dice roller for tabletop RPGs. The web app is on its way."
+      content="rollin is a dice roller for tabletop RPGs. Works offline once it has loaded."
     />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png" />
@@ -16,6 +16,20 @@
     <meta name="theme-color" content="#0B0C0B" media="(prefers-color-scheme: dark)" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="rollin" />
+    <link
+      rel="preload"
+      as="image"
+      href="/rollin-wordmark-light.svg"
+      media="(prefers-color-scheme: light)"
+      fetchpriority="high"
+    />
+    <link
+      rel="preload"
+      as="image"
+      href="/rollin-wordmark-dark.svg"
+      media="not (prefers-color-scheme: light)"
+      fetchpriority="high"
+    />
     <title>rollin</title>
   </head>
   <body>
