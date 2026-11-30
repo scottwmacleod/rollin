@@ -1,3 +1,4 @@
+import type { ErrorReport } from "@rollin/engine";
 import { roll } from "@rollin/engine";
 import { type FormEvent, type KeyboardEvent, useEffect, useMemo, useRef, useState } from "react";
 
@@ -18,6 +19,7 @@ import {
 } from "./characters";
 import { CommandPalette } from "./CommandPalette";
 import { dieSource } from "./dice";
+import { errorText } from "./errorText";
 import type { BoxEvent, FormulaBox } from "./formulaBox";
 import { EMPTY_BOX, stepBox, suggestions } from "./formulaBox";
 import { CompletionList } from "./FormulaCompletion";
@@ -37,7 +39,7 @@ import {
 } from "./presets";
 import { PresetSidebar } from "./PresetSidebar";
 import { useUpdate } from "./pwa";
-import { spoken } from "./Result";
+import { ErrorBody, spoken } from "./Result";
 import { RollLog } from "./RollLog";
 import { SettingsDialog } from "./SettingsDialog";
 import { useSwipeClose } from "./swipeClose";
@@ -73,6 +75,9 @@ export function App() {
   const latestOverlays = useRef<Overlays<HTMLElement>>(NO_OVERLAY);
   const overlay = overlays.open;
   const [rollCount, setRollCount] = useState(0);
+  const [failure, setFailure] = useState<{ report: ErrorReport; character: string | null } | null>(
+    null,
+  );
   const confirmYes = useRef<HTMLButtonElement>(null);
   const pendingFocus = useRef<HTMLElement | null>(null);
   const pendingCaret = useRef<number | null>(null);
@@ -86,6 +91,8 @@ export function App() {
   const small = useMedia(SMALL);
   const keypadOn = settings.keypad === "on" || (settings.keypad === "auto" && touch);
   const acting = roster === null ? null : activeCharacter(roster);
+  const shownFailure =
+    failure !== null && failure.character === (acting?.name ?? null) ? failure.report : null;
   const available = useMemo(
     () => (presets === null || acting === null ? null : effectivePresets(presets, acting.presets)),
     [presets, acting],
@@ -239,16 +246,23 @@ export function App() {
       globalPresets: presets ?? {},
       character: acting ?? undefined,
     });
-    if ("ok" in report) captureRoll(report.ok.rolls, from);
+    if ("error" in report) {
+      setAnnouncement(`Can't roll ${text}: ${errorText(report.error)}`);
+      if (from === "preset") {
+        saved.addRoll(text, report);
+        return true;
+      }
+      setFailure({ report: report.error, character: acting?.name ?? null });
+      return false;
+    }
+    setFailure(null);
+    captureRoll(report.ok.rolls, from);
     saved.addRoll(text, report);
     setRollCount((n) => n + 1);
-    const preset = "ok" in report ? report.ok.preset : null;
+    const { preset } = report.ok;
     const what = preset === null ? text : `${preset[0]} (${preset[1]})`;
-    setAnnouncement(
-      "ok" in report
-        ? `Rolled ${what}: ${report.ok.rolls.map(spoken).join(", ")}`
-        : `Error: ${report.error.message}`,
-    );
+    setAnnouncement(`Rolled ${what}: ${report.ok.rolls.map(spoken).join(", ")}`);
+    return true;
   }
 
   async function savePreset(
@@ -328,6 +342,7 @@ export function App() {
   }
   function send(event: BoxEvent, keyboard?: KeyboardEvent) {
     const result = stepBox(latestBox.current, event, boxContext);
+    if (result.box.text !== latestBox.current.text) setFailure(null);
     changeBox(result.box);
     if (result.handled) keyboard?.preventDefault();
     const { effect } = result;
@@ -335,7 +350,9 @@ export function App() {
       pendingCaret.current = effect.at;
       input.current?.focus();
     }
-    if (effect?.type === "roll") rollLine(effect.text, effect.from);
+    if (effect?.type === "roll" && !rollLine(effect.text, effect.from)) {
+      changeBox({ ...result.box, fresh: false });
+    }
     if (effect?.type === "log" && keyboard) focusLog(keyboard);
   }
   function typeFormula(text: string) {
@@ -511,6 +528,7 @@ export function App() {
             treeRef={log}
             rollCount={rollCount}
             compact={saveInMenu}
+            presets={wide ? "sidebar" : "menu"}
             onEscape={() => input.current?.focus()}
             onClear={startClear}
             confirm={
@@ -553,7 +571,12 @@ export function App() {
 
       {!wide && (
         <div className="mx-auto w-full max-w-5xl shrink-0 px-4">
-          <PresetChips presets={available} onRoll={rollLine} />
+          <PresetChips
+            presets={available}
+            onRoll={(name) => {
+              rollLine(name);
+            }}
+          />
         </div>
       )}
 
@@ -565,6 +588,8 @@ export function App() {
               <Input
                 value={formula}
                 onValueChange={typeFormula}
+                aria-invalid={shownFailure === null ? undefined : true}
+                aria-describedby={shownFailure === null ? undefined : "formula-error"}
                 placeholder="2d6+3"
                 autoComplete="off"
                 autoCapitalize="off"
@@ -586,8 +611,13 @@ export function App() {
                 aria-activedescendant={
                   shown.open ? `formula-completions-${shown.active}` : undefined
                 }
-                className="h-10 max-md:h-11 w-full rounded-control border border-control-line bg-surface px-3 font-mono text-ink placeholder:text-ink-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal-ink"
+                className="h-10 max-md:h-11 w-full rounded-control border border-control-line bg-surface px-3 font-mono text-ink aria-invalid:border-danger placeholder:text-ink-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal-ink"
               />
+              {shownFailure !== null && (
+                <div id="formula-error" data-formula-error className="pt-1">
+                  <ErrorBody error={shownFailure} presets={wide ? "sidebar" : "menu"} />
+                </div>
+              )}
               {shown.open && (
                 <CompletionList
                   id="formula-completions"

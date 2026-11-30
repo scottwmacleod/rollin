@@ -93,11 +93,14 @@ test("an invalid formula shows the error and where it went wrong, accessibly", a
   await page.getByLabel("Formula").fill("2d6+");
   await page.getByRole("button", { name: "Roll" }).click();
 
-  const result = page.getByRole("tree", { name: "Roll log" });
-  await expect(result).toContainText(
-    "error: expected a number, a dice group or '(', found end of input",
+  const problem = page.locator("#formula-error");
+  await expect(problem).toContainText(
+    "The formula stops too soon. Add a number or dice after the last sign, like 2d6+3.",
   );
-  await expect(result.locator("[data-caret]")).toHaveText("2d6+\n    ^");
+  await expect(problem.locator("[data-caret]")).toHaveText("2d6+\n    ^");
+  await expect(page.getByLabel("Formula")).toHaveValue("2d6+");
+  await expect(page.getByLabel("Formula")).toHaveAttribute("aria-invalid", "true");
+  await expect(page.getByRole("tree", { name: "Roll log" })).toHaveCount(0);
 
   const results = await (await axe(page)).analyze();
   expect(results.violations).toEqual([]);
@@ -107,8 +110,8 @@ test("a formula over a hard limit is refused with the cap named", async ({ page 
   await page.goto("/");
   await page.getByLabel("Formula").fill("1001d6");
   await page.getByLabel("Formula").press("Enter");
-  await expect(page.getByRole("tree", { name: "Roll log" })).toContainText(
-    "error: dice per term cap (1000) exceeded by '1001d6'",
+  await expect(page.locator("#formula-error")).toContainText(
+    "Dice per term cap (1000) exceeded by '1001d6'.",
   );
 });
 
@@ -200,13 +203,13 @@ test("a repeat over the limit is refused with a hint when it has no dice", async
   await page.goto("/");
   await page.getByLabel("Formula").fill("101x d6");
   await page.getByLabel("Formula").press("Enter");
-  await expect(page.getByRole("tree", { name: "Roll log" })).toContainText(
-    "error: repeat cap (100) exceeded by '101x'",
+  await expect(page.locator("#formula-error")).toContainText(
+    "Repeat cap (100) exceeded by '101x'.",
   );
   await page.getByLabel("Formula").fill("2x3");
   await page.getByLabel("Formula").press("Enter");
-  await expect(page.getByRole("tree", { name: "Roll log" })).toContainText(
-    "hint: for multiplication use *; did you mean 2*3?",
+  await expect(page.locator("#formula-error")).toContainText(
+    "Use * to multiply. Did you mean 2*3?",
   );
 });
 
@@ -237,8 +240,8 @@ test("a success count in arithmetic is refused with the reason", async ({ page }
   await page.goto("/");
   await page.getByLabel("Formula").fill("6d10>=8+2");
   await page.getByLabel("Formula").press("Enter");
-  await expect(page.getByRole("tree", { name: "Roll log" })).toContainText(
-    "a success count cannot be used in arithmetic",
+  await expect(page.locator("#formula-error")).toContainText(
+    "A success count cannot be used in arithmetic",
   );
 });
 
@@ -501,9 +504,7 @@ test.describe("global presets", () => {
 
     await dialog.getByLabel("Name").fill("bad");
     await dialog.getByLabel("Formula").fill("d20+");
-    await expect(dialog).toContainText(
-      "error: expected a number, a dice group or '(', found end of input",
-    );
+    await expect(dialog).toContainText("The formula stops too soon.");
     await expect(save).toBeDisabled();
     const results = await (await axe(page)).analyze();
     expect(results.violations).toEqual([]);
@@ -536,8 +537,9 @@ test.describe("global presets", () => {
     await savePreset(page, "fireball", "8d6");
     await page.getByLabel("Formula").fill("firebal");
     await page.getByLabel("Formula").press("Enter");
-    await expect(log(page)).toContainText("'firebal' is not a valid formula or a known preset");
-    await expect(log(page)).toContainText("hint: did you mean 'fireball'?");
+    const problem = page.locator("#formula-error");
+    await expect(problem).toContainText("“firebal” isn’t a formula or one of your presets.");
+    await expect(problem).toContainText("Did you mean the preset “fireball”?");
   });
 
   test("a preset saved in one tab appears in another, and a delete follows", async ({
@@ -620,7 +622,9 @@ test.describe("characters and variables", () => {
     await expect(variables).toContainText("No variables yet");
     await page.getByLabel("Formula").fill("d20+@str");
     await page.getByLabel("Formula").press("Enter");
-    await expect(log(page)).toContainText("undefined variable @str on character 'default'");
+    await expect(page.locator("#formula-error")).toContainText(
+      "default has no variable called @str yet.",
+    );
 
     await characters.getByRole("button", { name: /^aria/ }).click();
     await expect(variables).toContainText("@str");
@@ -632,10 +636,11 @@ test.describe("characters and variables", () => {
     await setVariable(page, "str", "3");
     await page.getByLabel("Formula").fill("d20+@stre");
     await page.getByLabel("Formula").press("Enter");
-    await expect(log(page)).toContainText("error: undefined variable @stre on character 'default'");
-    await expect(log(page)).toContainText("defined: str");
-    await expect(log(page)).toContainText("did you mean @str?");
-    await expect(log(page).locator("[data-caret]")).toHaveText("d20+@stre\n    ^^^^^");
+    const problem = page.locator("#formula-error");
+    await expect(problem).toContainText("default has no variable called @stre yet.");
+    await expect(problem).toContainText("Its variables: @str.");
+    await expect(problem).toContainText("Did you mean @str?");
+    await expect(problem.locator("[data-caret]")).toHaveText("d20+@stre\n    ^^^^^");
   });
 
   test("a character's preset shadows a global one, and everything survives a reload", async ({

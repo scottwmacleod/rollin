@@ -2,6 +2,8 @@ import { type Roll, type RollReport, spanOf } from "@rollin/engine";
 
 import { breakdown, type Mark, type Shown } from "./breakdown";
 import { caretLines } from "./caret";
+import { errorText } from "./errorText";
+import type { PresetPlace } from "./hints";
 import { hintText } from "./hints";
 
 export interface Entry {
@@ -128,14 +130,20 @@ export function RollLine({ roll, showFormula }: { roll: Roll; showFormula: boole
   );
 }
 
-export function ErrorBody({ error }: { error: Extract<RollReport, { error: unknown }>["error"] }) {
+export function ErrorBody({
+  error,
+  presets,
+}: {
+  error: Extract<RollReport, { error: unknown }>["error"];
+  presets: PresetPlace;
+}) {
   const caret =
     error.kind === "formula" || error.kind === "undefined_variable"
       ? caretLines(error.source, spanOf(error.error))
       : null;
   return (
     <span className="mt-2 block space-y-2">
-      <span className="block font-mono text-sm text-danger">error: {error.message}</span>
+      <span className="block text-sm text-danger">{errorText(error)}</span>
       {caret && (
         <span
           data-caret
@@ -147,8 +155,8 @@ export function ErrorBody({ error }: { error: Extract<RollReport, { error: unkno
         </span>
       )}
       {error.hints.map((hint) => (
-        <span key={hintText(hint)} className="block font-mono text-sm text-ink-body">
-          {hintText(hint)}
+        <span key={hintText(hint, presets)} className="block text-sm text-ink-body">
+          {hintText(hint, presets)}
         </span>
       ))}
     </span>

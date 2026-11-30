@@ -1,32 +1,36 @@
 import type { Hint } from "@rollin/engine";
 
-export function hintText(hint: Hint): string {
+export type PresetPlace = "sidebar" | "menu";
+
+export function hintText(hint: Hint, presets: PresetPlace): string {
   switch (hint.kind) {
     case "did_you_mean":
-      return `hint: did you mean '${hint.name}'?`;
+      return `Did you mean the preset “${hint.name}”?`;
     case "did_you_mean_variable":
-      return `did you mean @${hint.name}?`;
+      return `Did you mean @${hint.name}?`;
     case "list_presets":
-      return "hint: your saved presets are in the sidebar";
+      return presets === "sidebar"
+        ? "Your presets are in the sidebar."
+        : "Your presets are in the character menu at the top.";
     case "create_character":
-      return `hint: create '${hint.name}' with New character`;
+      return `Create “${hint.name}” with New character.`;
     case "set_variable":
-      return `hint: add @${hint.name} to ${hint.character} with New variable`;
+      return `Add @${hint.name} to ${hint.character} with New variable.`;
     case "delete_global_preset":
-      return `hint: it is a global preset; delete it with: delete ${hint.name} --global`;
+      return `“${hint.name}” is a preset for every character. Delete it from the presets list.`;
     case "use_help_flag":
-      return "hint: for the list of commands, run `help`";
+      return "Open the command palette to see everything you can do.";
     case "defined_variables":
       return hint.names.length === 0
-        ? "no variables are defined"
-        : `defined: ${hint.names.join(", ")}`;
+        ? "This character has no variables yet."
+        : `Its variables: ${hint.names.map((name) => `@${name}`).join(", ")}.`;
     case "use_multiplication":
       return hint.suggestion === null
-        ? "hint: for multiplication use *"
-        : `hint: for multiplication use *; did you mean ${hint.suggestion}?`;
+        ? "Use * to multiply."
+        : `Use * to multiply. Did you mean ${hint.suggestion}?`;
     case "add_preset":
-      return "Add one with New preset";
+      return "Add one with New preset.";
     case "add_variable":
-      return "Add one with New variable";
+      return "Add one with New variable.";
   }
 }

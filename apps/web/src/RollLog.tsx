@@ -8,6 +8,7 @@ import {
   useState,
 } from "react";
 
+import type { PresetPlace } from "./hints";
 import { type Entry, ErrorBody, RollLine } from "./Result";
 import {
   Button,
@@ -21,7 +22,15 @@ import {
 } from "./ui";
 import { useScrollEdges } from "./useScrollEdges";
 
-function EntryItem({ entry, fresh }: { entry: Entry; fresh: boolean }) {
+function EntryItem({
+  entry,
+  fresh,
+  presets,
+}: {
+  entry: Entry;
+  fresh: boolean;
+  presets: PresetPlace;
+}) {
   const { report } = entry;
   return (
     <TreeItem value={`entry-${entry.id}`}>
@@ -39,7 +48,7 @@ function EntryItem({ entry, fresh }: { entry: Entry; fresh: boolean }) {
               </span>
             ))
           ) : (
-            <ErrorBody error={report.error} />
+            <ErrorBody error={report.error} presets={presets} />
           )}
         </span>
       </TreeItemLabel>
@@ -57,6 +66,7 @@ export function RollLog({
   onClear,
   confirm,
   compact,
+  presets,
 }: {
   entries: Entry[];
   treeRef: Ref<HTMLDivElement>;
@@ -65,6 +75,7 @@ export function RollLog({
   onClear: () => void;
   confirm: ReactNode;
   compact: boolean;
+  presets: PresetPlace;
 }) {
   const scroller = useRef<HTMLDivElement>(null);
   const content = useRef<HTMLDivElement>(null);
@@ -158,7 +169,12 @@ export function RollLog({
               className="flex max-w-160 flex-col divide-y divide-line"
             >
               {entries.map((entry) => (
-                <EntryItem key={entry.id} entry={entry} fresh={entry.id === freshId} />
+                <EntryItem
+                  key={entry.id}
+                  entry={entry}
+                  fresh={entry.id === freshId}
+                  presets={presets}
+                />
               ))}
             </Tree>
           )}
