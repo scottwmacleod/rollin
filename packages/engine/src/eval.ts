@@ -163,7 +163,7 @@ export function evaluate(roll: RollAst, dice: DieSource, double = false): Roll {
     }
   };
   const expr = walk(roll.expr);
-  markNatural(roll, expr);
+  markNatural(roll.expr, expr);
   return {
     ...(doubled > 0 ? { doubled: true } : {}),
     formula: roll.source,

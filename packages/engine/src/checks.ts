@@ -1,7 +1,8 @@
 import type { Arith, DiceTerm, Role, RollAst } from "./ast";
 import { hasDice } from "./ast";
-import type { GameSystem } from "./index";
 import type { Die, Node, Roll } from "./types";
+
+export type GameSystem = "dnd5e";
 
 export function d20Terms(expr: Arith): number {
   const { kind } = expr;
@@ -82,8 +83,8 @@ export function checkDie(root: Node): Die | undefined {
   return die;
 }
 
-export function markNatural(roll: RollAst, expr: Node): void {
-  if (!isD20Check(roll.expr)) return;
+export function markNatural(check: Arith, expr: Node): void {
+  if (!isD20Check(check)) return;
   const die = checkDie(expr);
   if (die?.value === 20) die.natural = "twenty";
   else if (die?.value === 1) die.natural = "one";

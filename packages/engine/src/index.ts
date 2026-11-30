@@ -1,3 +1,4 @@
+import type { GameSystem } from "./checks";
 import { critRules } from "./checks";
 import type { DieSource } from "./dice";
 import { FormulaFailure, hintsOf, messageOf } from "./errors";
@@ -9,6 +10,7 @@ import type { Roll, RollReport } from "./types";
 
 export const ENGINE_NAME = "rollin-engine";
 
+export type { GameSystem } from "./checks";
 export type { DieSource, Draw } from "./dice";
 export { scriptedDice } from "./dice";
 export { spanOf } from "./errors";
@@ -28,8 +30,6 @@ const WHITESPACE = /[\t\n\v\f\r \u0085\u00a0\u1680\u2000-\u200a\u2028\u2029\u202
 const USAGE = "roll <formula or preset name>";
 
 export const DEFAULT_CHARACTER = "default";
-
-export type GameSystem = "dnd5e";
 
 export const MIN_CRIT_RANGE = 2;
 export const MAX_CRIT_RANGE = 20;
