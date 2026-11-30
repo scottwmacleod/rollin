@@ -177,8 +177,16 @@ test("after a roll the keypad starts a new formula, but a failed roll stays open
 
   await pad.getByRole("button", { name: "plus" }).tap();
   await expect(formula).toHaveValue("2d6+");
+  const toggle = page.getByRole("button", { name: "Keypad" });
+  const before = await Promise.all([
+    pad.boundingBox(),
+    toggle.boundingBox(),
+    formula.boundingBox(),
+  ]);
   await pad.getByRole("button", { name: "Roll", exact: true }).tap();
   await expect(page.locator("#formula-error")).toContainText("stops too soon");
+  const after = await Promise.all([pad.boundingBox(), toggle.boundingBox(), formula.boundingBox()]);
+  expect(after.map((box) => box?.y)).toEqual(before.map((box) => box?.y));
   await pad.getByRole("button", { name: "1", exact: true }).tap();
   await expect(formula).toHaveValue("2d6+1");
   await expect(page.locator("#formula-error")).toHaveCount(0);

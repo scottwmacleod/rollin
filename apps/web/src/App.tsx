@@ -592,6 +592,11 @@ export function App() {
 
       <form onSubmit={submit} className="shrink-0 border-t border-line bg-ground">
         <div className="mx-auto flex w-full max-w-5xl flex-col gap-2 px-4 py-1 md:py-3">
+          {shownFailure !== null && (
+            <div id="formula-error" data-formula-error>
+              <ErrorBody error={shownFailure} presets={wide ? "sidebar" : "menu"} />
+            </div>
+          )}
           <div className="flex items-end gap-1 md:gap-2">
             <Field name="formula" className="relative flex min-w-0 flex-1 flex-col gap-1">
               <FieldLabel className="text-sm text-ink-body max-md:sr-only">Formula</FieldLabel>
@@ -623,11 +628,6 @@ export function App() {
                 }
                 className="h-10 max-md:h-11 w-full rounded-control border border-control-line bg-surface px-3 font-mono text-ink aria-invalid:border-danger placeholder:text-ink-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal-ink"
               />
-              {shownFailure !== null && (
-                <div id="formula-error" data-formula-error className="pt-1">
-                  <ErrorBody error={shownFailure} presets={wide ? "sidebar" : "menu"} />
-                </div>
-              )}
               {shown.open && (
                 <CompletionList
                   id="formula-completions"
