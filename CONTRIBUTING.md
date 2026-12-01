@@ -1,6 +1,6 @@
 # Contributing to rollin
 
-Thanks for wanting to help. rollin is a dice roller for tabletop RPGs: a TypeScript dice engine in `packages/engine` and a React web app in `apps/web` (see [ADR-0008](docs/adr/0008-all-typescript-web-first-rebuild.md) and [ADR-0009](docs/adr/0009-retire-the-desktop-app-and-delete-the-rust.md)). Terms such as formula, preset and character are defined in [GLOSSARY.md](GLOSSARY.md).
+Thanks for wanting to help. rollin is a dice roller for tabletop RPGs: a TypeScript dice engine in `packages/engine` and a React web app in `apps/web` (see [ADR-0008](docs/adr/0008-all-typescript-web-first-rebuild.md) and [ADR-0009](docs/adr/0009-retire-the-desktop-app-and-delete-the-rust.md)). Terms such as formula, preset and character are defined in [CONTEXT.md](CONTEXT.md).
 
 By taking part you agree to follow the [Code of Conduct](CODE_OF_CONDUCT.md). rollin is MIT licensed, and your contributions are released under the same licence.
 

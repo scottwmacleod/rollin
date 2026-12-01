@@ -1,4 +1,4 @@
-<!-- Shape from the /pr skill (mattpocock/skills). Keep prose brief and use GLOSSARY.md terms. -->
+<!-- Shape from the /pr skill (mattpocock/skills). Keep prose brief and use CONTEXT.md terms. -->
 
 ## Summary
 
