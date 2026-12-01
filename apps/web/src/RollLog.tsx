@@ -202,7 +202,7 @@ export function RollLog({
               ref={treeRef}
               aria-label="Roll log"
               onKeyDown={onKeyDown}
-              className="flex max-w-160 flex-col divide-y divide-line"
+              className="flex max-w-160 flex-col divide-y divide-dashed divide-line"
             >
               {entries.map((entry) => (
                 <EntryItem

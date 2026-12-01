@@ -168,7 +168,9 @@ test("shortcut hints read Ctrl on Windows and Linux, and the shortcuts work", as
   await expect(page.getByRole("dialog")).toBeVisible();
 });
 
-test("a critical hit gets a lime edge and keeps its label, in both themes", async ({ page }) => {
+test("a critical hit fills its total with the accent and keeps its label, in both themes", async ({
+  page,
+}) => {
   await page.addInitScript(() =>
     Object.assign(window, { __rollinDice: [{ sides: 20, face: 20 }] }),
   );
@@ -184,7 +186,7 @@ test("a critical hit gets a lime edge and keeps its label, in both themes", asyn
   await page.getByLabel("Formula").press("Enter");
   const roll = log(page).locator('[data-crit="hit"]');
   await expect(roll).toContainText("Critical hit");
-  await expect(roll).toHaveCSS("border-left-width", "4px");
+  await expect(roll.locator("[data-total]")).toHaveClass(/piece-hit/u);
   for (const scheme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme: scheme });
     expect((await (await axe(page)).analyze()).violations).toEqual([]);

@@ -63,9 +63,9 @@ export function outcomeClass(outcome?: "success" | "failure"): string {
   return outcome === "success" ? "text-signal-ink" : outcome === "failure" ? "text-danger" : "";
 }
 
-const CRIT_EDGE: Record<string, string> = {
-  hit: "border-l-4 border-signal pl-2",
-  miss: "border-l-4 border-danger pl-2",
+const CRIT_PIECE: Record<string, string> = {
+  hit: "piece-hit",
+  miss: "piece-miss",
 };
 
 const MARKS: Record<Mark, string> = {
@@ -100,7 +100,7 @@ export function RollLine({ roll, showFormula }: { roll: Roll; showFormula: boole
   return (
     <span
       data-crit={roll.crit}
-      className={`flex flex-1 flex-wrap items-baseline justify-between gap-x-6 gap-y-1 ${CRIT_EDGE[roll.crit ?? ""] ?? ""}`}
+      className="flex flex-1 flex-wrap items-center justify-between gap-x-6 gap-y-1"
     >
       {showFormula && (
         <span className="font-mono text-sm text-ink-body">
@@ -140,9 +140,14 @@ export function RollLine({ roll, showFormula }: { roll: Roll; showFormula: boole
         )}
       </span>
       <CritMarks roll={roll} />
-      <span className="ml-auto min-w-28 shrink-0 text-right font-mono text-3xl font-semibold text-ink tabular-nums">
-        <span className="mr-2 font-sans text-xs font-normal text-ink-muted">total</span>{" "}
-        {roll.total}
+      <span className="ml-auto flex min-w-28 shrink-0 items-center justify-end gap-2">
+        <span className="text-xs text-ink-muted">total</span>{" "}
+        <span
+          data-total=""
+          className={`sm-piece inline-flex h-12 min-w-12 items-center justify-center px-2 font-mono text-2xl font-semibold text-ink tabular-nums ${CRIT_PIECE[roll.crit ?? ""] ?? ""}`}
+        >
+          {roll.total}
+        </span>
       </span>
     </span>
   );
