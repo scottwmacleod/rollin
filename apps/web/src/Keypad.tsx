@@ -77,7 +77,22 @@ export function Keypad({
             tap({ kind: "back" });
           }}
         >
-          ⌫
+          <svg
+            viewBox="0 0 16 16"
+            width="20"
+            height="20"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth={1.5}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+            focusable="false"
+            className="inline-block shrink-0 align-middle"
+          >
+            <path d="M5.5 3.5H14V12.5H5.5L1.5 8Z" />
+            <path d="M8 6 11 10M11 6 8 10" />
+          </svg>
         </Button>
         {["4", "5", "6"].map(digit)}
         <Button

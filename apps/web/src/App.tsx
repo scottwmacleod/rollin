@@ -448,8 +448,22 @@ export function App() {
                 <span className="truncate">
                   {acting === null ? "Characters" : characterTitle(acting)}
                 </span>
-                <span aria-hidden="true" className="text-ink-muted">
-                  ▾
+                <span className="text-ink-muted">
+                  <svg
+                    viewBox="0 0 16 16"
+                    width="12"
+                    height="12"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth={1.5}
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                    focusable="false"
+                    className="inline-block shrink-0 align-middle"
+                  >
+                    <path d="M4 6 8 10 12 6" />
+                  </svg>
                 </span>
               </DialogTrigger>
               <DialogBackdrop className="scrim fixed inset-0 bg-ground/60" />
@@ -664,7 +678,23 @@ export function App() {
                 }}
               >
                 <MenuTrigger aria-label="More" data-variant="outline" data-size="icon-lg">
-                  <span aria-hidden="true">⋯</span>
+                  <svg
+                    viewBox="0 0 16 16"
+                    width="16"
+                    height="16"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth={1.5}
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                    focusable="false"
+                    className="inline-block shrink-0 align-middle"
+                  >
+                    <circle cx="3.5" cy="8" r="0.75" fill="currentColor" />
+                    <circle cx="8" cy="8" r="0.75" fill="currentColor" />
+                    <circle cx="12.5" cy="8" r="0.75" fill="currentColor" />
+                  </svg>
                 </MenuTrigger>
                 <MenuContent
                   side="top"

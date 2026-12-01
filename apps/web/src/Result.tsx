@@ -54,8 +54,52 @@ export function CritMarks({ roll }: { roll: Roll }) {
 }
 
 export function Outcome({ outcome }: { outcome?: "success" | "failure" }) {
-  if (outcome === "success") return <span> ✓ success</span>;
-  if (outcome === "failure") return <span> ✗ failure</span>;
+  if (outcome === "success") {
+    return (
+      <span>
+        {" "}
+        <svg
+          viewBox="0 0 16 16"
+          width="12"
+          height="12"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth={1.5}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+          focusable="false"
+          className="inline-block shrink-0 align-middle"
+        >
+          <path d="M3 8.5 6.5 12 13 4.5" />
+        </svg>{" "}
+        success
+      </span>
+    );
+  }
+  if (outcome === "failure") {
+    return (
+      <span>
+        {" "}
+        <svg
+          viewBox="0 0 16 16"
+          width="12"
+          height="12"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth={1.5}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+          focusable="false"
+          className="inline-block shrink-0 align-middle"
+        >
+          <path d="M4 4 12 12M12 4 4 12" />
+        </svg>{" "}
+        failure
+      </span>
+    );
+  }
   return null;
 }
 
@@ -106,14 +150,14 @@ export function RollLine({ roll, showFormula }: { roll: Roll; showFormula: boole
         <span className="font-mono text-sm text-ink-body">
           {roll.iteration !== undefined && (
             <>
-              <span className="mr-2 text-ink-muted">repeat {roll.iteration}</span>{" "}
+              <span className="mr-2 font-sans text-ink-muted">repeat {roll.iteration}</span>{" "}
             </>
           )}
           {roll.formula}
           {roll.label !== undefined && (
             <>
               {" "}
-              <span className="ml-2 text-ink-muted"># {roll.label}</span>
+              <span className="ml-2 font-sans text-ink-muted"># {roll.label}</span>
             </>
           )}
         </span>

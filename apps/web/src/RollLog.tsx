@@ -38,11 +38,13 @@ function EntryItem({
         <span
           className={`block${fresh ? " roll-arrive -mx-2 rounded-control bg-signal-tint px-2 py-1" : ""}`}
         >
-          <span className="block font-mono text-sm text-ink-muted">
-            {"ok" in report && report.ok.preset !== null
-              ? `${report.ok.preset[0]} · ${report.ok.preset[1]}`
-              : entry.input}
-          </span>{" "}
+          {"ok" in report && report.ok.preset !== null ? (
+            <span className="block text-sm text-ink-muted">
+              {`${report.ok.preset[0]} · ${report.ok.preset[1]}`}
+            </span>
+          ) : (
+            <span className="block font-mono text-sm text-ink-muted">{entry.input}</span>
+          )}{" "}
           {"ok" in report ? (
             report.ok.rolls.map((roll, i) => (
               <span key={i} className="mt-1 flex">
@@ -175,7 +177,23 @@ export function RollLog({
         {!compact && count > 0 && !confirm && (
           <Menu onAction={(value) => value === "clear" && onClear()}>
             <MenuTrigger aria-label="Roll log menu" data-variant="ghost" data-size="icon-sm">
-              <span aria-hidden="true">⋯</span>
+              <svg
+                viewBox="0 0 16 16"
+                width="16"
+                height="16"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth={1.5}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+                focusable="false"
+                className="inline-block shrink-0 align-middle"
+              >
+                <circle cx="3.5" cy="8" r="0.75" fill="currentColor" />
+                <circle cx="8" cy="8" r="0.75" fill="currentColor" />
+                <circle cx="12.5" cy="8" r="0.75" fill="currentColor" />
+              </svg>
             </MenuTrigger>
             <MenuContent className="pop min-w-40 rounded-surface border border-line-strong bg-surface p-1 text-ui text-ink">
               <MenuItem
