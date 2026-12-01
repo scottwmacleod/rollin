@@ -268,8 +268,8 @@ test("a success count marks each die and reports successes minus failures", asyn
   await page.getByLabel("Formula").press("Enter");
 
   const result = page.getByRole("tree", { name: "Roll log" });
-  await expect(result).toContainText("9 ✓");
-  await expect(result).toContainText("1 ✗");
+  await expect(result).toContainText(/9\s+success/u);
+  await expect(result).toContainText(/1\s+failure/u);
   await expect(result).toContainText("total 0");
 
   const results = await (await axe(page)).analyze();

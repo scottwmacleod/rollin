@@ -150,6 +150,7 @@ export function PresetDialog({
                 type="radio"
                 name="scope"
                 value="character"
+                className="accent-signal"
                 checked={scope === "character"}
                 onChange={() => setScope("character")}
               />
@@ -160,6 +161,7 @@ export function PresetDialog({
                 type="radio"
                 name="scope"
                 value="global"
+                className="accent-signal"
                 checked={scope === "global"}
                 onChange={() => setScope("global")}
               />
