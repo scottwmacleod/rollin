@@ -77,9 +77,9 @@
       "source": "emilkowalski/skills",
       "sourceType": "github",
       "skillPath": "skills/gestures/SKILL.md",
-      "computedHash": "f17aa90d244bed37d09a608f9b8f58cd7a8dd6b9ff1a06fe2217f6f242c624f7",
+      "computedHash": "fcf2c3e744a191683ce0d47697e248ad0f7e4a36d35f640d6c1dc5c72dc7eb16",
       "installMode": "copy",
-      "commit": "64eb3deb9a5fbfa041faf783e0bc3fd635872e9c"
+      "commit": "cdc447ac47ade70daa931b5134a56f9ba0b26e95"
     },
     "improve-animations": {
       "source": "emilkowalski/skills",

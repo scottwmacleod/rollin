@@ -1,6 +1,6 @@
 # Formula reference
 
-What a player can type into rollin. Terms are defined in [GLOSSARY.md](../GLOSSARY.md). The behaviour here is pinned by the engine's tests and by the parity fixtures in `packages/engine/fixtures/parity`.
+What a player can type into rollin. Terms are defined in [CONTEXT.md](../CONTEXT.md). The behaviour here is pinned by the engine's tests and by the parity fixtures in `packages/engine/fixtures/parity`.
 
 ## Formula syntax
 
