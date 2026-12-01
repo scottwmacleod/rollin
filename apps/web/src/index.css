@@ -1,6 +1,6 @@
 @layer theme, base, sm-ui, components, utilities;
 @import "tailwindcss";
-@import "../../../vendor/base/sm-core.css";
+@import "../../../vendor/base/sm-core.css" layer(components);
 @import "../../../vendor/base/sm-tailwind.css";
 @import "../../../vendor/base/sm-ui.css";
 @import "./generated/tokens.css";
