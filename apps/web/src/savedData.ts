@@ -237,9 +237,8 @@ export function createSavedData(now: () => number = Date.now): SavedData {
     },
 
     restoreLog: (entries) => {
-      if (current.entries.length > 0) return;
-      update(() => ({ entries }));
-      if (storage) void quietly(saveLog(storage, entries), lost);
+      update((state) => ({ entries: mergeLoaded(entries, state.entries) }));
+      if (storage) void quietly(saveLog(storage, current.entries), lost);
     },
 
     changeSettings: (next) => {
