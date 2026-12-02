@@ -200,7 +200,7 @@ export function BackupSection({
 
   return (
     <section className="mt-5 flex flex-col gap-3 border-t border-line pt-4">
-      <h3 className="m-0 text-sm font-medium text-ink-body">Your data</h3>
+      <h3 className="m-0 text-sm font-semibold text-ink-body">Your data</h3>
       <p className="m-0 text-sm text-ink-muted">
         Characters, variables, presets and settings. Browsers can clear their storage, so keep a
         backup file.

@@ -26,7 +26,7 @@ export function CritMarks({ roll }: { roll: Roll }) {
   const natural = roll.crit === undefined ? naturalOf(roll) : null;
   if (roll.crit === undefined && !roll.doubled && natural === null) return null;
   return (
-    <span className="flex flex-wrap items-center gap-2 text-xs font-medium">
+    <span className="flex flex-wrap items-center gap-2 text-xs font-semibold">
       {roll.crit === "hit" && (
         <span className="rounded-full border border-signal-ink px-1.5 py-0.5 text-signal-ink">
           Critical hit

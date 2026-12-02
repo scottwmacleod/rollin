@@ -18,7 +18,7 @@ export function PresetSidebar({
     <aside aria-labelledby="presets-heading" className="flex flex-col gap-3">
       <div className="flex items-center justify-between gap-2">
         <div className="flex min-w-0 items-baseline gap-2">
-          <h2 id="presets-heading" className="m-0 text-sm font-medium text-ink-body">
+          <h2 id="presets-heading" className="m-0 text-sm font-semibold text-ink-body">
             Presets
           </h2>
           {presets !== null && list.length === 0 && (
