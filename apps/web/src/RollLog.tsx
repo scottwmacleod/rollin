@@ -173,7 +173,7 @@ export function RollLog({
       <div
         className={`min-h-9 max-w-160 items-center justify-between gap-2 border-b border-line px-1 pb-1 ${compact && !confirm ? "hidden" : "flex"}`}
       >
-        {confirm ?? <h2 className="m-0 text-sm font-medium text-ink-body">Roll log</h2>}
+        {confirm ?? <h2 className="m-0 text-sm font-semibold text-ink-body">Roll log</h2>}
         {!compact && count > 0 && !confirm && (
           <Menu onAction={(value) => value === "clear" && onClear()}>
             <MenuTrigger aria-label="Roll log menu" data-variant="ghost" data-size="icon-sm">

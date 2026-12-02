@@ -26,7 +26,7 @@ export function CharacterPanel({
     <>
       <aside aria-labelledby="characters-heading" className="flex flex-col gap-3">
         <div className="flex items-center justify-between gap-2">
-          <h2 id="characters-heading" className="m-0 text-sm font-medium text-ink-body">
+          <h2 id="characters-heading" className="m-0 text-sm font-semibold text-ink-body">
             Characters
           </h2>
           <Button
@@ -70,7 +70,7 @@ export function CharacterPanel({
           <div className="flex min-w-0 flex-wrap items-baseline gap-x-2">
             <h2
               id="variables-heading"
-              className="m-0 min-w-0 truncate text-sm font-medium text-ink-body"
+              className="m-0 min-w-0 truncate text-sm font-semibold text-ink-body"
             >
               Variables{active === null ? "" : ` · ${characterTitle(active)}`}
             </h2>

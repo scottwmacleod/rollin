@@ -69,7 +69,7 @@ export function HelpDialog({
             <section key={section.title} aria-labelledby={`help-${String(index)}`}>
               <h3
                 id={`help-${String(index)}`}
-                className="m-0 mb-1 text-sm font-medium text-ink-body"
+                className="m-0 mb-1 text-sm font-semibold text-ink-body"
               >
                 {section.title}
               </h3>

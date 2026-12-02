@@ -90,7 +90,7 @@ export function CommandPalette({
           <CommandList className="mt-2 flex max-h-72 flex-col gap-1 overflow-y-auto">
             {groups.map(({ group, rows: items }) => (
               <CommandGroup key={group} className="flex flex-col">
-                <CommandGroupLabel className="px-2 py-1 text-xs font-medium text-ink-body">
+                <CommandGroupLabel className="px-2 py-1 text-xs font-semibold text-ink-body">
                   {group}
                 </CommandGroupLabel>
                 {items.map((row) => (
