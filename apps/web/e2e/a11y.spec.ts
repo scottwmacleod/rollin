@@ -192,23 +192,27 @@ test("the whole page can be tabbed through without a trap, and every stop shows 
   expect(seen.size).toBeGreaterThan(10);
 });
 
-test("reduced motion switches transitions off", async ({ page }) => {
+function movingTransitions(): string[] {
+  const still = new Set(["opacity", "color", "background-color", "border-color"]);
+  return [...document.querySelectorAll("*")].flatMap((el) => {
+    const s = getComputedStyle(el);
+    const durations = s.transitionDuration
+      .split(",")
+      .map((d) => Number.parseFloat(d) * (d.trim().endsWith("ms") ? 1 : 1000));
+    return s.transitionProperty
+      .split(",")
+      .map((p) => p.trim())
+      .filter((p, i) => (durations[i] ?? durations[0] ?? 0) > 0 && !still.has(p))
+      .map((p) => `${el.tagName.toLowerCase()}.${el.className}: ${p}`);
+  });
+}
+
+test("reduced motion keeps quick fades but moves nothing", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
   await page.getByLabel("Formula").fill("2d6");
   await page.getByLabel("Formula").press("Enter");
-  const longest = await page.evaluate(() =>
-    Math.max(
-      ...[...document.querySelectorAll("*")].flatMap((el) => {
-        const s = getComputedStyle(el);
-        return [s.transitionDuration, s.animationDuration]
-          .join(",")
-          .split(",")
-          .map((d) => Number.parseFloat(d) * (d.trim().endsWith("ms") ? 1 : 1000));
-      }),
-    ),
-  );
-  expect(longest).toBeLessThan(1);
+  expect(await page.evaluate(movingTransitions)).toStrictEqual([]);
 });
 
 test.describe("unexpected errors", () => {

@@ -197,7 +197,9 @@ test.describe("popup motion", () => {
     await expect(page.getByRole("button", { name: "Character: default" })).toBeFocused();
   });
 
-  test("menus and the palette scale and fade from where they open", async ({ page }) => {
+  test("menus scale and fade from where they open, and the palette opens at once", async ({
+    page,
+  }) => {
     await page.goto("/");
     await page.getByLabel("Formula").fill("d6");
     await page.getByLabel("Formula").press("Enter");
@@ -219,9 +221,7 @@ test.describe("popup motion", () => {
     await page.keyboard.press("ControlOrMeta+k");
     const palette = page.getByRole("dialog", { name: "Command palette" });
     await expect(palette).toBeVisible();
-    expect(await palette.evaluate((el) => getComputedStyle(el).transitionProperty)).toBe(
-      "opacity, scale",
-    );
+    expect(await palette.evaluate((el) => getComputedStyle(el).transitionDuration)).toBe("0s");
   });
 
   test("under reduced motion, popups open and close at once", async ({ page }) => {
@@ -232,5 +232,15 @@ test.describe("popup motion", () => {
     await expect(sheet).toBeVisible();
     expect(await sheet.evaluate((el) => getComputedStyle(el).transitionProperty)).toBe("none");
     expect(await sheet.evaluate((el) => getComputedStyle(el).translate)).toBe("none");
+    await page.keyboard.press("Escape");
+    await expect(sheet).toHaveCount(0);
+
+    await page.getByLabel("Formula").fill("d6");
+    await page.getByLabel("Formula").press("Enter");
+    await page.getByRole("button", { name: "Roll log menu" }).click();
+    const menu = page.getByRole("menu");
+    await expect(menu).toBeVisible();
+    expect(await menu.evaluate((el) => getComputedStyle(el).transitionProperty)).toBe("opacity");
+    expect(await menu.evaluate((el) => getComputedStyle(el).scale)).toBe("none");
   });
 });
