@@ -22,6 +22,7 @@ import { errorText, namedFor } from "./errorText";
 import type { BoxEvent, FormulaBox } from "./formulaBox";
 import { EMPTY_BOX, stepBox, suggestions } from "./formulaBox";
 import { CompletionList } from "./FormulaCompletion";
+import { HelpDialog } from "./HelpDialog";
 import { pastFormulas } from "./history";
 import { Keypad } from "./Keypad";
 import type { Overlay, Overlays } from "./overlay";
@@ -209,6 +210,11 @@ export function App() {
     else close("side");
   }
 
+  function openHelp(next: boolean) {
+    if (next) open({ type: "help" });
+    else close("help");
+  }
+
   function openSettings(next: boolean) {
     if (next) open({ type: "settings" });
     else close("settings");
@@ -324,6 +330,10 @@ export function App() {
             close("palette");
             void exportNow();
             return;
+          case "help": {
+            open({ type: "help" });
+            return;
+          }
           case "settings":
           case "import":
             open({ type: "settings" });
@@ -361,6 +371,12 @@ export function App() {
   function typeFormula(text: string) {
     send({ type: "type", text });
   }
+  function fillExample(text: string) {
+    close("help");
+    send({ type: "type", text });
+    pendingCaret.current = text.length;
+  }
+
   function tapKeypad(text: string) {
     send({ type: "type", text, caret: null });
   }
@@ -491,6 +507,12 @@ export function App() {
             open={overlay.type === "palette"}
             onOpenChange={openPalette}
             onRun={runPalette}
+            finalFocus={paletteFocus}
+          />
+          <HelpDialog
+            open={overlay.type === "help"}
+            onOpenChange={openHelp}
+            onUse={fillExample}
             finalFocus={paletteFocus}
           />
           <SettingsDialog
