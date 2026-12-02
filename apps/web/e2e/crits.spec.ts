@@ -138,3 +138,44 @@ test.describe("naturals without a game system", () => {
     await expect(log(page)).toContainText("Natural 1");
   });
 });
+
+async function momentsOn(page: Page): Promise<string[][]> {
+  const names = await page
+    .locator("[data-total]")
+    .evaluateAll((totals) =>
+      totals.map((total) =>
+        total.getAnimations().map((a) => (a instanceof CSSAnimation ? a.animationName : "other")),
+      ),
+    );
+  return names;
+}
+
+test.describe("the natural 20 moment", () => {
+  test("the total stamps in on a fresh natural 20, and only then", async ({ page }) => {
+    await script(page, [
+      [20, 20],
+      [20, 7],
+    ]);
+    await page.goto("/");
+    const formula = page.getByLabel("Formula");
+    await formula.fill("d20+5");
+    await formula.press("Enter");
+    await expect(page.locator("[data-total][data-moment]")).toHaveCount(1);
+    expect(await momentsOn(page)).toStrictEqual([["crit-stamp"]]);
+
+    await formula.fill("d20+5");
+    await formula.press("Enter");
+    await expect(page.locator("[data-total]")).toHaveCount(2);
+    expect(await momentsOn(page)).toStrictEqual([[], []]);
+  });
+
+  test("stays still when the player asks for reduced motion", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await script(page, [[20, 20]]);
+    await page.goto("/");
+    await page.getByLabel("Formula").fill("d20+5");
+    await page.getByLabel("Formula").press("Enter");
+    await expect(page.locator("[data-total][data-moment]")).toHaveCount(1);
+    expect(await momentsOn(page)).toStrictEqual([[]]);
+  });
+});

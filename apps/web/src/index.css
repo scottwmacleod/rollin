@@ -108,8 +108,22 @@ button,
 .roll-arrive {
   animation: roll-arrive 150ms ease-out;
 }
+@keyframes crit-stamp {
+  from {
+    opacity: 0;
+    transform: scale(1.4) rotate(-6deg);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(0.96) rotate(1deg);
+  }
+}
+.roll-arrive [data-moment] {
+  animation: crit-stamp 320ms var(--sm-ease-out) both;
+}
 @media (prefers-reduced-motion: reduce) {
-  .roll-arrive {
+  .roll-arrive,
+  .roll-arrive [data-moment] {
     animation: none;
   }
 }
