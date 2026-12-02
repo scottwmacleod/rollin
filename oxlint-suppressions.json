@@ -520,9 +520,6 @@
     "prefer-destructuring": {
       "count": 1
     },
-    "react/jsx-filename-extension": {
-      "count": 1
-    },
     "react/jsx-handler-names": {
       "count": 1
     },
@@ -576,9 +573,6 @@
     "no-void": {
       "count": 7
     },
-    "react/jsx-filename-extension": {
-      "count": 1
-    },
     "react/no-unescaped-entities": {
       "count": 3
     },
@@ -614,9 +608,6 @@
     "jsx-a11y/no-autofocus": {
       "count": 1
     },
-    "react/jsx-filename-extension": {
-      "count": 1
-    },
     "react/todo": {
       "count": 2
     },
@@ -643,9 +634,6 @@
     }
   },
   "apps/web/src/CharacterPanel.tsx": {
-    "react/jsx-filename-extension": {
-      "count": 1
-    },
     "typescript/explicit-module-boundary-types": {
       "count": 1
     },
@@ -660,9 +648,6 @@
     "no-nested-ternary": {
       "count": 1
     },
-    "react/jsx-filename-extension": {
-      "count": 1
-    },
     "typescript/explicit-module-boundary-types": {
       "count": 1
     },
@@ -671,9 +656,6 @@
     }
   },
   "apps/web/src/EditButton.tsx": {
-    "react/jsx-filename-extension": {
-      "count": 1
-    },
     "typescript/explicit-module-boundary-types": {
       "count": 1
     }
@@ -681,9 +663,6 @@
   "apps/web/src/ErrorBoundary.tsx": {
     "import/consistent-type-specifier-style": {
       "count": 2
-    },
-    "react/jsx-filename-extension": {
-      "count": 1
     },
     "react/no-multi-comp": {
       "count": 1
@@ -714,9 +693,6 @@
     "no-void": {
       "count": 1
     },
-    "react/jsx-filename-extension": {
-      "count": 1
-    },
     "react/no-unescaped-entities": {
       "count": 1
     },
@@ -731,9 +707,6 @@
     }
   },
   "apps/web/src/FormulaCompletion.tsx": {
-    "react/jsx-filename-extension": {
-      "count": 1
-    },
     "typescript/explicit-module-boundary-types": {
       "count": 1
     },
@@ -744,9 +717,6 @@
   "apps/web/src/HeaderLabel.tsx": {
     "react/function-component-definition": {
       "count": 2
-    },
-    "react/jsx-filename-extension": {
-      "count": 1
     },
     "react/jsx-props-no-spreading": {
       "count": 2
@@ -765,9 +735,6 @@
     "import/consistent-type-specifier-style": {
       "count": 1
     },
-    "react/jsx-filename-extension": {
-      "count": 1
-    },
     "typescript/explicit-module-boundary-types": {
       "count": 1
     },
@@ -776,9 +743,6 @@
     }
   },
   "apps/web/src/PresetChips.tsx": {
-    "react/jsx-filename-extension": {
-      "count": 1
-    },
     "typescript/explicit-module-boundary-types": {
       "count": 1
     },
@@ -800,9 +764,6 @@
       "count": 1
     },
     "no-nested-ternary": {
-      "count": 1
-    },
-    "react/jsx-filename-extension": {
       "count": 1
     },
     "react/no-unescaped-entities": {
@@ -831,9 +792,6 @@
     }
   },
   "apps/web/src/PresetSidebar.tsx": {
-    "react/jsx-filename-extension": {
-      "count": 1
-    },
     "typescript/explicit-module-boundary-types": {
       "count": 1
     },
@@ -846,9 +804,6 @@
       "count": 4
     },
     "no-nested-ternary": {
-      "count": 1
-    },
-    "react/jsx-filename-extension": {
       "count": 1
     },
     "react/no-multi-comp": {
@@ -870,9 +825,6 @@
   "apps/web/src/RollLog.tsx": {
     "import/consistent-type-specifier-style": {
       "count": 4
-    },
-    "react/jsx-filename-extension": {
-      "count": 1
     },
     "react/no-multi-comp": {
       "count": 1
@@ -900,9 +852,6 @@
     "import/consistent-type-specifier-style": {
       "count": 2
     },
-    "react/jsx-filename-extension": {
-      "count": 1
-    },
     "typescript/explicit-module-boundary-types": {
       "count": 1
     },
@@ -922,9 +871,6 @@
     },
     "no-nested-ternary": {
       "count": 2
-    },
-    "react/jsx-filename-extension": {
-      "count": 1
     },
     "react/only-export-components": {
       "count": 1
@@ -1350,9 +1296,6 @@
     "bun/no-side-effects-on-import": {
       "count": 3
     },
-    "react/jsx-filename-extension": {
-      "count": 1
-    },
     "unicorn/prefer-query-selector": {
       "count": 1
     },
@@ -1622,9 +1565,6 @@
       "count": 3
     },
     "prefer-named-capture-group": {
-      "count": 1
-    },
-    "react/jsx-filename-extension": {
       "count": 1
     },
     "require-unicode-regexp": {

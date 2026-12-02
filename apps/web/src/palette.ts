@@ -9,6 +9,7 @@ export type PaletteCommand =
   | "new-character"
   | "new-variable"
   | "settings"
+  | "help"
   | "export"
   | "import"
   | "clear-log";
@@ -45,6 +46,7 @@ export function paletteRows(data: PaletteData): PaletteRow[] {
     { id: "new-variable", label: "New variable…" },
     { id: "export", label: "Export backup" },
     { id: "import", label: "Import backup…" },
+    { id: "help", label: "Formula help" },
     { id: "settings", label: "Settings" },
     { id: "clear-log", label: "Clear roll log", disabled: !data.hasLog },
   ].map(({ id, label, disabled }) => ({

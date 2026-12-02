@@ -26,6 +26,7 @@ test("nothing typed lists presets, then the always-visible commands", () => {
     "New variable…",
     "Export backup",
     "Import backup…",
+    "Formula help",
     "Settings",
     "Clear roll log",
   ]);

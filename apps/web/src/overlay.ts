@@ -7,6 +7,7 @@ export type Overlay =
   | { type: "side" }
   | { type: "palette" }
   | { type: "settings" }
+  | { type: "help" }
   | { type: "clear-log" }
   | { type: "preset"; mode: PresetDialogMode }
   | { type: "character"; mode: CharacterDialogMode }
