@@ -38,7 +38,7 @@ describe("putting a cleared roll log back", () => {
     expect(fake.peek(ROLL_LOG_KEY)).toHaveLength(2);
   });
 
-  it("won't write over rolls made since", async () => {
+  it("puts the cleared rolls back ahead of rolls made since", async () => {
     expect.hasAssertions();
     const { saved } = await startedEmpty();
     saved.addRoll("3", report);
@@ -49,6 +49,7 @@ describe("putting a cleared roll log back", () => {
     await settle();
     saved.restoreLog(before);
     await settle();
-    expect(saved.state().entries.map((e) => e.input)).toStrictEqual(["4"]);
+    expect(saved.state().entries.map((e) => e.input)).toStrictEqual(["3", "4"]);
+    expect(new Set(saved.state().entries.map((e) => e.id)).size).toBe(2);
   });
 });
