@@ -139,6 +139,10 @@ function DieChip({ die }: { die: Shown }) {
   );
 }
 
+function isMoment(roll: Roll): boolean {
+  return roll.crit === "hit" || (roll.crit === undefined && naturalOf(roll) === 20);
+}
+
 export function RollLine({ roll, showFormula }: { roll: Roll; showFormula: boolean }) {
   const cells = breakdown(roll);
   return (
@@ -188,6 +192,7 @@ export function RollLine({ roll, showFormula }: { roll: Roll; showFormula: boole
         <span className="text-xs text-ink-muted">total</span>{" "}
         <span
           data-total=""
+          data-moment={isMoment(roll) ? "" : undefined}
           className={`sm-piece inline-flex h-12 min-w-12 items-center justify-center px-2 font-mono text-2xl font-semibold text-ink tabular-nums ${CRIT_PIECE[roll.crit ?? ""] ?? ""}`}
         >
           {roll.total}
