@@ -42,10 +42,10 @@
     cursor: pointer;
     user-select: none;
     transition:
-      background-color 150ms ease-out,
-      border-color 150ms ease-out,
-      color 150ms ease-out,
-      transform 100ms ease-out;
+      background-color 150ms var(--sm-ease-out),
+      border-color 150ms var(--sm-ease-out),
+      color 150ms var(--sm-ease-out),
+      transform var(--sm-duration-press) var(--sm-ease-out);
 
     &[data-variant="secondary"] {
       border-color: transparent;

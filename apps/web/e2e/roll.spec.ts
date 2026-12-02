@@ -358,9 +358,7 @@ test("the roll log survives a reload, and Clear empties it for good", async ({ p
   await expect(page.getByText("Rolls will appear here.")).toBeVisible();
 });
 
-test("only a roll made now arrives with motion, and never under reduced motion", async ({
-  page,
-}) => {
+test("only a roll made now fades in, and it still fades under reduced motion", async ({ page }) => {
   await page.goto("/");
   await rollOnce(page, "d6+1");
   await expect.poll(async () => (await savedLog(page))?.length).toBe(1);
@@ -383,7 +381,7 @@ test("only a roll made now arrives with motion, and never under reduced motion",
   const reduced = await page
     .locator(".roll-arrive")
     .evaluate((el) => getComputedStyle(el).animationName);
-  expect(reduced).toBe("none");
+  expect(reduced).toBe("roll-arrive");
 });
 
 test("a roll in one tab appears in another, and Clear follows", async ({ context }) => {

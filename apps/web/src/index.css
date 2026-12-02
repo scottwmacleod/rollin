@@ -87,7 +87,7 @@ button,
 }
 
 @utility press {
-  transition: transform 100ms ease-out;
+  transition: transform var(--sm-duration-press) var(--sm-ease-out);
   &:active:not(:disabled) {
     transform: scale(0.97);
   }
@@ -102,11 +102,10 @@ button,
 @keyframes roll-arrive {
   from {
     opacity: 0;
-    transform: translateY(4px);
   }
 }
 .roll-arrive {
-  animation: roll-arrive 150ms ease-out;
+  animation: roll-arrive 150ms var(--sm-ease-out);
 }
 @keyframes crit-stamp {
   from {
@@ -122,7 +121,6 @@ button,
   animation: crit-stamp 320ms var(--sm-ease-out) both;
 }
 @media (prefers-reduced-motion: reduce) {
-  .roll-arrive,
   .roll-arrive [data-moment] {
     animation: none;
   }
@@ -166,10 +164,16 @@ button,
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .slide-over,
+  .slide-over {
+    transition: none;
+  }
   .scrim,
   .pop {
-    transition: none;
+    transition: opacity 150ms var(--sm-ease-out);
+  }
+  .pop[data-starting-style],
+  .pop[data-ending-style] {
+    scale: none;
   }
 }
 
