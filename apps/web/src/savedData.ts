@@ -42,6 +42,7 @@ export interface SavedData {
   storage: () => Storage | null;
   addRoll: (input: string, report: Entry["report"]) => void;
   clearLog: () => void;
+  restoreLog: (entries: Entry[]) => void;
   changeSettings: (next: Settings) => void;
   dismissBackupReminder: () => void;
   changeRoster: (apply: (roster: Roster) => Roster) => Promise<void>;
@@ -117,15 +118,8 @@ export function createSavedData(now: () => number = Date.now): SavedData {
     if (!live()) return null;
     storage = opened;
     const settings = settingsChangedEarly ? current.settings : (savedSettings ?? current.settings);
-    const backupState = trackState(
-      before,
-      {
-        characters: savedRoster,
-        globalPresets: savedPresets,
-        settings,
-      },
-      now(),
-    );
+    const tracked = { characters: savedRoster, globalPresets: savedPresets, settings };
+    const backupState = trackState(before, tracked, now());
     if (backupState !== before) void quietly(opened.set(BACKUP_STATE_KEY, backupState));
     const early = current.entries.length > 0;
     update((state) => ({
@@ -240,6 +234,12 @@ export function createSavedData(now: () => number = Date.now): SavedData {
     clearLog: () => {
       update(() => ({ entries: [] }));
       if (storage) void quietly(storage.delete(ROLL_LOG_KEY), lost);
+    },
+
+    restoreLog: (entries) => {
+      if (current.entries.length > 0) return;
+      update(() => ({ entries }));
+      if (storage) void quietly(saveLog(storage, entries), lost);
     },
 
     changeSettings: (next) => {
