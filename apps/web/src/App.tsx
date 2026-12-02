@@ -60,6 +60,8 @@ import {
   MenuItem,
   MenuTrigger,
 } from "./ui";
+import type { Undo } from "./undo";
+import { changeUndoably, UNDO_WINDOW_MS } from "./undo";
 import { SMALL, TOUCH, useMedia, WIDE } from "./useMedia";
 import { useSavedData } from "./useSavedData";
 import { useScrollEdges } from "./useScrollEdges";
@@ -71,6 +73,7 @@ export function App() {
   const formula = box.text;
   const [{ entries, kept, settings, backupDue, presets, roster }, saved] = useSavedData();
   const [announcement, setAnnouncement] = useState("");
+  const [undo, setUndo] = useState<Undo | null>(null);
   const [overlays, setOverlays] = useState<Overlays<HTMLElement>>(NO_OVERLAY);
   const latestOverlays = useRef<Overlays<HTMLElement>>(NO_OVERLAY);
   const overlay = overlays.open;
@@ -240,9 +243,34 @@ export function App() {
     open({ type: "clear-log" });
   }
 
+  useEffect(() => {
+    const timer =
+      undo === null
+        ? undefined
+        : setTimeout(() => {
+            setUndo(null);
+          }, UNDO_WINDOW_MS);
+    return () => {
+      clearTimeout(timer);
+    };
+  }, [undo]);
+
+  function runUndo() {
+    const pending = undo;
+    setUndo(null);
+    void pending?.restore();
+  }
+
   function clearLog() {
     close("clear-log");
+    const cleared = entries;
     saved.clearLog();
+    setUndo({
+      message: "Roll log cleared.",
+      restore: () => {
+        saved.restoreLog(cleared);
+      },
+    });
     input.current?.focus();
   }
 
@@ -290,8 +318,10 @@ export function App() {
   }
 
   async function removePreset(ref: PresetRef) {
-    await changePresetData((data) =>
-      presetRemoved(data, { ...ref, character: acting?.name ?? data.roster.active }),
+    setUndo(
+      await changeUndoably(changePresetData, `Deleted preset ${ref.name}.`, (data) =>
+        presetRemoved(data, { ...ref, character: acting?.name ?? data.roster.active }),
+      ),
     );
   }
 
@@ -555,6 +585,18 @@ export function App() {
         </div>
       )}
 
+      {undo !== null && (
+        <div
+          role="status"
+          className="mx-auto mb-2 flex w-full max-w-5xl shrink-0 flex-wrap items-center gap-3 rounded-surface border border-line-strong bg-surface px-3 py-2 text-sm"
+        >
+          <span>{undo.message}</span>
+          <Button type="button" onClick={runUndo} variant="primary" size="sm">
+            Undo
+          </Button>
+        </div>
+      )}
+
       <div className="mx-auto flex min-h-0 w-full max-w-5xl flex-1 gap-8 px-4">
         {wide && (
           <div
@@ -775,7 +817,16 @@ export function App() {
           mode={overlay.mode}
           roster={roster}
           onSave={async (character) => changeRoster((r) => saveCharacter(r, character))}
-          onDelete={async (name) => changeRoster((r) => removeCharacter(r, name))}
+          onDelete={async (name) => {
+            const gone = roster.characters.find((c) => c.name === name);
+            setUndo(
+              await changeUndoably(
+                changePresetData,
+                `Deleted ${gone === undefined ? name : characterTitle(gone)}.`,
+                (data) => ({ ...data, roster: removeCharacter(data.roster, name) }),
+              ),
+            );
+          }}
           onClose={closeCharacter}
         />
       )}
@@ -787,7 +838,14 @@ export function App() {
           onSave={async (name, value, from) =>
             changeRoster((r) => setVariable(r, acting.name, name, value, from))
           }
-          onDelete={async (name) => changeRoster((r) => removeVariable(r, acting.name, name))}
+          onDelete={async (name) => {
+            setUndo(
+              await changeUndoably(changePresetData, `Removed @${name}.`, (data) => ({
+                ...data,
+                roster: removeVariable(data.roster, acting.name, name),
+              })),
+            );
+          }}
           onClose={closeVariable}
         />
       )}
