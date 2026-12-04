@@ -11,7 +11,12 @@
     "vendor"
   ],
   "rules": {
-    "react/jsx-filename-extension": ["error", { "extensions": [".tsx"] }],
+    "react/jsx-filename-extension": [
+      "error",
+      {
+        "extensions": [".tsx"]
+      }
+    ],
     "react/no-array-index-key": "off",
     "react-hooks/exhaustive-deps": "off",
     "react/exhaustive-effect-dependencies": "off",
@@ -22,13 +27,7 @@
     "shadcn/no-unknown-classes": "error",
     "shadcn/no-raw-colors": "error",
     "shadcn/no-arbitrary-values": "error",
-    "shadcn/no-inline-styles": "error",
-    "eslint/no-duplicate-imports": [
-      "error",
-      {
-        "allowSeparateTypeImports": true
-      }
-    ]
+    "shadcn/no-inline-styles": "error"
   },
   "overrides": [
     {

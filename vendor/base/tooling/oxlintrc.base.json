@@ -151,7 +151,13 @@
     "vitest/prefer-to-be-truthy": "off",
     "vitest/prefer-to-be-falsy": "off",
     "vitest/padding-around-test-blocks": "off",
-    "vitest/padding-around-after-all-blocks": "off"
+    "vitest/padding-around-after-all-blocks": "off",
+    "eslint/no-duplicate-imports": [
+      "error",
+      {
+        "allowSeparateTypeImports": true
+      }
+    ]
   },
   "overrides": [
     {

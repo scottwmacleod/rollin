@@ -212,19 +212,26 @@ test("the header gives the character its full name, with icon buttons beside it"
   await page.evaluate(
     () =>
       new Promise<void>((resolve, reject) => {
-        const open = indexedDB.open("rollin");
-        open.onerror = () => reject(open.error);
-        open.onsuccess = () => {
+        const failed = () => {
+          reject(new Error("seeding the character failed"));
+        };
+        const open = indexedDB.open("rollin", 1);
+        open.addEventListener("upgradeneeded", () => {
+          open.result.createObjectStore("kv");
+        });
+        open.addEventListener("error", failed);
+        open.addEventListener("success", () => {
           const tx = open.result.transaction("kv", "readwrite");
           tx.objectStore("kv").put(
             { active: "throkmaren", characters: [{ name: "throkmaren", vars: {}, presets: {} }] },
             "characters",
           );
-          tx.oncomplete = () => {
+          tx.addEventListener("error", failed);
+          tx.addEventListener("complete", () => {
             open.result.close();
             resolve();
-          };
-        };
+          });
+        });
       }),
   );
   await page.reload();
