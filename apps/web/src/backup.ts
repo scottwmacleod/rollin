@@ -12,6 +12,7 @@ import {
 import { cleanPresets, loadPresets, PRESETS_KEY, type PresetMap } from "./presets";
 import type { Entry } from "./Result";
 import { cleanLog, loadLog, ROLL_LOG_KEY } from "./rollLog.ts";
+import { isUntouchedSample } from "./sample";
 import { parseSettings, SETTINGS_KEY, type Settings } from "./settings";
 import type { Storage } from "./storage";
 
@@ -554,6 +555,7 @@ export function fingerprint(data: BackupData): string {
 
 export function hasContent(data: BackupData): boolean {
   const s = summarise(data);
+  if (s.globalPresets === 0 && isUntouchedSample(data.characters)) return false;
   return s.variables + s.presets + s.globalPresets > 0 || s.characters > 1;
 }
 

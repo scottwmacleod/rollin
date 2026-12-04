@@ -410,9 +410,6 @@
     "prefer-named-capture-group": {
       "count": 1
     },
-    "require-unicode-regexp": {
-      "count": 1
-    },
     "unicorn/import-style": {
       "count": 1
     },

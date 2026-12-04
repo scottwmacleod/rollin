@@ -206,35 +206,43 @@ test("resizing to a narrow window keeps the formula and the log", async ({ page 
   await expect(page.getByRole("complementary", { name: "Presets" })).toBeVisible();
 });
 
-test("the side panels don't shift while the page loads", async ({ page }) => {
-  await page.goto("/");
-  await expect(page.getByRole("button", { name: "New character" })).toBeEnabled();
-  const shifts = await page.evaluate(
-    () =>
-      new Promise<string[]>((resolve) => {
-        const seen: string[] = [];
-        new PerformanceObserver((list) => {
-          for (const entry of list.getEntries() as unknown as {
-            value: number;
-            hadRecentInput: boolean;
-            sources: { node?: Node | null; previousRect: DOMRect; currentRect: DOMRect }[];
-          }[]) {
-            if (entry.hadRecentInput) continue;
-            const inPanel = entry.sources.filter(
-              (s) =>
-                s.node instanceof Element &&
-                s.node.closest("aside") &&
-                Math.abs(s.currentRect.y - s.previousRect.y) > 4,
-            );
-            if (inPanel.length === 0) continue;
-            const text = inPanel.map((s) => s.node?.textContent?.slice(0, 30) ?? "?");
-            seen.push(`${entry.value.toFixed(4)}: ${text.join(", ")}`);
-          }
-        }).observe({ type: "layout-shift", buffered: true });
-        setTimeout(() => resolve(seen), 500);
-      }),
-  );
-  expect(shifts).toEqual([]);
+function noPanelShift(when: string, sample: boolean): void {
+  test(`the side panels don't shift while the page loads${when}`, async ({ page }) => {
+    await page.addInitScript((on) => Object.assign(globalThis, { rollinTestSample: on }), sample);
+    await page.goto("/");
+    await expect(page.getByRole("button", { name: "New character" })).toBeEnabled();
+    const shifts = await page.evaluate(
+      () =>
+        new Promise<string[]>((resolve) => {
+          const seen: string[] = [];
+          new PerformanceObserver((list) => {
+            for (const entry of list.getEntries() as unknown as {
+              value: number;
+              hadRecentInput: boolean;
+              sources: { node?: Node | null; previousRect: DOMRect; currentRect: DOMRect }[];
+            }[]) {
+              if (entry.hadRecentInput) continue;
+              const inPanel = entry.sources.filter(
+                (s) =>
+                  s.node instanceof Element &&
+                  s.node.closest("aside") &&
+                  Math.abs(s.currentRect.y - s.previousRect.y) > 4,
+              );
+              if (inPanel.length === 0) continue;
+              const text = inPanel.map((s) => s.node?.textContent?.slice(0, 30) ?? "?");
+              seen.push(`${entry.value.toFixed(4)}: ${text.join(", ")}`);
+            }
+          }).observe({ type: "layout-shift", buffered: true });
+          setTimeout(() => resolve(seen), 500);
+        }),
+    );
+    expect(shifts).toEqual([]);
+  });
+}
+
+test.describe("loading", () => {
+  noPanelShift("", false);
+  noPanelShift(" on a first visit with the sample", true);
 });
 
 test("the roll log fades only an edge with content beyond it, and a row stays near 40rem wide", async ({
