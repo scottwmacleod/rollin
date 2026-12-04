@@ -14,6 +14,7 @@ import { cleanPresets, dropsAPreset, loadPresets, PRESETS_KEY } from "./presets"
 import { reminderClock } from "./reminderClock";
 import type { Entry } from "./Result";
 import { addEntry, cleanLog, loadLog, mergeLoaded, ROLL_LOG_KEY, saveLog } from "./rollLog.ts";
+import { isFirstVisit } from "./sample";
 import type { Settings } from "./settings";
 import {
   DEFAULT_SETTINGS,
@@ -60,7 +61,7 @@ function changedParts(before: PresetData, after: PresetData): Partial<SavedState
   return parts;
 }
 
-export function createSavedData(now: () => number = Date.now): SavedData {
+export function createSavedData(now = Date.now, firstVisit = DEFAULT_ROSTER): SavedData {
   let current: SavedState = {
     entries: [],
     settings: DEFAULT_SETTINGS,
@@ -112,7 +113,9 @@ export function createSavedData(now: () => number = Date.now): SavedData {
     const { storage: opened, kept } = await open();
     const saved = await orElse(loadLog(opened), []);
     const savedPresets = await orElse(loadPresets(opened), {});
-    const savedRoster = await orElse(loadRoster(opened), DEFAULT_ROSTER);
+    const storedRoster = await orElse(opened.get<unknown>(CHARACTERS_KEY), null);
+    const firstTime = isFirstVisit(storedRoster, saved.length, Object.keys(savedPresets).length);
+    const savedRoster = firstTime ? firstVisit : cleanRoster(storedRoster);
     const savedSettings = await orElse(loadSettings(opened), null);
     const before = (await orElse(opened.get<BackupState>(BACKUP_STATE_KEY), null)) ?? {};
     if (!live()) return null;
@@ -130,6 +133,7 @@ export function createSavedData(now: () => number = Date.now): SavedData {
       roster: state.roster ?? savedRoster,
       entries: mergeLoaded(saved, state.entries),
     }));
+    if (firstTime) void quietly(opened.set(CHARACTERS_KEY, savedRoster), lost);
     if (early) void quietly(saveLog(opened, current.entries), lost);
     if (settingsChangedEarly) void quietly(saveSettings(opened, settings), lost);
     return listen(opened);

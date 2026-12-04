@@ -602,7 +602,7 @@ export function App() {
           <div
             data-sidebar=""
             ref={sidebar}
-            className="scroll-fade flex w-64 shrink-0 flex-col gap-6 overflow-y-auto pr-1 pb-4"
+            className={`scroll-fade flex w-64 shrink-0 flex-col gap-6 overflow-y-auto pr-1 pb-4 ${roster === null ? "invisible" : ""}`}
           >
             {panels}
           </div>
