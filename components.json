@@ -1,0 +1,22 @@
+{
+  "$schema": "https://ui.shadcn.com/schema.json",
+  "style": "ui-sdk-nova",
+  "rsc": false,
+  "tsx": true,
+  "tailwind": {
+    "config": "",
+    "css": "apps/web/src/index.css",
+    "baseColor": "neutral",
+    "cssVariables": true,
+    "prefix": ""
+  },
+  "iconLibrary": "lucide",
+  "aliases": {
+    "components": "apps/web/src",
+    "utils": "apps/web/src/ui/variants",
+    "ui": "apps/web/src/ui",
+    "lib": "apps/web/src",
+    "hooks": "apps/web/src"
+  },
+  "registries": {}
+}
