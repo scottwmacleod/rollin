@@ -28,6 +28,7 @@ import { Keypad } from "./Keypad";
 import type { Overlay, Overlays } from "./overlay";
 import { closed, focusBack, NO_OVERLAY, opened } from "./overlay";
 import { type PaletteRow, paletteRows } from "./palette";
+import { preloadPalette } from "./preloadPalette";
 import { PresetChips } from "./PresetChips";
 import { PresetDialog } from "./PresetDialog";
 import {
@@ -165,6 +166,8 @@ export function App() {
     close(which);
     if (before.open.type === which) pendingFocus.current = focusBack(before, input.current);
   }
+
+  useEffect(preloadPalette, []);
 
   useEffect(() => {
     const back = pendingFocus.current;

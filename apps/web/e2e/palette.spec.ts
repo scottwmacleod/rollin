@@ -145,3 +145,23 @@ test("Enter rolls when no completion was chosen with the arrow keys", async ({ p
   await formula.press("Enter");
   await expect(formula).toHaveValue("stab");
 });
+
+test("the palette search takes focus even when its code arrives after the palette opens", async ({
+  page,
+}) => {
+  let release: (() => void) | undefined;
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route("**/PaletteResults*", async (route) => {
+    await held;
+    await route.continue();
+  });
+  await page.goto("/");
+  await expect(page.getByRole("combobox", { name: "Formula" })).toBeFocused();
+  await page.keyboard.press("Control+k");
+  const palette = page.getByRole("dialog", { name: "Command palette" });
+  await expect(palette).toBeVisible();
+  release?.();
+  await expect(palette.getByRole("combobox")).toBeFocused();
+});

@@ -1,23 +1,14 @@
-import { useMemo, useState } from "react";
+import { lazy, Suspense, useState } from "react";
 
 import { HEADER_ICON_BUTTON, HeaderLabel, SearchIcon } from "./HeaderLabel";
-import { type PaletteGroup, type PaletteRow, paletteView } from "./palette";
+import type { PaletteRow } from "./palette";
 import { useShortcutHint } from "./shortcuts";
-import {
-  Button,
-  Command,
-  CommandEmpty,
-  CommandGroup,
-  CommandGroupLabel,
-  CommandInput,
-  CommandItem,
-  CommandList,
-  Dialog,
-  DialogBackdrop,
-  DialogContent,
-  DialogTitle,
-  DialogTrigger,
-} from "./ui";
+import { Button, Dialog, DialogBackdrop, DialogContent, DialogTitle, DialogTrigger } from "./ui";
+
+const PaletteResults = lazy(async () => {
+  const loaded = await import("./PaletteResults");
+  return { default: loaded.PaletteResults };
+});
 
 export function CommandPalette({
   rows,
@@ -34,11 +25,6 @@ export function CommandPalette({
 }) {
   const [query, setQuery] = useState("");
   const hint = useShortcutHint("k");
-  const view = useMemo(() => paletteView(rows, query), [rows, query]);
-  const byValue = useMemo(() => new Map(rows.map((row) => [row.value, row])), [rows]);
-  const groups = (["Presets", "Characters", "Commands"] as PaletteGroup[])
-    .map((group) => ({ group, rows: view.rows.filter((row) => row.group === group) }))
-    .filter((g) => g.rows.length > 0);
 
   return (
     <Dialog
@@ -61,58 +47,9 @@ export function CommandPalette({
         className="fixed top-palette-offset left-1/2 w-palette -translate-x-1/2 rounded-surface border border-line-strong bg-surface p-3 text-ink"
       >
         <DialogTitle className="sr-only">Command palette</DialogTitle>
-        <Command
-          filter={false}
-          query={query}
-          onQueryChange={setQuery}
-          onAction={(value) => {
-            const row = byValue.get(value);
-            if (row) onRun(row);
-          }}
-        >
-          <CommandInput
-            aria-label="Search presets, characters and commands"
-            placeholder="Search presets, characters and commands"
-            autoComplete="off"
-            autoCapitalize="off"
-            autoCorrect="off"
-            spellCheck={false}
-            className="h-10 max-md:h-11 w-full rounded-control border border-control-line bg-surface-sunken px-3 text-ink placeholder:text-ink-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal-ink"
-          />
-          <p className="m-0 mt-2 px-1 text-xs text-ink-muted">
-            {view.scope === "characters"
-              ? "Characters only. Delete the @ to search everything."
-              : view.scope === "commands"
-                ? "Commands only. Delete the > to search everything."
-                : "Type @ for characters or > for commands."}
-          </p>
-          <CommandEmpty className="px-1 py-3 text-sm text-ink-muted">Nothing matches.</CommandEmpty>
-          <CommandList className="mt-2 flex max-h-72 flex-col gap-1 overflow-y-auto">
-            {groups.map(({ group, rows: items }) => (
-              <CommandGroup key={group} className="flex flex-col">
-                <CommandGroupLabel className="px-2 py-1 text-xs font-semibold text-ink-body">
-                  {group}
-                </CommandGroupLabel>
-                {items.map((row) => (
-                  <CommandItem
-                    key={row.value}
-                    value={row.value}
-                    label={row.label}
-                    disabled={row.disabled}
-                    className="flex min-h-9 max-md:min-h-11 items-center gap-3 rounded-control px-2 py-1 text-sm data-[highlighted]:bg-surface-hover data-[highlighted]:outline-2 data-[highlighted]:-outline-offset-2 data-[highlighted]:outline-signal-ink aria-disabled:text-ink-muted"
-                  >
-                    <span className={group === "Commands" ? "" : "font-mono"}>{row.label}</span>
-                    {row.detail !== undefined && (
-                      <span className="ml-auto truncate font-mono text-xs text-ink-muted">
-                        {row.detail}
-                      </span>
-                    )}
-                  </CommandItem>
-                ))}
-              </CommandGroup>
-            ))}
-          </CommandList>
-        </Command>
+        <Suspense fallback={null}>
+          <PaletteResults rows={rows} query={query} onQueryChange={setQuery} onRun={onRun} />
+        </Suspense>
       </DialogContent>
     </Dialog>
   );

@@ -1,5 +1,3 @@
-import { Analytics } from "@vercel/analytics/react";
-import { SpeedInsights } from "@vercel/speed-insights/react";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 
@@ -13,7 +11,7 @@ import { forgetOldTheme } from "./settings";
 startPostHog({
   token: "phc_rKDLfEFrPFjYd4botU7tS9oy4MsNPHbjwsGqTSr4GLB5",
   product: "rollin",
-  options: { mask_all_text: true },
+  options: { mask_all_text: true, disable_surveys: true },
 });
 
 forgetOldTheme();
@@ -27,7 +25,5 @@ createRoot(root).render(
       <App />
       <UnexpectedErrors />
     </ErrorBoundary>
-    <Analytics />
-    <SpeedInsights />
   </StrictMode>,
 );
