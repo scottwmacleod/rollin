@@ -19,7 +19,41 @@
     <title>rollin</title>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <main class="flex h-dvh flex-col overflow-hidden" aria-busy="true">
+        <header class="mx-auto flex w-full max-w-5xl shrink-0 items-center gap-2 px-4 py-1 md:py-4">
+          <h1 class="m-0 flex shrink-0">
+            <svg
+              class="h-5 w-auto text-ink md:h-10"
+              viewBox="0 -745 2927 759"
+              width="197"
+              height="51"
+              role="img"
+              aria-label="rollin"
+              focusable="false"
+            >
+              <path
+                fill="currentColor"
+                d="M55.3 0V-256.3V-528H188.9L191 -340.9H208.3Q215 -414.1 233.9 -457.6Q252.9 -501.1 286.5 -520.6Q320.1 -540 368.9 -540Q379.7 -540 392.1 -538.2Q404.4 -536.4 419.1 -531.9L412.6 -358.3Q394.9 -367 375.6 -370.6Q356.4 -374.3 341 -374.3Q304 -374.3 277.4 -358.4Q250.7 -342.6 235.6 -310.8Q220.6 -279 217 -231.1V0Z M721.1 14Q641.6 14 580.8 -16.9Q520 -47.7 485.6 -109.6Q451.1 -171.4 451.1 -264.4Q451.1 -358.6 486 -420.1Q520.9 -481.6 582.1 -511.8Q643.4 -542 722 -542Q802.1 -542 863.1 -511.1Q924.1 -480.3 958.4 -418.8Q992.7 -357.3 992.7 -264Q992.7 -168.4 957.1 -106.6Q921.6 -44.7 859.9 -15.4Q798.3 14 721.1 14ZM725.9 -103.6Q760.4 -103.6 783.6 -120.4Q806.7 -137.1 818.4 -171.1Q830.1 -205.1 830.1 -254.3Q830.1 -307 817.4 -343.2Q804.7 -379.4 780.1 -398.8Q755.4 -418.1 717.7 -418.1Q684.1 -418.1 660.6 -401.4Q637.1 -384.6 625.4 -350.6Q613.7 -316.6 613.7 -266.4Q613.7 -186.1 643.1 -144.9Q672.4 -103.6 725.9 -103.6Z M1065.3 0V-714.3H1224.4V0Z M1323.3 0V-714.3H1482.4V0Z M1581.3 0V-528H1742.6V0ZM1662 -592.4Q1616 -592.4 1591.5 -611.8Q1567 -631.2 1567 -668Q1567 -705.7 1591.5 -725.2Q1616 -744.7 1662 -744.7Q1709 -744.7 1733.5 -725.1Q1758 -705.4 1758 -668.1Q1758 -631.7 1733.5 -612.1Q1709 -592.4 1662 -592.4Z M1841.3 0V-312.6V-528H1972.6L1974 -356.6H1991.3Q2002.3 -418.9 2025.1 -460.1Q2048 -501.3 2085 -521.6Q2122 -542 2174 -542Q2265 -542 2312.1 -479.3Q2359.1 -416.6 2359.1 -282.1V0H2197.1V-263.3Q2197.1 -338 2175.6 -372.5Q2154.1 -407 2111 -407Q2075.3 -407 2051.2 -384.6Q2027.1 -362.1 2014.9 -321.6Q2002.6 -281 2002.6 -225.6V0Z"
+              />
+              <rect
+                class="wordmark-cursor loading-cursor"
+                x="2467"
+                y="-110"
+                width="460"
+                height="110"
+              />
+            </svg>
+          </h1>
+          <div class="ml-auto h-11 md:h-8"></div>
+        </header>
+        <div class="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-3 px-4 pt-5">
+          <p class="m-0 text-ink-muted" role="status">Loading rollin…</p>
+          <div class="h-3 w-3/4 max-w-md rounded-full bg-line"></div>
+          <div class="h-3 w-1/2 max-w-xs rounded-full bg-line"></div>
+        </div>
+      </main>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
     <script defer src="/_vercel/insights/script.js"></script>
     <script defer src="/_vercel/speed-insights/script.js"></script>

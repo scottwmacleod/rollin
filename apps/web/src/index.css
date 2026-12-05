@@ -194,3 +194,17 @@ button,
 .scroll-fade[data-edge-bottom] {
   --fade-bottom: 16px;
 }
+
+@keyframes loading-blink {
+  50% {
+    opacity: 0;
+  }
+}
+.loading-cursor {
+  animation: loading-blink 1s steps(1) infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .loading-cursor {
+    animation: none;
+  }
+}
