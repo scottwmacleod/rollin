@@ -24,6 +24,23 @@ describe("index.html head", () => {
     );
     expect(html).not.toContain("on its way");
   });
+
+  it("gives shared links a title, a description and a full-size image", async () => {
+    expect.hasAssertions();
+    const html = await readText("apps/web/index.html");
+    for (const tag of [
+      '<meta property="og:title" content="rollin · Dice roller for tabletop RPGs" />',
+      '<meta property="og:url" content="https://rollin.scottmacleod.co/" />',
+      '<meta property="og:image" content="https://rollin.scottmacleod.co/og-image.png" />',
+      '<meta property="og:image:width" content="1200" />',
+      '<meta property="og:image:height" content="630" />',
+      '<meta name="twitter:card" content="summary_large_image" />',
+    ]) {
+      expect(html).toContain(tag);
+    }
+    const imageExists = await Bun.file(new URL("apps/web/public/og-image.png", repoRoot)).exists();
+    expect(imageExists).toBe(true);
+  });
 });
 
 describe("vercel headers", () => {
