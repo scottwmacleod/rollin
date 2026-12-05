@@ -35,7 +35,10 @@ describe("vercel headers", () => {
       headers: [
         { key: "X-Content-Type-Options", value: "nosniff" },
         { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
-        { key: "Content-Security-Policy", value: "frame-ancestors 'self' https://scottmacleod.co" },
+        {
+          key: "Content-Security-Policy",
+          value: "frame-ancestors 'self' https://scottmacleod.co https://www.scottmacleod.co",
+        },
         { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
         {
           key: "Permissions-Policy",
