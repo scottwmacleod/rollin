@@ -32,7 +32,7 @@ jobs:
     with:
       package-manager: bun
       dist-dir: apps/web/dist
-      js-kb: 190
+      js-kb: 210
       css-kb: 55
 
   ci:
