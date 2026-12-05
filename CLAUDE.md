@@ -8,7 +8,7 @@ The rules every sm_ repo shares are in [`docs/agents/sm-conventions.md`](docs/ag
 
 ## Definition of done
 
-`just check` passes (it runs `bun run check`, the same gates as the required `ci` check): the design-token drift check, typecheck, `bun lint`, Biome (CSS), `bun fmt`, `bun test` and Playwright with axe. Only `apps/web/src/ui` may import `@ui-sdk/*`. The parity fixtures in `packages/engine/fixtures/parity` are frozen; a change that alters one is a change to the engine's behaviour.
+`just check` passes (it runs `bun run check`, the same gates as the required `ci` check): the design-token drift check, typecheck, `bun lint`, Biome (CSS), `bun fmt`, `bun test` and Playwright with axe. Only `apps/web/src/ui` may import `@ui-sdk/*`; `no-restricted-imports` in `.oxlintrc.json` enforces it. The parity fixtures in `packages/engine/fixtures/parity` are frozen; a change that alters one is a change to the engine's behaviour.
 
 Bun 1.4.5 is the package manager and the runtime (ADR-0012): `bun install`, `bun run <script>` and `bun --bun x <tool>`, never npm, npx or node. The version lives only in `packageManager` in `package.json`. Lint is `bun lint` from the pinned canary and format is `bun fmt` (ADR-0023); Biome lints only CSS and the few JavaScript rules `bun lint` lacks. Existing findings sit in `oxlint-suppressions.json`, which may only shrink.
 

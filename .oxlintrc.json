@@ -27,7 +27,18 @@
     "shadcn/no-unknown-classes": "error",
     "shadcn/no-raw-colors": "error",
     "shadcn/no-arbitrary-values": "error",
-    "shadcn/no-inline-styles": "error"
+    "shadcn/no-inline-styles": "error",
+    "no-restricted-imports": [
+      "error",
+      {
+        "patterns": [
+          {
+            "group": ["@ui-sdk/*"],
+            "message": "Only apps/web/src/ui may import UI SDK. Use the wrapper it exports."
+          }
+        ]
+      }
+    ]
   },
   "overrides": [
     {
@@ -43,6 +54,12 @@
         "bun/no-side-effects-on-import": "off",
         "vitest/require-hook": "off",
         "vitest/require-top-level-describe": "off"
+      }
+    },
+    {
+      "files": ["apps/web/src/ui/**"],
+      "rules": {
+        "no-restricted-imports": "off"
       }
     }
   ]
