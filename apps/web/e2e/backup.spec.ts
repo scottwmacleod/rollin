@@ -406,6 +406,18 @@ test("settings credits its maker with a link", async ({ page }) => {
   await expect(link).toContainText("shipped by");
 });
 
+test("a first visit credits its maker beside the examples, until the first roll", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const link = page.getByRole("main").getByRole("link", { name: "shipped by sm" });
+  await expect(link).toHaveAttribute("href", "https://scottmacleod.co");
+  await expect(link).toHaveAttribute("target", "_blank");
+  await page.getByRole("button", { name: "Roll 1d20+5", exact: true }).click();
+  await expect(page.getByRole("tree", { name: "Roll log" })).toContainText("1d20+5");
+  await expect(link).toHaveCount(0);
+});
+
 test("export one character, clear storage, add the file: it rolls the same", async ({
   page,
 }, testInfo) => {
