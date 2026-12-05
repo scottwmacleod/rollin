@@ -56,6 +56,16 @@ test("serves a web app manifest with installable icons", async ({ page, request 
   }
 });
 
+test("serves the share image without adding it to the offline download", async ({ request }) => {
+  const image = await request.get("/og-image.png");
+  expect(image.ok()).toBe(true);
+  expect(image.headers()["content-type"]).toBe("image/png");
+  const workerResponse = await request.get("/sw.js");
+  const worker = await workerResponse.text();
+  expect(worker).toContain("/icons/icon-192.png");
+  expect(worker).not.toContain("og-image.png");
+});
+
 test("a new deploy shows an update prompt, and reloading picks it up", async ({ page }) => {
   await page.goto("/");
   await page.evaluate(() => navigator.serviceWorker.ready);

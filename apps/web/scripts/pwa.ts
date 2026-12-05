@@ -18,7 +18,7 @@ export function offlineWorker(): Plugin {
         .map((entry) => relative(outDir, join(entry.parentPath, entry.name)).split(sep).join("/"))
         .filter((f) => f !== "sw.js" && !f.endsWith(".map"))
         .sort();
-      const precache = files.filter((f) => !f.endsWith(".woff"));
+      const precache = files.filter((f) => !f.endsWith(".woff") && f !== "og-image.png");
       const hash = createHash("sha256");
       for (const f of files) hash.update(f).update(readFileSync(join(outDir, f)));
       const version = hash.digest("hex").slice(0, 12);
