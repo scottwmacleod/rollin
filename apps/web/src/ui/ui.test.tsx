@@ -15,18 +15,17 @@ test("Button renders a link with its href", () => {
 describe("button variants", () => {
   it("with a size but no variant it is a secondary button, not an unstyled one", () => {
     const html = renderToStaticMarkup(<Button size="sm">Cancel</Button>);
-    expect(html).toContain('data-variant="secondary"');
+    expect(html).toContain("cn-button-variant-secondary");
   });
 
   it("without a variant it stays unstyled, so list rows and keypad keys style themselves", () => {
     const html = renderToStaticMarkup(<Button>Close</Button>);
-    expect(html).not.toContain("data-variant");
-    expect(html).not.toContain("data-size");
+    expect(html).not.toContain("cn-button");
   });
 
   it("with a variant it is medium unless told otherwise", () => {
     const html = renderToStaticMarkup(<Button variant="secondary">Close</Button>);
-    expect(html).toContain('data-size="md"');
+    expect(html).toContain('class="cn-button cn-button-variant-secondary"');
   });
 
   it("takes its look from the variant and size it is given", () => {
@@ -35,8 +34,17 @@ describe("button variants", () => {
         Roll
       </Button>,
     );
-    expect(html).toContain('data-variant="primary"');
-    expect(html).toContain('data-size="sm"');
+    expect(html).toContain("cn-button-variant-primary");
+    expect(html).toContain("cn-button-size-sm");
+  });
+
+  it("keeps a class it is given beside its look", () => {
+    const html = renderToStaticMarkup(
+      <Button variant="ghost" className="w-full">
+        Close
+      </Button>,
+    );
+    expect(html).toContain('class="cn-button cn-button-variant-ghost w-full"');
   });
 });
 

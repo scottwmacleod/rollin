@@ -1,0 +1,19 @@
+# Components are shadcn/ui on its UI SDK base
+
+Scott asked on 2026-12-06 to use shadcn/ui's new UI SDK base in scottmacleod.co, rollin and planning-poker.
+
+## What changed
+
+- `components.json` sets rollin up as a shadcn project on the `ui-sdk-nova` style.
+- `apps/web/src/ui/variants.ts` declares `buttonVariants` with `class-variance-authority`, as shadcn components do, and exports `cn`. `Button` and the two icon menu triggers take their look from it.
+- `vendor/base/sm-ui.css` styles the `cn-button`, `cn-button-variant-*` and `cn-button-size-*` classes instead of `data-variant` and `data-size` attributes. shadcn's ui-sdk styles use the same `cn-*` class names. The rules themselves didn't change, and screenshots of main and this change are pixel-identical in light, dark and on a phone.
+
+## What stays rollin's own
+
+- UI SDK stays on 0.1.0-beta.2. Moving to beta.24 passed every test but added about 13 kB of gzipped JavaScript, which takes the bundle past its 190 kB limit; that upgrade is its own change.
+- `cn` is `cva`'s `cx`, without `tailwind-merge`, to keep the bundle small.
+- The variants stay in CSS rather than Tailwind classes, because the button's transitions mix durations and `@shadcn/lint` forbids arbitrary values.
+
+## Cost
+
+`class-variance-authority` 0.7.1 is the only new dependency: about 0.5 kB of gzipped JavaScript (191.2 to 191.6 kB across `dist`).

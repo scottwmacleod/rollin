@@ -13,6 +13,7 @@ import { type Entry, ErrorBody, RollLine } from "./Result";
 import { SmCredit } from "./SmCredit";
 import {
   Button,
+  buttonVariants,
   Menu,
   MenuContent,
   MenuItem,
@@ -180,7 +181,10 @@ export function RollLog({
         {confirm ?? <h2 className="m-0 text-sm font-semibold text-ink-body">Roll log</h2>}
         {!compact && count > 0 && !confirm && (
           <Menu onAction={(value) => value === "clear" && onClear()}>
-            <MenuTrigger aria-label="Roll log menu" data-variant="ghost" data-size="icon-sm">
+            <MenuTrigger
+              aria-label="Roll log menu"
+              className={buttonVariants({ variant: "ghost", size: "icon-sm" })}
+            >
               <svg
                 viewBox="0 0 16 16"
                 width="16"

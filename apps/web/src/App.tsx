@@ -46,6 +46,7 @@ import { SettingsDialog } from "./SettingsDialog";
 import { useSwipeClose } from "./swipeClose";
 import {
   Button,
+  buttonVariants,
   Dialog,
   DialogBackdrop,
   DialogClose,
@@ -744,7 +745,10 @@ export function App() {
                   if (value === "clear") startClear();
                 }}
               >
-                <MenuTrigger aria-label="More" data-variant="outline" data-size="icon-lg">
+                <MenuTrigger
+                  aria-label="More"
+                  className={buttonVariants({ variant: "outline", size: "icon-lg" })}
+                >
                   <svg
                     viewBox="0 0 16 16"
                     width="16"
