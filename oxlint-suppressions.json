@@ -630,16 +630,7 @@
     }
   },
   "apps/web/src/CommandPalette.tsx": {
-    "import/consistent-type-specifier-style": {
-      "count": 2
-    },
-    "no-nested-ternary": {
-      "count": 1
-    },
     "typescript/explicit-module-boundary-types": {
-      "count": 1
-    },
-    "unicorn/no-nested-ternary": {
       "count": 1
     }
   },
