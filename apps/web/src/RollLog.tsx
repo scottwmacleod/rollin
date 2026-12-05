@@ -10,6 +10,7 @@ import {
 
 import type { PresetPlace } from "./hints";
 import { type Entry, ErrorBody, RollLine } from "./Result";
+import { SmCredit } from "./SmCredit";
 import {
   Button,
   Menu,
@@ -87,6 +88,9 @@ function emptyLog(onExample: (formula: string) => void) {
       <p className="m-0 max-w-120 text-ink-muted">
         2d6 rolls two six-sided dice, kh3 keeps the highest three, and a comma rolls more than one
         at once.
+      </p>
+      <p className="m-0">
+        <SmCredit />
       </p>
     </div>
   );
