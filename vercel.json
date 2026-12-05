@@ -32,7 +32,7 @@
         },
         {
           "key": "Content-Security-Policy",
-          "value": "frame-ancestors 'self' https://scottmacleod.co"
+          "value": "frame-ancestors 'self' https://scottmacleod.co https://www.scottmacleod.co"
         },
         {
           "key": "Cross-Origin-Opener-Policy",
