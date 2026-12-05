@@ -10,7 +10,7 @@ Scott asked on 2026-12-06 to use shadcn/ui's new UI SDK base in scottmacleod.co,
 
 ## What stays rollin's own
 
-- UI SDK stays on 0.1.0-beta.2. Moving to beta.24 passed every test but added about 13 kB of gzipped JavaScript, which takes the bundle past its 190 kB limit; that upgrade is its own change.
+- UI SDK is on the latest release, 0.1.0-beta.24 (it was beta.2 when this ADR was first written). The upgrade added about 13 kB of gzipped JavaScript (187.2 to 200.1 kB across `dist`). Scott wants the latest versions and doesn't want the size limit to block that (2026-12-06), so the JS limit in `ci.yml` went from 190 to 210 kB.
 - `cn` is `cva`'s `cx`, without `tailwind-merge`, to keep the bundle small.
 - The variants stay in CSS rather than Tailwind classes, because the button's transitions mix durations and `@shadcn/lint` forbids arbitrary values.
 
