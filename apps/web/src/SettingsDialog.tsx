@@ -3,6 +3,7 @@ import { BackupSection } from "./BackupSection";
 import { HEADER_ICON_BUTTON, HeaderLabel, SettingsIcon } from "./HeaderLabel";
 import { KEYPAD_SETTINGS, type KeypadSetting, type Settings } from "./settings";
 import { useShortcutHint } from "./shortcuts";
+import { SmCredit } from "./SmCredit";
 import type { Storage } from "./storage";
 import {
   Button,
@@ -81,18 +82,7 @@ export function SettingsDialog({
           </DialogClose>
         </div>
         <div className="mt-4 border-t border-line-strong pt-3 text-center">
-          <a
-            href="https://scottmacleod.co"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="sm-credit"
-          >
-            shipped by{" "}
-            <span className="sm-mark">
-              sm
-              <span className="sm-cursor" aria-hidden="true" />
-            </span>
-          </a>
+          <SmCredit />
         </div>
       </DialogContent>
     </Dialog>
