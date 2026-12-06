@@ -815,6 +815,26 @@ test("Up and Down in the formula box step through past rolls and back to the dra
   await expect(formula).toHaveValue("d4");
 });
 
+test("in a box of several lines, Up and Down move between lines before reaching past rolls", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const formula = page.getByLabel("Formula");
+  await formula.fill("d20");
+  await formula.press("Enter");
+
+  await formula.fill("");
+  await formula.pressSequentially("d6");
+  await formula.press("Shift+Enter");
+  await formula.pressSequentially("d8");
+  await formula.press("ArrowUp");
+  await expect(formula).toHaveValue("d6\nd8");
+  await formula.press("ArrowUp");
+  await expect(formula).toHaveValue("d20");
+  await formula.press("ArrowDown");
+  await expect(formula).toHaveValue("d6\nd8");
+});
+
 test("the empty log offers example rolls that roll when tapped", async ({ page }) => {
   await page.addInitScript(() =>
     Object.assign(globalThis, {
