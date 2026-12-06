@@ -4,7 +4,7 @@ import { axe } from "./axe";
 
 test("formula help opens from the keyboard and puts an example in the box", async ({ page }) => {
   await page.goto("/");
-  const formula = page.getByRole("combobox", { name: "Formula" });
+  const formula = page.getByRole("textbox", { name: "Formula" });
   await expect(formula).toBeFocused();
 
   await page.keyboard.press("Control+/");

@@ -115,10 +115,29 @@ function historyKey(box: FormulaBox, key: string, past: string[]): BoxStep | nul
   return step(next, { type: "caret", at }, true);
 }
 
+const LINE_BREAK = /\r\n?|\n/u;
+
+function joinLines(text: string): string {
+  return text
+    .split(LINE_BREAK)
+    .map((line) => line.trim())
+    .filter((line) => line !== "")
+    .join(", ");
+}
+
+function submitStep(box: FormulaBox): BoxStep {
+  const text = joinLines(box.text);
+  const next = { ...box, nav: null };
+  if (text === "") return step(next, null, true);
+  const from = box.nav === null ? "input" : "history";
+  return step({ ...next, fresh: true }, { type: "roll", text, from }, true);
+}
+
 function keyStep(box: FormulaBox, event: Extract<BoxEvent, { type: "key" }>, context: BoxContext) {
   const suggested = suggestionKey(box, event, context.data);
   if (suggested) return suggested;
-  if (!event.shift && !event.modified) {
+  if (event.key === "Enter" && !event.shift) return submitStep(box);
+  if (!event.shift && !event.modified && !LINE_BREAK.test(box.text)) {
     const recalled = historyKey(box, event.key, context.past);
     if (recalled) return recalled;
   }
@@ -137,9 +156,5 @@ export function stepBox(box: FormulaBox, event: BoxEvent, context: BoxContext): 
   }
   if (event.type === "key") return keyStep(box, event, context);
   if (event.type === "pick") return pick(box, event.candidate, context.data);
-  const text = box.text.trim();
-  const next = { ...box, nav: null };
-  if (text === "") return step(next);
-  const from = box.nav === null ? "input" : "history";
-  return step({ ...next, fresh: true }, { type: "roll", text, from }, true);
+  return submitStep(box);
 }

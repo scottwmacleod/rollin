@@ -56,11 +56,11 @@ import {
   DialogTrigger,
   Field,
   FieldLabel,
-  Input,
   Menu,
   MenuContent,
   MenuItem,
   MenuTrigger,
+  Textarea,
 } from "./ui";
 import type { Undo } from "./undo";
 import { changeUndoably, UNDO_WINDOW_MS } from "./undo";
@@ -86,7 +86,7 @@ export function App() {
   const confirmYes = useRef<HTMLButtonElement>(null);
   const pendingFocus = useRef<HTMLElement | null>(null);
   const pendingCaret = useRef<number | null>(null);
-  const input = useRef<HTMLInputElement>(null);
+  const input = useRef<HTMLTextAreaElement>(null);
   const log = useRef<HTMLDivElement>(null);
   const sidebar = useRef<HTMLDivElement>(null);
   const update = useUpdate();
@@ -682,8 +682,10 @@ export function App() {
           <div className="flex items-end gap-1 md:gap-2">
             <Field name="formula" className="relative flex min-w-0 flex-1 flex-col gap-1">
               <FieldLabel className="text-sm text-ink-body max-md:sr-only">Formula</FieldLabel>
-              <Input
+              <Textarea
                 value={formula}
+                rows={1}
+                autoResize
                 onValueChange={typeFormula}
                 aria-invalid={shownFailure === null ? undefined : true}
                 aria-describedby={shownFailure === null ? undefined : "formula-error"}
@@ -701,14 +703,12 @@ export function App() {
                 onBlur={() => {
                   send({ type: "focus", focused: false, caret: null });
                 }}
-                role="combobox"
                 aria-autocomplete="list"
-                aria-expanded={shown.open}
                 aria-controls={shown.open ? "formula-completions" : undefined}
                 aria-activedescendant={
                   shown.open ? `formula-completions-${shown.active}` : undefined
                 }
-                className="h-10 max-md:h-11 w-full rounded-control border border-control-line bg-surface px-3 font-mono text-ink aria-invalid:border-danger placeholder:text-ink-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal-ink"
+                className="min-h-10 max-md:min-h-11 max-h-40 w-full resize-none rounded-control border border-control-line bg-surface px-3 py-2 max-md:py-2.5 font-mono text-ink aria-invalid:border-danger placeholder:text-ink-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal-ink"
               />
               {shown.open && (
                 <CompletionList

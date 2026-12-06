@@ -9,7 +9,7 @@ test("a whole session runs from the keyboard, with the palette and completion", 
 }) => {
   await page.addInitScript(() => Object.assign(window, { __rollinDice: [{ sides: 20, face: 9 }] }));
   await page.goto("/");
-  const formula = page.getByRole("combobox", { name: "Formula" });
+  const formula = page.getByRole("textbox", { name: "Formula" });
   await expect(formula).toBeFocused();
 
   await page.keyboard.press("Control+k");
@@ -107,7 +107,7 @@ test("a whole session runs from the keyboard, with the palette and completion", 
 
 test("the palette is fuzzy, scoped by @ and >, and says when nothing matches", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("combobox", { name: "Formula" })).toBeFocused();
+  await expect(page.getByRole("textbox", { name: "Formula" })).toBeFocused();
   await page.keyboard.press("Control+k");
   const palette = page.getByRole("dialog", { name: "Command palette" });
   const search = palette.getByRole("combobox");
@@ -126,7 +126,7 @@ test("the palette is fuzzy, scoped by @ and >, and says when nothing matches", a
 
 test("Enter rolls when no completion was chosen with the arrow keys", async ({ page }) => {
   await page.goto("/");
-  const formula = page.getByRole("combobox", { name: "Formula" });
+  const formula = page.getByRole("textbox", { name: "Formula" });
   await page.getByRole("button", { name: "Save as preset" }).click();
   const dialog = page.getByRole("dialog");
   await dialog.getByLabel("Name").fill("stab");
@@ -158,7 +158,7 @@ test("the palette search takes focus even when its code arrives after the palett
     await route.continue();
   });
   await page.goto("/");
-  await expect(page.getByRole("combobox", { name: "Formula" })).toBeFocused();
+  await expect(page.getByRole("textbox", { name: "Formula" })).toBeFocused();
   await page.keyboard.press("Control+k");
   const palette = page.getByRole("dialog", { name: "Command palette" });
   await expect(palette).toBeVisible();

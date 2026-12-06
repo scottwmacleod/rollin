@@ -51,7 +51,10 @@ export const FORMULA_HELP: readonly HelpSection[] = [
   {
     title: "Several rolls at once",
     rows: [
-      { formula: "d20+5, 1d8+3", meaning: "A comma starts another roll" },
+      {
+        formula: "d20+5, 1d8+3",
+        meaning: "A comma or a new line (Shift+Enter) starts another roll",
+      },
       { formula: "6x 4d6dl1", meaning: "Roll the same thing six times" },
       { formula: "d20 # attack", meaning: "A label shown with the roll" },
     ],

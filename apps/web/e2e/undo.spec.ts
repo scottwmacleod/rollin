@@ -7,7 +7,7 @@ test("clearing the roll log can be undone", async ({ page }) => {
     Object.assign(globalThis, { __rollinDice: [{ sides: 20, face: 9 }] }),
   );
   await page.goto("/");
-  const formula = page.getByRole("combobox", { name: "Formula" });
+  const formula = page.getByRole("textbox", { name: "Formula" });
   await formula.fill("d20");
   await page.keyboard.press("Enter");
   const log = page.getByRole("tree", { name: "Roll log" });

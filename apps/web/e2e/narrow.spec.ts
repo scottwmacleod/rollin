@@ -114,7 +114,7 @@ test("the tab order runs header, character button, roll log, chips, formula fiel
       at(document.querySelector('[aria-label^="Character:"]')),
       at(document.querySelector('[role="tree"]')),
       at(document.querySelector('[aria-label="Preset shortcuts"]')),
-      at(document.querySelector('[role="combobox"]')),
+      at(document.querySelector('textarea[name="formula"]')),
     ];
   });
   expect([...order].sort((a, b) => a - b)).toEqual(order);

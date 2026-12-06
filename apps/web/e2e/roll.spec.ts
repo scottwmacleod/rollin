@@ -239,6 +239,52 @@ test("a labelled, repeated formula shows each roll with its label and repeat num
   expect(results.violations).toEqual([]);
 });
 
+test("Shift+Enter starts a new line, and Enter rolls each line as its own roll", async ({
+  page,
+}) => {
+  await page.addInitScript(() =>
+    Object.assign(globalThis, {
+      __rollinDice: [
+        { sides: 20, face: 15 },
+        { sides: 6, face: 2 },
+        { sides: 6, face: 5 },
+      ],
+    }),
+  );
+  await page.goto("/");
+  const formula = page.getByLabel("Formula");
+  await formula.pressSequentially("d20+5 # attack");
+  await formula.press("Shift+Enter");
+  await formula.pressSequentially("2d6");
+  await expect(formula).toHaveValue("d20+5 # attack\n2d6");
+  const twoLines = await formula.evaluate((box) => box.getBoundingClientRect().height);
+  await formula.press("Shift+Enter");
+  await formula.pressSequentially("3");
+  const threeLines = await formula.evaluate((box) => box.getBoundingClientRect().height);
+  expect(threeLines).toBeGreaterThan(twoLines);
+  await formula.press("Enter");
+
+  const log = page.getByRole("tree", { name: "Roll log" });
+  const entry = log.getByRole("treeitem").first();
+  await expect(entry).toContainText("d20+5 # attack");
+  await expect(entry).toContainText("total 20");
+  await expect(entry).toContainText("2d6 2 5");
+  await expect(entry).toContainText("total 7");
+  await expect(entry).toContainText("total 3");
+  await expect(formula).toHaveValue("d20+5 # attack\n2d6\n3");
+});
+
+test("pasted lines keep their breaks and roll one per line", async ({ page }) => {
+  await page.goto("/");
+  const formula = page.getByLabel("Formula");
+  await formula.fill("d20\n\n2d6\n");
+  await formula.press("Enter");
+
+  const entry = page.getByRole("tree", { name: "Roll log" }).getByRole("treeitem").first();
+  await expect(entry).toContainText("d20, 2d6");
+  await expect(page.locator("#formula-error")).toHaveCount(0);
+});
+
 test("a repeat over the limit is refused with a hint when it has no dice", async ({ page }) => {
   await page.goto("/");
   await page.getByLabel("Formula").fill("101x d6");
@@ -510,7 +556,7 @@ test.describe("global presets", () => {
     await expect(sidebar.getByRole("button", { name: "strike d20+7" })).toBeVisible();
     await expect(sidebar.getByRole("button", { name: "attack d20+5" })).toHaveCount(0);
     await expect(dialog).toBeHidden();
-    await expect(page.getByRole("combobox", { name: "Formula" })).toBeFocused();
+    await expect(page.getByRole("textbox", { name: "Formula" })).toBeFocused();
 
     await sidebar.getByRole("button", { name: "Edit strike" }).click();
     await dialog.getByRole("button", { name: "Delete", exact: true }).click();
