@@ -87,11 +87,36 @@ describe("the formula box", () => {
     });
   });
 
-  it("leaves the arrows to move between lines once the box holds more than one", () => {
+  it("recalls past formulas with Up from the top line and leaves other lines to the arrows", () => {
     const typed = run([{ type: "type", text: "d20\n2d6" }]);
-    const up = stepBox(typed.box, key("ArrowUp"), context);
-    expect(up.handled).toBe(false);
-    expect(up.box.text).toBe("d20\n2d6");
+    const fromBottom = stepBox({ ...typed.box, caret: 7 }, key("ArrowUp"), context);
+    expect(fromBottom.handled).toBe(false);
+    expect(fromBottom.box.text).toBe("d20\n2d6");
+    const fromTop = stepBox({ ...typed.box, caret: 2 }, key("ArrowUp"), context);
+    expect(fromTop.box.text).toBe("d20+5");
+    const back = stepBox(fromTop.box, key("ArrowDown"), context);
+    expect(back.box.text).toBe("d20\n2d6");
+  });
+
+  it("leaves Down to the arrows until the caret is on the bottom line", () => {
+    const recalled = run([{ type: "type", text: "d4" }, key("ArrowUp"), key("ArrowUp")]);
+    const draft = { ...recalled.box, text: "d20\n2d6", caret: 1 };
+    expect(stepBox(draft, key("ArrowDown"), context).handled).toBe(false);
+    expect(stepBox({ ...draft, caret: 6 }, key("ArrowDown"), context).handled).toBe(true);
+  });
+
+  it("reads the caret from the key press, so a quick second Up still recalls", () => {
+    const typed = run([
+      { type: "type", text: "d20\n2d6" },
+      { type: "caret", at: 7 },
+    ]);
+    const up = stepBox(typed.box, key("ArrowUp", { caret: 1 }), context);
+    expect(up.box.text).toBe("d20+5");
+  });
+
+  it("treats an unknown caret as the end of the box", () => {
+    const typed = run([{ type: "type", text: "d20\n2d6", caret: null }]);
+    expect(stepBox(typed.box, key("ArrowUp"), context).handled).toBe(false);
   });
 
   it("takes the highlighted suggestion with Tab, but not Shift+Tab", () => {

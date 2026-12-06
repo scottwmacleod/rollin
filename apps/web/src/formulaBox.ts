@@ -34,7 +34,7 @@ export type BoxEvent =
   | { type: "type"; text: string; caret?: null }
   | { type: "caret"; at: number | null }
   | { type: "focus"; focused: boolean; caret: number | null }
-  | { type: "key"; key: string; shift: boolean; modified: boolean }
+  | { type: "key"; key: string; shift: boolean; modified: boolean; caret?: number | null }
   | { type: "pick"; candidate: string }
   | { type: "submit" };
 
@@ -106,16 +106,24 @@ function suggestionKey(
   return null;
 }
 
+const LINE_BREAK = /\r\n?|\n/u;
+
+function onEdgeLine(box: FormulaBox, key: "ArrowUp" | "ArrowDown"): boolean {
+  const caret = box.caret ?? box.text.length;
+  return key === "ArrowUp"
+    ? !LINE_BREAK.test(box.text.slice(0, caret))
+    : !LINE_BREAK.test(box.text.slice(caret));
+}
+
 function historyKey(box: FormulaBox, key: string, past: string[]): BoxStep | null {
   if (key !== "ArrowUp" && key !== "ArrowDown") return null;
+  if (!onEdgeLine(box, key)) return null;
   const moved = stepHistory(past, box.nav, key === "ArrowUp" ? "up" : "down", box.text);
   if (moved === null) return null;
   const at = moved.text.length;
   const next = { ...retyped(box, moved.text), caret: at, nav: moved.nav, dismissed: true };
   return step(next, { type: "caret", at }, true);
 }
-
-const LINE_BREAK = /\r\n?|\n/u;
 
 function joinLines(text: string): string {
   return text
@@ -137,7 +145,7 @@ function keyStep(box: FormulaBox, event: Extract<BoxEvent, { type: "key" }>, con
   const suggested = suggestionKey(box, event, context.data);
   if (suggested) return suggested;
   if (event.key === "Enter" && !event.shift) return submitStep(box);
-  if (!event.shift && !event.modified && !LINE_BREAK.test(box.text)) {
+  if (!event.shift && !event.modified) {
     const recalled = historyKey(box, event.key, context.past);
     if (recalled) return recalled;
   }
@@ -154,7 +162,13 @@ export function stepBox(box: FormulaBox, event: BoxEvent, context: BoxContext): 
   if (event.type === "focus") {
     return step({ ...box, focused: event.focused, caret: event.caret ?? box.caret });
   }
-  if (event.type === "key") return keyStep(box, event, context);
+  if (event.type === "key") {
+    return keyStep(
+      event.caret === undefined ? box : { ...box, caret: event.caret },
+      event,
+      context,
+    );
+  }
   if (event.type === "pick") return pick(box, event.candidate, context.data);
   return submitStep(box);
 }

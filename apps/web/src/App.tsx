@@ -424,7 +424,8 @@ export function App() {
   function formulaKeys(event: KeyboardEvent) {
     if (event.nativeEvent.isComposing) return;
     const modified = event.altKey || event.ctrlKey || event.metaKey;
-    send({ type: "key", key: event.key, shift: event.shiftKey, modified }, event);
+    const caret = input.current?.selectionStart ?? null;
+    send({ type: "key", key: event.key, shift: event.shiftKey, modified, caret }, event);
   }
   const swipe = useSwipeClose(() => {
     close("side");
