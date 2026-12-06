@@ -11,7 +11,7 @@ Text a player types that describes one or more rolls, e.g. `4d6dl1, d20+@str # a
 _Avoid_: Expression, command, notation
 
 **Roll**:
-One comma-separated part of a formula, and its evaluation, which produces a result.
+One part of a formula, ended by a comma or a line break, and its evaluation, which produces a result.
 _Avoid_: Throw, check
 
 **Term**:

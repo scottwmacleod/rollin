@@ -21,4 +21,4 @@ export { Menu, MenuContent, MenuItem, MenuTrigger } from "@ui-sdk/react/menu";
 export { Tree, TreeItem, TreeItemLabel } from "@ui-sdk/react/tree";
 export { Button } from "./button";
 export { buttonVariants, cn } from "./variants";
-export { Field, FieldError, FieldLabel, Input } from "./input";
+export { Field, FieldError, FieldLabel, Input, Textarea } from "./input";

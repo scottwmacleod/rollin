@@ -63,8 +63,35 @@ describe("the formula box", () => {
       { type: "caret", at: 1 },
     ]);
     const enter = stepBox(typed.box, key("Enter"), context);
-    expect(enter.handled).toBe(false);
+    expect(enter.handled).toBe(true);
     expect(enter.box.text).toBe("a");
+    expect(enter.effect).toStrictEqual({ type: "roll", text: "a", from: "input" });
+  });
+
+  it("leaves Shift+Enter to the box, so it starts a new line", () => {
+    const typed = run([{ type: "type", text: "d20" }]);
+    const shifted = stepBox(typed.box, key("Enter", { shift: true }), context);
+    expect(shifted.handled).toBe(false);
+    expect(shifted.effect).toBeNull();
+  });
+
+  it("rolls each line as its own roll, skipping blank lines", () => {
+    const typed = run([
+      { type: "type", text: "d20+5 # attack\r\n\n 2d6 \nd8\n" },
+      { type: "submit" },
+    ]);
+    expect(typed.effect).toStrictEqual({
+      type: "roll",
+      text: "d20+5 # attack, 2d6, d8",
+      from: "input",
+    });
+  });
+
+  it("leaves the arrows to move between lines once the box holds more than one", () => {
+    const typed = run([{ type: "type", text: "d20\n2d6" }]);
+    const up = stepBox(typed.box, key("ArrowUp"), context);
+    expect(up.handled).toBe(false);
+    expect(up.box.text).toBe("d20\n2d6");
   });
 
   it("takes the highlighted suggestion with Tab, but not Shift+Tab", () => {
