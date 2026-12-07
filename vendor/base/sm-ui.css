@@ -5,8 +5,8 @@
   --ui-muted-foreground: var(--sm-ink-muted);
   --ui-border: var(--sm-line);
   --ui-input: var(--sm-control-line);
-  --ui-primary: var(--sm-signal);
-  --ui-primary-foreground: var(--sm-on-signal);
+  --ui-primary: var(--sm-ink);
+  --ui-primary-foreground: var(--sm-ground);
   --ui-destructive: var(--sm-danger);
   --ui-ring: var(--sm-signal-ink);
   --ui-ring-border: var(--sm-signal-ink);
@@ -73,7 +73,7 @@
       font-weight: 600;
 
       &:hover:not(:disabled, [data-disabled], [data-pending], [aria-disabled="true"]) {
-        background: var(--sm-signal-hover);
+        background: color-mix(in oklab, var(--ui-primary) 85%, var(--sm-ground));
       }
     }
 

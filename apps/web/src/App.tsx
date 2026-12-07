@@ -484,7 +484,7 @@ export function App() {
           </svg>
         </span>
         <h1 className="sr-only">rollin</h1>
-        <div className="ml-auto flex min-w-0 items-center gap-2">
+        <div className="ml-auto flex min-w-0 items-center gap-1 md:gap-2">
           {!wide && (
             <Dialog open={overlay.type === "side"} onOpenChange={openSide}>
               <DialogTrigger
