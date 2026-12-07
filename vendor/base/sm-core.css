@@ -198,10 +198,15 @@
 
 .sm-cursor {
   display: inline-block;
-  width: 0.58em;
+  width: 0.42em;
   height: 0.11em;
-  margin-left: -0.12em;
+  margin-left: -0.16em;
   background: var(--sm-signal);
+}
+
+.sm-cursor-r {
+  width: 0.38em;
+  margin-left: -0.3em;
 }
 
 .sm-outline {
