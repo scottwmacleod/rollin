@@ -41,15 +41,15 @@
   --radius-pill: var(--sm-radius-pill);
   --text-display-xl: 96px;
   --text-display-xl--line-height: 1.0;
-  --text-display-xl--font-weight: 800;
+  --text-display-xl--font-weight: 700;
   --text-display-xl--letter-spacing: -0.04em;
   --text-display: 56px;
   --text-display--line-height: 1.05;
-  --text-display--font-weight: 800;
+  --text-display--font-weight: 700;
   --text-display--letter-spacing: -0.035em;
   --text-heading: 40px;
   --text-heading--line-height: 1.1;
-  --text-heading--font-weight: 800;
+  --text-heading--font-weight: 700;
   --text-heading--letter-spacing: -0.03em;
   --text-title: 24px;
   --text-title--line-height: 1.2;
@@ -73,7 +73,7 @@
   --text-body-sm--font-weight: 400;
   --text-ui-heading: 20px;
   --text-ui-heading--line-height: 26px;
-  --text-ui-heading--font-weight: 800;
+  --text-ui-heading--font-weight: 700;
   --text-ui-heading--letter-spacing: -0.02em;
   --text-ui-title: 16px;
   --text-ui-title--line-height: 22px;

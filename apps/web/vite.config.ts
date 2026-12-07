@@ -6,18 +6,20 @@ import { offlineWorker } from "./scripts/pwa.ts";
 
 const version = process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 7) ?? "dev";
 
-function preloadFigtree(): Plugin {
+function preloadSpaceGrotesk(): Plugin {
   return {
-    name: "rollin-preload-figtree",
+    name: "rollin-preload-space-grotesk",
     apply: "build",
     transformIndexHtml: {
       order: "post",
       handler(_html, { bundle }) {
         const font = Object.values(bundle ?? {}).find((file) =>
-          /^assets\/figtree-latin-wght-normal-[\w-]+\.woff2$/.test(file.fileName),
+          /^assets\/space-grotesk-latin-wght-normal-[\w-]+\.woff2$/.test(file.fileName),
         );
         if (!font) {
-          throw new Error("preloadFigtree: the Figtree Latin font is missing from the build");
+          throw new Error(
+            "preloadSpaceGrotesk: the Space Grotesk Latin font is missing from the build",
+          );
         }
         return [
           {
@@ -40,5 +42,5 @@ function preloadFigtree(): Plugin {
 export default defineConfig({
   define: { __APP_VERSION__: JSON.stringify(version) },
   build: { sourcemap: true },
-  plugins: [react(), tailwindcss(), offlineWorker(), preloadFigtree()],
+  plugins: [react(), tailwindcss(), offlineWorker(), preloadSpaceGrotesk()],
 });
