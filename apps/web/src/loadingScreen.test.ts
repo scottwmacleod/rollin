@@ -16,7 +16,7 @@ async function loadingScreen(): Promise<string> {
 }
 
 function wordmarkPaths(markup: string): string[] {
-  return [...markup.matchAll(/d="(?<path>M55\.3 0V[^"]+)"/gu)].map(
+  return [...markup.matchAll(/fill="currentColor"\s+d="(?<path>M[^"]+)"/gu)].map(
     (match) => match.groups?.path ?? "",
   );
 }

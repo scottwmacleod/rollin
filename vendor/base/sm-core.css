@@ -82,20 +82,11 @@
 }
 
 @font-face {
-  font-family: "Bricolage Grotesque Fallback";
+  font-family: "Space Grotesk Fallback";
   src: local("Arial"), local("Liberation Sans");
-  size-adjust: 100%;
-  ascent-override: 93%;
+  size-adjust: 111%;
+  ascent-override: 88%;
   descent-override: 26%;
-  line-gap-override: 0%;
-}
-
-@font-face {
-  font-family: "Figtree Fallback";
-  src: local("Arial"), local("Liberation Sans");
-  size-adjust: 99%;
-  ascent-override: 96%;
-  descent-override: 25%;
   line-gap-override: 0%;
 }
 
@@ -109,8 +100,8 @@
 }
 
 :root {
-  --sm-font-display: "Bricolage Grotesque", "Bricolage Grotesque Fallback", ui-sans-serif, system-ui, sans-serif;
-  --sm-font-sans: Figtree, "Figtree Fallback", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --sm-font-display: "Space Grotesk", "Space Grotesk Fallback", ui-sans-serif, system-ui, sans-serif;
+  --sm-font-sans: "Space Grotesk", "Space Grotesk Fallback", ui-sans-serif, system-ui, sans-serif;
   --sm-font-mono: "Spline Sans Mono", "Spline Sans Mono Fallback", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   --sm-space-1: 4px;
   --sm-space-2: 8px;
@@ -131,11 +122,11 @@
   --sm-duration-enter: 150ms;
   --sm-duration-move: 200ms;
   --sm-piece-width: 1.5px;
-  --sm-text-display-xl: 800 96px/1.0 var(--sm-font-display);
+  --sm-text-display-xl: 700 96px/1.0 var(--sm-font-display);
   --sm-text-display-xl-tracking: -0.04em;
-  --sm-text-display: 800 56px/1.05 var(--sm-font-display);
+  --sm-text-display: 700 56px/1.05 var(--sm-font-display);
   --sm-text-display-tracking: -0.035em;
-  --sm-text-heading: 800 40px/1.1 var(--sm-font-display);
+  --sm-text-heading: 700 40px/1.1 var(--sm-font-display);
   --sm-text-heading-tracking: -0.03em;
   --sm-text-title: 600 24px/1.2 var(--sm-font-display);
   --sm-text-title-tracking: -0.02em;
@@ -145,7 +136,7 @@
   --sm-text-lead: 400 20px/1.5 var(--sm-font-sans);
   --sm-text-body: 400 18px/1.65 var(--sm-font-sans);
   --sm-text-body-sm: 400 16px/1.6 var(--sm-font-sans);
-  --sm-text-ui-heading: 800 20px/26px var(--sm-font-display);
+  --sm-text-ui-heading: 700 20px/26px var(--sm-font-display);
   --sm-text-ui-heading-tracking: -0.02em;
   --sm-text-ui-title: 600 16px/22px var(--sm-font-display);
   --sm-text-ui-title-tracking: -0.01em;
@@ -199,7 +190,7 @@
   display: inline-flex;
   align-items: baseline;
   font-family: var(--sm-font-display);
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: -0.03em;
   line-height: 1;
   color: var(--sm-ink);
@@ -207,9 +198,9 @@
 
 .sm-cursor {
   display: inline-block;
-  width: 0.46em;
+  width: 0.58em;
   height: 0.11em;
-  margin-left: 0.06em;
+  margin-left: -0.12em;
   background: var(--sm-signal);
 }
 
