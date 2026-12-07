@@ -9,18 +9,20 @@ test("the wordmark's underscore holds still", async ({ page }) => {
   await expect(page.locator(cursor)).toHaveCSS("opacity", "1");
 });
 
-test("the wordmark is drawn in the dark scheme's ink, with a teal underscore", async ({ page }) => {
+test("the wordmark is drawn in the dark scheme's ink, with a vermilion underscore", async ({
+  page,
+}) => {
   await page.emulateMedia({ colorScheme: "dark" });
   await page.goto("/");
-  await expect(page.locator(wordmarkInk)).toHaveCSS("fill", "rgb(233, 238, 233)");
-  await expect(page.locator(cursor)).toHaveCSS("fill", "rgb(61, 198, 188)");
+  await expect(page.locator(wordmarkInk)).toHaveCSS("fill", "rgb(242, 242, 242)");
+  await expect(page.locator(cursor)).toHaveCSS("fill", "rgb(255, 122, 92)");
 });
 
-test("the wordmark is drawn in the light scheme's ink, with a teal underscore", async ({
+test("the wordmark is drawn in the light scheme's ink, with a vermilion underscore", async ({
   page,
 }) => {
   await page.emulateMedia({ colorScheme: "light" });
   await page.goto("/");
-  await expect(page.locator(wordmarkInk)).toHaveCSS("fill", "rgb(24, 34, 28)");
-  await expect(page.locator(cursor)).toHaveCSS("fill", "rgb(11, 109, 104)");
+  await expect(page.locator(wordmarkInk)).toHaveCSS("fill", "rgb(10, 10, 10)");
+  await expect(page.locator(cursor)).toHaveCSS("fill", "rgb(210, 56, 28)");
 });
