@@ -28,6 +28,7 @@ Scott owns the suite and doesn't read code. Make technical decisions yourself an
 ## After you open a PR
 
 - Before you push, run `/code-review` on the branch and fix the findings that hold up. It reads `CLAUDE.md`.
+- The `claude-review` workflow runs Claude's code-review plugin on each PR, on Scott's Max plan (the `CLAUDE_CODE_OAUTH_TOKEN` secret). Each inline finding fails the check; fix them and push, and the next push passes because the plugin reviews a PR once. Dependabot PRs and drafts skip it.
 - Look after the PR until it merges with the built-in `/steward <n>`: failing checks, merge conflicts and review comments. Follow [`looking-after-prs.md`](looking-after-prs.md), including when to stop and hand it back.
 - The flow, in public and private repos alike: `/tdd` to build, commit, `/code-review`, `/pr` to write and open the PR, then `/steward <n>` to watch it until it merges. In a cloud session, subscribe to the PR's activity instead of `/steward`. Don't use `/ship`: it writes its own PR description instead of `/pr`'s, and in a public repo it commits nothing.
 - When the same review comment turns up on two PRs, make it a rule in its own PR: shared rules here (in all three products), product rules in the product's `CLAUDE.md`, PR-handling rules in `looking-after-prs.md`. Delete a rule that stops earning its place.
