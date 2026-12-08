@@ -103,6 +103,8 @@ Matt Pocock's skills come from the `mattpocock-skills` plugin, enabled in each r
 
 Emil Kowalski's UI and animation skills ([emilkowalski/skills](https://github.com/emilkowalski/skills)). Use them for UI and motion work. Motion uses CSS or WAAPI only, never an animation library.
 
+Vercel's `web-design-guidelines` skill ([vercel-labs/agent-skills](https://github.com/vercel-labs/agent-skills)) checks UI code against Vercel's [Web Interface Guidelines](https://vercel.com/design/guidelines): focus, touch, forms, motion, copy and dark mode. Run `/web-design-guidelines` on the changed UI files before opening a UI PR, and fix the findings that hold up. Where it disagrees with a product's own rules (sentence case, `and` over `&`, Australian English), the product's rules win.
+
 ### UI work in the browser
 
 Before building or changing UI (dialogs, popovers, motion, colour scheme, layout shift), read [`ui-browser-checks.md`](ui-browser-checks.md): the pinned agent-browser and Modern Web Guidance setup, and the browser evidence a UI PR must carry. Not for backend, CI or tooling work.
