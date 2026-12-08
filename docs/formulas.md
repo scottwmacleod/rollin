@@ -163,7 +163,7 @@ There is always one active character, and a character called `default` always ex
 
 ## Game systems
 
-A character can play under a game system, which gives some rolls meaning beyond their total. The only system is `dnd5e`. Without one, no roll is ever a critical hit.
+A character can play under a game system, which gives some rolls meaning beyond their total. The systems are `dnd5e` and `pf2e`. Without one, no roll is ever a critical hit.
 
 Under `dnd5e`, a d20 check (see below) followed by damage is an attack: every later roll in the formula with no d20 is damage from the nearest check before it. A natural 20 on an attack's kept die (so `d20adv` counts) is a critical hit; a natural 1 is a critical miss, which only flags the roll. When the attack is a critical hit its damage rolls twice as many dice (`1d8+3` rolls `2d8+3`; flat numbers are added once).
 
@@ -174,6 +174,14 @@ d20+5, 1d8+3, 2d6 # sneak
 d20+5  [20] + 5  →  25  CRITICAL HIT
 1d8+3  [8, 3] + 3  →  14  (dice doubled)
 2d6  [1, 6, 4, 4]  →  15  (dice doubled)  # sneak
+```
+
+Under `pf2e`, a critical hit doubles the whole damage total, and whether an attack crits depends on the DC, which rollin doesn't know. So no roll is judged a critical hit or miss, and nothing is rolled twice. Instead every damage roll (a roll with dice and no d20, or marked `dmg`) also shows its critical hit total, twice the normal one, beside it. Use whichever the GM calls. A natural 20 or 1 is still flagged.
+
+```
+d20+7, 1d8+4
+d20+7  [20] + 7  →  27  natural 20
+1d8+4  [5] + 4  →  9  crit 18
 ```
 
 An `atk` or `dmg` word after a roll, before any `# label`, sets its role instead of inferring it: `d20+5 atk, 1d8 dmg`. A roll marked `atk` is an attack even with no damage after it. Without a system the words change nothing. Each `Nx` repeat pairs its attacks and damage afresh.

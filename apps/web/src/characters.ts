@@ -30,7 +30,10 @@ export interface Rules {
 
 export const GAME_SYSTEMS: readonly { id: GameSystem; label: string }[] = [
   { id: "dnd5e", label: "D&D 5e" },
+  { id: "pf2e", label: "Pathfinder 2e" },
 ];
+
+export const hasCritRange = (system: GameSystem | undefined): boolean => system !== "pf2e";
 
 export const isCritRange = (n: number): boolean =>
   Number.isInteger(n) && n >= MIN_CRIT_RANGE && n <= MAX_CRIT_RANGE;
@@ -81,7 +84,10 @@ function cleanCharacter(value: unknown, tally?: Tally): Character | null {
   }
   const system = GAME_SYSTEMS.find((g) => g.id === value.system)?.id;
   const critRange =
-    typeof value.critRange === "number" && isCritRange(value.critRange) && value.critRange < 20
+    hasCritRange(system) &&
+    typeof value.critRange === "number" &&
+    isCritRange(value.critRange) &&
+    value.critRange < 20
       ? value.critRange
       : undefined;
   const title = cleanTitle(value.title);
@@ -153,7 +159,9 @@ export function setCharacterRules(roster: Roster, name: string, rules: Rules): R
   return mapCharacter(roster, name, ({ system: _s, critRange: _c, ...rest }) => ({
     ...rest,
     ...(rules.system ? { system: rules.system } : {}),
-    ...(rules.critRange !== undefined && rules.critRange < MAX_CRIT_RANGE
+    ...(hasCritRange(rules.system) &&
+    rules.critRange !== undefined &&
+    rules.critRange < MAX_CRIT_RANGE
       ? { critRange: rules.critRange }
       : {}),
   }));
