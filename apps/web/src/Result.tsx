@@ -17,7 +17,7 @@ export function spoken(roll: Roll): string {
   if (roll.crit === "hit") parts.push("critical hit");
   if (roll.crit === "miss") parts.push("critical miss");
   if (roll.doubled) parts.push("damage dice doubled");
-  if (roll.critTotal !== undefined) parts.push(`critical hit ${roll.critTotal}`);
+  if (roll.critTotal !== undefined) parts.push(`crit ${roll.critTotal}`);
   const natural = roll.crit === undefined ? naturalOf(roll) : null;
   if (natural !== null) parts.push(`natural ${natural}`);
   return parts.join(", ");

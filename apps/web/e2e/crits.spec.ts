@@ -204,7 +204,7 @@ test.describe("Pathfinder 2e crits", () => {
     await expect(result.locator("[data-crit-total]")).toHaveCount(1);
     await expect(result.locator("[data-crit-total]")).toHaveText("crit 18");
     await expect(page.getByRole("status")).toHaveText(
-      "Rolled d20+7, 1d8+4: total 27, natural 20, total 9, critical hit 18",
+      "Rolled d20+7, 1d8+4: total 27, natural 20, total 9, crit 18",
     );
 
     const checker = await axe(page);
