@@ -1,3 +1,4 @@
+import type { Locator } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 
 import { axe } from "./axe";
@@ -285,6 +286,46 @@ test("a one-group roll keeps its total on the dice's line", async ({ page }) => 
   expect(total).not.toBeNull();
   if (!dice || !total) return;
   expect(total.y).toBeLessThan(dice.y + dice.height);
+});
+
+const middleOf = (box: { y: number; height: number }): number => box.y + box.height / 2;
+
+async function offCentre(mark: Locator, total: Locator): Promise<number> {
+  const [markBox, totalBox] = await Promise.all([mark.boundingBox(), total.boundingBox()]);
+  if (!markBox || !totalBox) return Number.POSITIVE_INFINITY;
+  return Math.abs(middleOf(markBox) - middleOf(totalBox)) / (totalBox.height / 2);
+}
+
+test("the natural 20 badge and the crit total sit on the total's line", async ({ page }) => {
+  await page.addInitScript(() =>
+    Object.assign(globalThis, {
+      __rollinDice: [
+        { sides: 20, face: 20 },
+        { sides: 8, face: 5 },
+      ],
+    }),
+  );
+  await page.goto("/");
+  await page.getByRole("button", { name: /^Character:/u }).tap();
+  const sheet = page.getByRole("dialog", { name: "Characters and presets" });
+  await sheet.getByRole("button", { name: "New character" }).tap();
+  const dialog = page.getByRole("dialog", { name: "New character" });
+  await dialog.getByLabel("Name").fill("valeros");
+  await dialog.getByLabel("Game system").selectOption("pf2e");
+  await dialog.getByRole("button", { name: "Create" }).tap();
+  await expect(dialog).toBeHidden();
+  await expect(sheet).toBeHidden();
+
+  await page.getByLabel("Formula").fill("d20+7, 1d8+4");
+  await page.getByLabel("Formula").press("Enter");
+  const totals = log(page).locator("[data-total]");
+  await expect(totals).toHaveCount(2);
+  const [badge, crit] = await Promise.all([
+    offCentre(log(page).getByText("Natural 20", { exact: true }), totals.nth(0)),
+    offCentre(log(page).locator("[data-crit-total]"), totals.nth(1)),
+  ]);
+  expect(badge).toBeLessThan(1);
+  expect(crit).toBeLessThan(1);
 });
 
 test.describe("swipe left to close the slide-over", () => {
