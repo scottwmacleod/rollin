@@ -6,7 +6,7 @@ Scott owns the suite and doesn't read code. Make technical decisions yourself an
 
 ## Definition of done
 
-- The `check` script passes: `bun run check` in a Bun product (rollin, planning-poker), `npm run check` otherwise, on the Node version in `.nvmrc` (the latest LTS). It runs the same gates as CI.
+- The `check` script passes: `bun run check`. It runs the same gates as CI.
 - A Bun product names its Bun in `package.json`'s `packageManager` (`"bun@1.4.5"`), and CI reads it from there. `vercel.json`'s install command repeats the version until Vercel ships Bun 1.4. Commit `bun.lock`, not `package-lock.json`. Scripts call `bun` and `bun --bun x <tool>`, not `npm run`, `npx` or `node`. Unit tests run on `bun test --parallel`, and test files keep their `vitest` imports (Bun maps them to `bun:test`); a product's `test/` setup adds the `vi` and `expect` helpers Bun lacks.
 - Every app uses the same script names: `dev`, `build`, `check`, `test`, `e2e`, plus `typecheck`, `lint` and `format`. A repo without one of these leaves it out rather than renaming another.
 - TypeScript is the latest stable 7.x and extends `vendor/base/tooling/tsconfig.base.json`. Typecheck runs `bun check --no-script` (without `--no-script`, bun runs a `check` script instead of typechecking), with `tsc --noEmit` as the fallback.
@@ -23,7 +23,7 @@ Scott owns the suite and doesn't read code. Make technical decisions yourself an
 - Every behaviour change uses `/tdd`: a failing test comes first.
 - The main flow for new work: `/grill-with-docs` to agree what to build (it keeps `CONTEXT.md` and `docs/adr/` current), then `/to-spec` and `/to-tickets` for anything bigger than one session, then `/implement` per ticket with `/clear` between tickets. Keep the grilling, spec and tickets in one unbroken context, and compact at a phase boundary rather than past about 150k tokens. A product's `docs/agents/implement.md` holds its `/implement` rules.
 - `/improve-codebase-architecture` every few days on a product with real code (rollin, planning-poker). A candidate you pick goes into the main flow at `/grill-with-docs`.
-- Git hooks run through hk (`hk.pkl`, installed by the `prepare` script): pre-commit formats and lints the staged files, pre-push runs `check`, the same command as CI. Don't bypass them with `--no-verify`; if one fails, fix the cause. Keep the `format` and `lint` scripts accepting file paths.
+- Git hooks run through hk (`hk.pkl`, installed by the `prepare` script): pre-commit formats and lints the staged files, pre-push runs `check`, the same command as CI. Don't bypass them with `--no-verify`; if one fails, fix the cause. Keep the `format` and `lint` scripts accepting file paths. In Claude Code, `.claude/hooks/check-edit.sh` runs `bun lint`, Biome and the no-comments check on each file Claude edits and sends any failure back to fix straight away.
 
 ## After you open a PR
 
