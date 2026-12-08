@@ -39,7 +39,7 @@ A `#` note attached to one roll that is shown in the output, e.g. `# attack`.
 _Avoid_: Comment, tag
 
 **Game system**:
-A rule set a character plays under (`dnd5e` so far) that gives rolls meaning: an **attack** (a **d20 check** followed by **damage**, or marked `atk`; a check on its own never crits) can be a **critical hit** (natural 20 on the kept die, or any kept d20 at or above the character's `crit_range`) or **critical miss** (natural 1), and a critical hit doubles the dice of its **damage** (later rolls without a d20, or marked `atk` / `dmg`).
+A rule set a character plays under (`dnd5e` or `pf2e`) that gives rolls meaning. Under `dnd5e` an **attack** (a **d20 check** followed by **damage**, or marked `atk`; a check on its own never crits) can be a **critical hit** (natural 20 on the kept die, or any kept d20 at or above the character's `crit_range`) or **critical miss** (natural 1), and a critical hit doubles the dice of its **damage** (later rolls without a d20, or marked `atk` / `dmg`). Under `pf2e` a crit depends on the DC, which rollin doesn't know, so nothing is judged a crit; instead each **damage** roll also shows its **crit total**, twice its total.
 _Avoid_: Ruleset, mode
 
 **d20 check**:

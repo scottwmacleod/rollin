@@ -1,4 +1,4 @@
-import { expect, test } from "vitest";
+import { describe, expect, it, test } from "vitest";
 
 import {
   activeCharacter,
@@ -63,6 +63,22 @@ test("a character's preset shadows a global one of the same name", () => {
   ]);
 });
 
+describe("pathfinder 2e characters", () => {
+  it("keeps the system and never a crit range", () => {
+    let roster = addCharacter(DEFAULT_ROSTER, "valeros");
+    roster = setCharacterRules(roster, "valeros", { system: "pf2e", critRange: 19 });
+    expect(activeCharacter(roster)).toStrictEqual({
+      name: "valeros",
+      vars: {},
+      presets: {},
+      system: "pf2e",
+    });
+    expect(
+      cleanRoster({ characters: [{ name: "v", system: "pf2e", critRange: 19 }] }).characters,
+    ).toStrictEqual([{ name: "v", vars: {}, presets: {}, system: "pf2e" }]);
+  });
+});
+
 test("a character's game system and crit range are kept, cleaned and cleared", () => {
   let roster = addCharacter(DEFAULT_ROSTER, "aria");
   roster = setCharacterRules(roster, "aria", { system: "dnd5e", critRange: 19 });
@@ -73,7 +89,7 @@ test("a character's game system and crit range are kept, cleaned and cleared", (
   ).toEqual({ name: "aria", vars: {}, presets: {}, system: "dnd5e" });
   const messy = cleanRoster({
     characters: [
-      { name: "x", system: "pf2e", critRange: 1 },
+      { name: "x", system: "gurps", critRange: 1 },
       { name: "y", critRange: 2.5 },
     ],
   });

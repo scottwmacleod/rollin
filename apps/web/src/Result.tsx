@@ -17,6 +17,7 @@ export function spoken(roll: Roll): string {
   if (roll.crit === "hit") parts.push("critical hit");
   if (roll.crit === "miss") parts.push("critical miss");
   if (roll.doubled) parts.push("damage dice doubled");
+  if (roll.critTotal !== undefined) parts.push(`critical hit ${roll.critTotal}`);
   const natural = roll.crit === undefined ? naturalOf(roll) : null;
   if (natural !== null) parts.push(`natural ${natural}`);
   return parts.join(", ");
@@ -197,6 +198,14 @@ export function RollLine({ roll, showFormula }: { roll: Roll; showFormula: boole
         >
           {roll.total}
         </span>
+        {roll.critTotal !== undefined && (
+          <span data-crit-total="" className="flex flex-col items-start leading-tight">
+            <span className="text-xs text-ink-muted">crit </span>
+            <span className="font-mono text-sm font-semibold text-signal-ink tabular-nums">
+              {roll.critTotal}
+            </span>
+          </span>
+        )}
       </span>
     </span>
   );
