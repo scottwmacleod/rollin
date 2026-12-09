@@ -1,4 +1,4 @@
 {
-  "ignore": ["ui/tokens.css"],
+  "ignore": [".claude/skills/", "ui/tokens.css"],
   "files": {}
 }
