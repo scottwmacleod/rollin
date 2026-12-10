@@ -104,7 +104,17 @@ Matt Pocock's skills come from the `mattpocock-skills` plugin, enabled in each r
 
 Emil Kowalski's UI and animation skills ([emilkowalski/skills](https://github.com/emilkowalski/skills)). Use them for UI and motion work. Motion uses CSS or WAAPI only, never an animation library.
 
+For a whole-product pass, `/fix-layout-shift` finds and fixes layout shift on a slow connection, and `/interrupt-ui` checks that every animation can be interrupted halfway. Before suggesting a new UI library, `/pick-ui-library` names one from a curated list; adding it still needs Scott's yes.
+
 Vercel's `web-design-guidelines` skill ([vercel-labs/agent-skills](https://github.com/vercel-labs/agent-skills)) checks UI code against Vercel's [Web Interface Guidelines](https://vercel.com/design/guidelines): focus, touch, forms, motion, copy and dark mode. Run `/web-design-guidelines` on the changed UI files before opening a UI PR, and fix the findings that hold up. Where it disagrees with a product's own rules (sentence case, `and` over `&`, Australian English), the product's rules win.
+
+### Where friction goes
+
+AI makes it cheap to ship the first version that works. Keep it cheap for everything except the choices Scott lives with, and judge a new tool, skill or workflow by what it does for a product's output, not by how popular it is ([AI for UI mental models](https://aiforui.dev/mental-models), 2026-12-09).
+
+- A change to a product's look or main flow: build two or three genuinely different versions first, following `.claude/skills/prototype/SKILL.md`, and say in the PR which versions you weighed and why this one won. Product questions still go to Scott.
+- When Scott corrects a design, turn the correction into a rule with its reason, following `.claude/skills/learn-taste/SKILL.md`: a lint check where one can catch it, otherwise `DESIGN.md` if the product has one, otherwise the product's `CLAUDE.md`.
+- Tooling, refactors, CI and fixes with one obvious answer get no extra steps.
 
 ### UI work in the browser
 

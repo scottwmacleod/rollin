@@ -23,22 +23,22 @@ Each issue may carry one line in its body: `**Touches:** ` followed by comma-sep
 ## Per issue
 
 1. **Branch.** `agent/<n>-<slug>` from fresh `origin/main`, in its own checkout. In T3, start builders with `delegate_task` (call `orchestrator_capabilities` once per thread first), which gives each its own checkout; do not run `git worktree add` there. Outside T3, use the `Agent` tool with `isolation: "worktree"`.
-2. **Build.** Builder subagent (model `sonnet`) implements with `/tdd`, runs single tests as it goes, commits on the branch. It never opens a PR and never touches the issue labels.
-3. **Verify (main thread, independent).** The main thread itself runs these and reads the output; a builder saying "tests pass" is not evidence:
+2. **Build.** Implement with `/tdd`, running single tests as you go, and commit on the branch. Whoever builds (the main thread or a builder subagent) never touches the issue labels.
+3. **Verify (main thread).** The main thread runs these on the finished branch and reads the output; a subagent saying "tests pass" is not evidence:
    - `just web-check` (token drift, typecheck, Biome, bun test, Playwright with axe)
-   - then reads the diff against every acceptance criterion. If anything fails or is missing, spawn a fix subagent (`sonnet`) and verify again.
-4. **Review.** Reviewer subagent (model `opus`) runs `/code-review` on the branch and returns findings only; it never edits.
+   - then reads the diff against every acceptance criterion. If anything fails or is missing, fix it and verify again.
+4. **Review.** Run `/code-review` once on the finished branch. Running it in a fresh subagent that returns findings only is worth it when the main thread wrote the code, because a clean context reads the diff as a reviewer would.
    - **Clear** means no correctness, standards or spec findings. Nits do not block; ignore them, or file `needs-triage` issues if they matter.
-   - Blocking findings go to fix subagents (`sonnet`), then back to step 3. Maximum 3 review rounds.
+   - Fix blocking findings, then go back to step 3. Maximum 3 review rounds.
 5. **Stop check.** Run the human-stop triggers below against the diff.
-6. **PR.** PR subagent (model `haiku`) pushes the branch and opens the PR with `Closes #n`. If step 5 tripped, it opens it as a draft with the label (`gh pr create --draft --label hold`) and then runs `gh pr ready`, so the label is on before auto-merge can see the PR; `gh pr create` adds labels in a second call, and a docs-only PR can pass CI in seconds. It never runs `gh pr merge` itself: the `auto-merge` workflow turns on squash auto-merge for every PR without the `hold` label. It returns the PR URL and does not wait.
-7. **Wait.** The main thread waits for CI, not the subagent. In T3 call `link_pull_request` on the new PR, then `watch_pull_request`, and end the turn; call `unwatch_pull_request` once the PR is merged or abandoned. Outside T3 poll `gh pr view <n> --json state,statusCheckRollup`. Do not use `sleep` loops or `gh pr checks --watch` where the harness forbids waiting.
+6. **PR.** Push the branch and open the PR with `Closes #n`. If step 5 tripped, open it as a draft with the label (`gh pr create --draft --label hold`) and then run `gh pr ready`, so the label is on before auto-merge can see the PR; `gh pr create` adds labels in a second call, and a docs-only PR can pass CI in seconds. Never run `gh pr merge`: the `auto-merge` workflow turns on squash auto-merge for every PR without the `hold` label.
+7. **Wait.** The main thread waits for CI, never a subagent. In T3 call `link_pull_request` on the new PR, then `watch_pull_request`, and end the turn; call `unwatch_pull_request` once the PR is merged or abandoned. Outside T3 poll `gh pr view <n> --json state,statusCheckRollup`. Do not use `sleep` loops or `gh pr checks --watch` where the harness forbids waiting.
 8. **Resolve.**
    - `MERGED`: `git fetch origin` (every branch is cut from `origin/main`, so local `main` is never needed), then go back to the queue.
    - Branch behind `main`: (strict protection; merge queue is unavailable on user-owned repos) `gh pr update-branch`, wait again, auto-merge stays enabled.
    - `hold` label on: the PR waits for a human. It is not stuck; leave it and go back to the queue.
    - Infrastructure failure (runner error, network): `gh run rerun --failed`, at most 2 times.
-   - Real failure: read the logs, spawn a fix subagent (`sonnet`), push, verify (step 3) again. Maximum 3 attempts. The last attempt uses `opus`.
+   - Real failure: read the logs, fix, push, verify (step 3) again. Maximum 3 attempts.
 
 ## Giving up
 
@@ -55,9 +55,11 @@ The `hold` label is the stop. `.github/workflows/auto-merge.yml` (with `reusable
 - Uses `pull_request_target` or `workflow_run`, or widens workflow `permissions:` beyond `contents: read`.
 - Edits this file or `.claude/settings.json` (the loop's own rules).
 
-## Models
+## Subagents and models
 
-Pass these as the `Agent` tool's `model` value: main thread `opus` (start the session on Opus), reviewer `opus`, builder and fix subagents `sonnet`, PR subagent `haiku`, last CI fix attempt `opus`.
+Start the session on Opus. Use subagents when they pay for themselves, not by default: a builder subagent per issue when issues run in parallel (each needs its own checkout and its own context), and a fresh-context reviewer in step 4. A single issue run alone is usually cheaper and just as good built by the main thread. Pick a subagent's model by the work: `sonnet` for building and fixing, `opus` for review or a fix that has already failed twice. Pushing and opening a PR is a few commands, so it stays in the main thread.
+
+Why: Anthropic found that mandatory delegation and fixed sub-agent roles cost more without better results, because the main agent often redoes the subagent's lookups ([Unhobbling agent harnesses](https://claude.dev/blog/unhobbling-agent-harnesses/), 8 Dec 2026).
 
 ## Prerequisites
 
