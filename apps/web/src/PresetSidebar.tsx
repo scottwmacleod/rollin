@@ -36,7 +36,7 @@ export function PresetSidebar({
               <Button
                 type="button"
                 onClick={() => onRoll(name)}
-                className="flex min-h-11 min-w-0 flex-1 flex-col items-start justify-center rounded-control border border-control-line bg-surface px-3 py-1 text-left hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal-ink"
+                className="press flex min-h-11 min-w-0 flex-1 flex-col items-start justify-center rounded-control border border-control-line bg-surface px-3 py-1 text-left hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal-ink"
               >
                 <span className="text-sm text-ink">{name}</span>
                 <span className="max-w-full truncate font-mono text-xs text-ink-muted">

@@ -45,8 +45,10 @@
       border-color: transparent;
       background: var(--sm-surface-hover);
 
-      &:hover:not(:disabled, [data-disabled], [data-pending], [aria-disabled="true"]) {
-        background: color-mix(in oklab, var(--sm-surface-hover) 90%, var(--ui-foreground));
+      @media (hover: hover) and (pointer: fine) {
+        &:hover:not(:disabled, [data-disabled], [data-pending], [aria-disabled="true"]) {
+          background: color-mix(in oklab, var(--sm-surface-hover) 90%, var(--ui-foreground));
+        }
       }
     }
 
@@ -72,8 +74,10 @@
       color: var(--ui-primary-foreground);
       font-weight: 600;
 
-      &:hover:not(:disabled, [data-disabled], [data-pending], [aria-disabled="true"]) {
-        background: color-mix(in oklab, var(--ui-primary) 85%, var(--sm-ground));
+      @media (hover: hover) and (pointer: fine) {
+        &:hover:not(:disabled, [data-disabled], [data-pending], [aria-disabled="true"]) {
+          background: color-mix(in oklab, var(--ui-primary) 85%, var(--sm-ground));
+        }
       }
     }
 
@@ -81,8 +85,10 @@
       border-color: var(--ui-input);
       background: transparent;
 
-      &:hover:not(:disabled, [data-disabled], [data-pending], [aria-disabled="true"]) {
-        background: var(--ui-muted);
+      @media (hover: hover) and (pointer: fine) {
+        &:hover:not(:disabled, [data-disabled], [data-pending], [aria-disabled="true"]) {
+          background: var(--ui-muted);
+        }
       }
     }
 
@@ -90,9 +96,11 @@
       background: transparent;
       color: var(--ui-muted-foreground);
 
-      &:hover:not(:disabled, [data-disabled], [data-pending], [aria-disabled="true"]) {
-        background: var(--ui-muted);
-        color: var(--ui-foreground);
+      @media (hover: hover) and (pointer: fine) {
+        &:hover:not(:disabled, [data-disabled], [data-pending], [aria-disabled="true"]) {
+          background: var(--ui-muted);
+          color: var(--ui-foreground);
+        }
       }
     }
 
@@ -101,8 +109,10 @@
       background: transparent;
       color: var(--ui-destructive);
 
-      &:hover:not(:disabled, [data-disabled], [data-pending], [aria-disabled="true"]) {
-        background: var(--sm-danger-tint);
+      @media (hover: hover) and (pointer: fine) {
+        &:hover:not(:disabled, [data-disabled], [data-pending], [aria-disabled="true"]) {
+          background: var(--sm-danger-tint);
+        }
       }
     }
 

@@ -25,6 +25,7 @@ import { CompletionList } from "./FormulaCompletion";
 import { HelpDialog } from "./HelpDialog";
 import { pastFormulas } from "./history";
 import { Keypad } from "./Keypad";
+import { trackModality } from "./modality";
 import type { Overlay, Overlays } from "./overlay";
 import { closed, focusBack, NO_OVERLAY, opened } from "./overlay";
 import { type PaletteRow, paletteRows } from "./palette";
@@ -169,6 +170,7 @@ export function App() {
   }
 
   useEffect(preloadPalette, []);
+  useEffect(() => trackModality(document, document.documentElement), []);
 
   useEffect(() => {
     const back = pendingFocus.current;

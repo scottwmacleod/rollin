@@ -1,5 +1,5 @@
 import type { PresetEntry } from "./presets";
-import { Button } from "./ui";
+import { Button, Hint } from "./ui";
 
 export function PresetChips({
   presets,
@@ -16,9 +16,11 @@ export function PresetChips({
     >
       {presets.map(({ name, formula }) => (
         <li key={name} className="shrink-0">
-          <Button type="button" title={formula} onClick={() => onRoll(name)} variant="outline">
-            {name}
-          </Button>
+          <Hint text={formula} mono>
+            <Button type="button" onClick={() => onRoll(name)} variant="outline">
+              {name}
+            </Button>
+          </Hint>
         </li>
       ))}
     </ul>

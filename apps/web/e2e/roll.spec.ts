@@ -404,7 +404,9 @@ test("the roll log survives a reload, and Clear empties it for good", async ({ p
   await expect(page.getByText("Rolls will appear here.")).toBeVisible();
 });
 
-test("only a roll made now fades in, and it still fades under reduced motion", async ({ page }) => {
+test("only a roll made now fades in, a tapped roll still fades under reduced motion, and a keyboard roll never fades", async ({
+  page,
+}) => {
   await page.goto("/");
   await rollOnce(page, "d6+1");
   await expect.poll(async () => (await savedLog(page))?.length).toBe(1);
@@ -413,21 +415,30 @@ test("only a roll made now fades in, and it still fades under reduced motion", a
   await expect(log).toContainText("d6+1");
   await expect(page.locator(".roll-arrive")).toHaveCount(0);
 
-  await rollOnce(page, "d8");
-  await rollOnce(page, "d4");
-  await expect(page.locator(".roll-arrive")).toHaveCount(1);
-  await expect(page.locator(".roll-arrive")).toContainText("d4");
-  const animation = await page
-    .locator(".roll-arrive")
-    .evaluate((el) => getComputedStyle(el).animationName);
-  expect(animation).toBe("roll-arrive");
+  const fresh = page.locator(".roll-arrive");
+  const animationOf = async () => {
+    const name = await fresh.evaluate((el) => getComputedStyle(el).animationName);
+    return name;
+  };
+  const tapRoll = async (formula: string) => {
+    await page.getByLabel("Formula").fill(formula);
+    await page.getByRole("button", { name: "Roll", exact: true }).click();
+  };
+
+  await tapRoll("d8");
+  await tapRoll("d4");
+  await expect(fresh).toHaveCount(1);
+  await expect(fresh).toContainText("d4");
+  expect(await animationOf()).toBe("roll-arrive");
+
+  await rollOnce(page, "d12");
+  await expect(fresh).toContainText("d12");
+  expect(await animationOf()).toBe("none");
 
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await rollOnce(page, "d10");
-  const reduced = await page
-    .locator(".roll-arrive")
-    .evaluate((el) => getComputedStyle(el).animationName);
-  expect(reduced).toBe("roll-arrive");
+  await tapRoll("d10");
+  await expect(fresh).toContainText("d10");
+  expect(await animationOf()).toBe("roll-arrive");
 });
 
 test("a roll in one tab appears in another, and Clear follows", async ({ context }) => {

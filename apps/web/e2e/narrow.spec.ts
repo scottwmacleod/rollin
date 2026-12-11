@@ -98,7 +98,7 @@ test("chips follow the character, and a character's preset hides the global one"
   await expect(dialog).toBeHidden();
   const chips = page.getByRole("list", { name: "Preset shortcuts" });
   await expect(chips.getByRole("button", { name: "preset01" })).toHaveCount(1);
-  await expect(chips.getByRole("button", { name: "preset01" })).toHaveAttribute("title", "9d6");
+  await expect(chips.getByRole("button", { name: "preset01" })).toHaveAccessibleDescription("9d6");
 });
 
 test("the tab order runs header, character button, roll log, chips, formula field", async ({
