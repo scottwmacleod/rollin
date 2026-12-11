@@ -106,6 +106,9 @@ button,
     transform: scale(0.96) rotate(1deg);
   }
 }
+[data-modality="keyboard"] .roll-arrive {
+  animation: none;
+}
 .roll-arrive [data-moment] {
   animation: crit-stamp 320ms var(--sm-ease-out) both;
 }
@@ -152,17 +155,59 @@ button,
   transition-duration: 120ms;
 }
 
+.dialog-pop {
+  transform-origin: center;
+  transition:
+    opacity 200ms var(--sm-ease-out),
+    scale 200ms var(--sm-ease-out);
+}
+.dialog-pop[data-starting-style],
+.dialog-pop[data-ending-style] {
+  opacity: 0;
+  scale: 0.97;
+}
+.dialog-pop[data-ending-style] {
+  transition-duration: 150ms;
+}
+[data-modality="keyboard"] :is(.dialog-pop, .scrim) {
+  transition: none;
+}
+
+.hint {
+  transform-origin: var(--transform-origin, bottom center);
+  transition:
+    opacity 125ms var(--sm-ease-out),
+    scale 125ms var(--sm-ease-out);
+}
+.hint[data-starting-style],
+.hint[data-ending-style] {
+  opacity: 0;
+  scale: 0.97;
+}
+.hint[data-instant] {
+  transition: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .slide-over {
     transition: none;
   }
   .scrim,
-  .pop {
+  .pop,
+  .dialog-pop,
+  .hint {
     transition: opacity 150ms var(--sm-ease-out);
   }
   .pop[data-starting-style],
-  .pop[data-ending-style] {
+  .pop[data-ending-style],
+  .dialog-pop[data-starting-style],
+  .dialog-pop[data-ending-style],
+  .hint[data-starting-style],
+  .hint[data-ending-style] {
     scale: none;
+  }
+  .hint[data-instant] {
+    transition: none;
   }
 }
 

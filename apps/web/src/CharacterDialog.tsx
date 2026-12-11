@@ -98,7 +98,7 @@ export function CharacterDialog({
 
   return (
     <Dialog open closeOnOutsidePress={false} onOpenChange={(open) => !open && onClose()}>
-      <DialogBackdrop className="fixed inset-0 bg-ground/60" />
+      <DialogBackdrop className="scrim fixed inset-0 bg-ground/60" />
       <DialogContent className={OVERLAY}>
         <form onSubmit={save} className="flex flex-col gap-4">
           <div className="flex flex-col gap-1">
