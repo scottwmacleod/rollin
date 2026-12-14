@@ -1,13 +1,13 @@
 :root {
-  --ui-background: var(--sm-surface);
+  --ui-background: var(--sm-ground);
   --ui-foreground: var(--sm-ink);
-  --ui-muted: var(--sm-surface-sunken);
+  --ui-muted: color-mix(in oklab, var(--sm-ink) 5%, var(--sm-ground));
   --ui-muted-foreground: var(--sm-ink-muted);
   --ui-border: var(--sm-line);
-  --ui-input: var(--sm-control-line);
+  --ui-input: color-mix(in oklab, var(--sm-ink-muted) 75%, var(--sm-ground));
   --ui-primary: var(--sm-ink);
   --ui-primary-foreground: var(--sm-ground);
-  --ui-destructive: var(--sm-danger);
+  --ui-destructive: var(--sm-signal-ink);
   --ui-ring: var(--sm-signal-ink);
   --ui-ring-border: var(--sm-signal-ink);
   --ui-radius: var(--sm-radius-1);
@@ -43,11 +43,11 @@
 
     &.cn-button-variant-secondary {
       border-color: transparent;
-      background: var(--sm-surface-hover);
+      background: var(--ui-muted);
 
       @media (hover: hover) and (pointer: fine) {
         &:hover:not(:disabled, [data-disabled], [data-pending], [aria-disabled="true"]) {
-          background: color-mix(in oklab, var(--sm-surface-hover) 90%, var(--ui-foreground));
+          background: color-mix(in oklab, var(--ui-muted) 90%, var(--ui-foreground));
         }
       }
     }
@@ -111,7 +111,7 @@
 
       @media (hover: hover) and (pointer: fine) {
         &:hover:not(:disabled, [data-disabled], [data-pending], [aria-disabled="true"]) {
-          background: var(--sm-danger-tint);
+          background: color-mix(in oklab, var(--ui-destructive) 10%, transparent);
         }
       }
     }

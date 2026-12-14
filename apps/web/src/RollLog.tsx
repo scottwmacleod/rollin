@@ -36,9 +36,9 @@ function EntryItem({
   const { report } = entry;
   return (
     <TreeItem value={`entry-${entry.id}`}>
-      <TreeItemLabel className="block py-3 outline-none data-[highlighted]:outline-2 data-[highlighted]:outline-offset-2">
+      <TreeItemLabel className="block py-space-3 outline-none data-[highlighted]:outline-2 data-[highlighted]:outline-offset-2">
         <span
-          className={`block${fresh ? " roll-arrive -mx-2 rounded-control bg-signal-tint px-2 py-1" : ""}`}
+          className={`block${fresh ? " roll-arrive -mx-space-2 rounded-control bg-signal-ink/10 px-space-2 py-space-1" : ""}`}
         >
           {"ok" in report && report.ok.preset !== null ? (
             <span className="block text-sm text-ink-muted">
@@ -49,7 +49,7 @@ function EntryItem({
           )}{" "}
           {"ok" in report ? (
             report.ok.rolls.map((roll, i) => (
-              <span key={i} className="mt-1 flex">
+              <span key={i} className="mt-space-1 flex">
                 <RollLine roll={roll} showFormula={report.ok.rolls.length > 1} />
               </span>
             ))
@@ -66,10 +66,10 @@ const EXAMPLES = ["1d20+5", "4d6kh3", "1d20+5, 2d6+3"];
 
 function emptyLog(onExample: (formula: string) => void) {
   return (
-    <div className="flex flex-col gap-3 py-3 text-sm">
+    <div className="flex flex-col gap-space-3 py-space-3 text-sm">
       <p className="m-0 text-ink-muted">Rolls will appear here.</p>
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="text-ink-body">Try one:</span>
+      <div className="flex flex-wrap items-center gap-space-2">
+        <span className="text-ink">Try one:</span>
         {EXAMPLES.map((formula) => (
           <Button
             key={formula}
@@ -176,9 +176,9 @@ export function RollLog({
   return (
     <div className="relative flex min-h-0 flex-1 flex-col">
       <div
-        className={`min-h-9 max-w-160 items-center justify-between gap-2 border-b border-line px-1 pb-1 ${compact && !confirm ? "hidden" : "flex"}`}
+        className={`min-h-9 max-w-160 items-center justify-between gap-space-2 border-b border-line px-space-1 pb-space-1 ${compact && !confirm ? "hidden" : "flex"}`}
       >
-        {confirm ?? <h2 className="m-0 text-sm font-semibold text-ink-body">Roll log</h2>}
+        {confirm ?? <h2 className="m-0 text-sm font-semibold text-ink">Roll log</h2>}
         {!compact && count > 0 && !confirm && (
           <Menu onAction={(value) => value === "clear" && onClear()}>
             <MenuTrigger
@@ -203,10 +203,10 @@ export function RollLog({
                 <circle cx="12.5" cy="8" r="0.75" fill="currentColor" />
               </svg>
             </MenuTrigger>
-            <MenuContent className="pop min-w-40 rounded-surface border border-line-strong bg-surface p-1 text-ui text-ink">
+            <MenuContent className="pop min-w-40 rounded-surface border border-line bg-ground p-space-1 text-sm text-ink">
               <MenuItem
                 value="clear"
-                className="flex min-h-9 max-md:min-h-11 cursor-default items-center rounded-control px-3 data-[highlighted]:bg-surface-hover"
+                className="flex min-h-9 max-md:min-h-11 cursor-default items-center rounded-control px-space-3 data-[highlighted]:bg-ink/5"
               >
                 Clear roll log
               </MenuItem>
@@ -220,7 +220,7 @@ export function RollLog({
         data-roll-scroll=""
         className="scroll-fade min-h-0 flex-1 overflow-y-auto"
       >
-        <div ref={content} className="px-1 pt-1">
+        <div ref={content} className="px-space-1 pt-space-1">
           {count === 0 ? (
             emptyLog(onExample)
           ) : (
@@ -252,7 +252,7 @@ export function RollLog({
           }}
           variant="outline"
           size="sm"
-          className="absolute right-3 bottom-3 bg-surface hover:bg-surface-hover"
+          className="absolute right-space-3 bottom-space-3 bg-ground hover:bg-ink/5"
         >
           Jump to newest
         </Button>

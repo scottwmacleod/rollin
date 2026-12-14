@@ -2,7 +2,7 @@ import { KEYPAD_DICE, type Key, press } from "./keypad.ts";
 import { Button } from "./ui";
 
 const KEY =
-  "press inline-flex min-h-11 min-w-11 items-center justify-center sm-piece font-mono text-base text-ink active:bg-surface-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal-ink";
+  "press inline-flex min-h-11 min-w-11 items-center justify-center sm-piece font-mono text-base text-ink active:bg-ink/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal-ink";
 
 export function Keypad({
   formula,
@@ -31,8 +31,12 @@ export function Keypad({
     </Button>
   );
   return (
-    <div role="group" aria-label="Dice keypad" className="flex w-full flex-col gap-1 md:max-w-md">
-      <div className="grid grid-cols-7 gap-1">
+    <div
+      role="group"
+      aria-label="Dice keypad"
+      className="flex w-full flex-col gap-space-1 md:max-w-md"
+    >
+      <div className="grid grid-cols-7 gap-space-1">
         {KEYPAD_DICE.map((sides) => (
           <Button
             key={sides}
@@ -47,7 +51,7 @@ export function Keypad({
           </Button>
         ))}
       </div>
-      <div className="grid grid-cols-6 gap-1">
+      <div className="grid grid-cols-6 gap-space-1">
         {["1", "2", "3"].map(digit)}
         <Button
           type="button"

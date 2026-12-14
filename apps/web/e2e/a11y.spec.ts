@@ -16,9 +16,14 @@ async function expectClean(page: Page, where: string) {
 async function expectControlBorders(page: Page, where: string) {
   const weak = await page.evaluate(() => {
     type RGBA = [number, number, number, number];
+    const pixel = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
     const parse = (c: string): RGBA => {
-      const n = c.match(/[\d.]+/g)?.map(Number) ?? [];
-      return [n[0] ?? 0, n[1] ?? 0, n[2] ?? 0, n[3] ?? 1];
+      if (pixel === null) throw new Error("no 2d canvas to read colours with");
+      pixel.clearRect(0, 0, 1, 1);
+      pixel.fillStyle = c;
+      pixel.fillRect(0, 0, 1, 1);
+      const [r = 0, g = 0, b = 0, a = 0] = pixel.getImageData(0, 0, 1, 1).data;
+      return [r, g, b, a / 255];
     };
     const over = (top: RGBA, under: RGBA): RGBA => {
       const a = top[3];

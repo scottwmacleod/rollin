@@ -86,9 +86,9 @@ export function VariableDialog({
     <Dialog open closeOnOutsidePress={false} onOpenChange={(open) => !open && onClose()}>
       <DialogBackdrop className="scrim fixed inset-0 bg-ground/60" />
       <DialogContent className={OVERLAY}>
-        <form onSubmit={save} className="flex flex-col gap-4">
-          <div className="flex flex-col gap-1">
-            <DialogTitle className="m-0 text-lg font-semibold">
+        <form onSubmit={save} className="flex flex-col gap-space-4">
+          <div className="flex flex-col gap-space-1">
+            <DialogTitle className="m-0 text-base font-semibold">
               {editing === null ? "New variable" : `Edit @${editing}`}
             </DialogTitle>
             <DialogDescription className="m-0 text-sm text-ink-muted">
@@ -100,9 +100,9 @@ export function VariableDialog({
           <Field
             name="name"
             invalid={nameProblem === null ? undefined : true}
-            className="flex flex-col gap-1"
+            className="flex flex-col gap-space-1"
           >
-            <FieldLabel className="text-sm text-ink-body">Name</FieldLabel>
+            <FieldLabel className="text-sm text-ink">Name</FieldLabel>
             <Input
               value={name}
               onValueChange={setName}
@@ -115,7 +115,7 @@ export function VariableDialog({
               className={FIELD}
             />
             {nameProblem !== null && (
-              <FieldError match className="text-sm text-danger">
+              <FieldError match className="text-sm text-signal-ink">
                 {nameProblem}
               </FieldError>
             )}
@@ -129,9 +129,9 @@ export function VariableDialog({
           <Field
             name="value"
             invalid={valueProblem === null ? undefined : true}
-            className="flex flex-col gap-1"
+            className="flex flex-col gap-space-1"
           >
-            <FieldLabel className="text-sm text-ink-body">Value</FieldLabel>
+            <FieldLabel className="text-sm text-ink">Value</FieldLabel>
             <Input
               value={value}
               onValueChange={setValue}
@@ -143,7 +143,7 @@ export function VariableDialog({
               className={FIELD}
             />
             {valueProblem !== null && (
-              <FieldError match className="text-sm text-danger">
+              <FieldError match className="text-sm text-signal-ink">
                 {valueProblem}
               </FieldError>
             )}
@@ -153,7 +153,7 @@ export function VariableDialog({
             <div
               role="group"
               aria-label="Confirm delete"
-              className="flex flex-wrap items-center gap-3 text-sm"
+              className="flex flex-wrap items-center gap-space-3 text-sm"
             >
               <span>Remove @{editing}?</span>
               <Button
@@ -170,13 +170,13 @@ export function VariableDialog({
               </Button>
             </div>
           ) : (
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-space-2">
               {editing !== null && (
                 <Button
                   type="button"
                   onClick={() => setConfirming(true)}
                   variant="ghost"
-                  className="text-danger"
+                  className="text-signal-ink"
                 >
                   Remove
                 </Button>

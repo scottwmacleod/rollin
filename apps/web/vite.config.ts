@@ -6,34 +6,36 @@ import { offlineWorker } from "./scripts/pwa.ts";
 
 const version = process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 7) ?? "dev";
 
-function preloadSpaceGrotesk(): Plugin {
+const CORE_FONTS = [
+  /^assets\/space-grotesk-core-[\w-]+\.woff2$/u,
+  /^assets\/spline-sans-mono-core-[\w-]+\.woff2$/u,
+];
+
+function preloadCoreFonts(): Plugin {
   return {
-    name: "rollin-preload-space-grotesk",
+    name: "rollin-preload-core-fonts",
     apply: "build",
     transformIndexHtml: {
       order: "post",
       handler(_html, { bundle }) {
-        const font = Object.values(bundle ?? {}).find((file) =>
-          /^assets\/space-grotesk-latin-wght-normal-[\w-]+\.woff2$/.test(file.fileName),
-        );
-        if (!font) {
-          throw new Error(
-            "preloadSpaceGrotesk: the Space Grotesk Latin font is missing from the build",
-          );
-        }
-        return [
-          {
+        const files = Object.values(bundle ?? {}).map((file) => file.fileName);
+        return CORE_FONTS.map((pattern) => {
+          const font = files.find((file) => pattern.test(file));
+          if (font === undefined) {
+            throw new Error(`preloadCoreFonts: no font matching ${pattern} in the build`);
+          }
+          return {
             tag: "link",
             attrs: {
               rel: "preload",
-              href: `/${font.fileName}`,
+              href: `/${font}`,
               as: "font",
               type: "font/woff2",
               crossorigin: "",
             },
-            injectTo: "head",
-          },
-        ];
+            injectTo: "head" as const,
+          };
+        });
       },
     },
   };
@@ -42,5 +44,5 @@ function preloadSpaceGrotesk(): Plugin {
 export default defineConfig({
   define: { __APP_VERSION__: JSON.stringify(version) },
   build: { sourcemap: true },
-  plugins: [react(), tailwindcss(), offlineWorker(), preloadSpaceGrotesk()],
+  plugins: [react(), tailwindcss(), offlineWorker(), preloadCoreFonts()],
 });
