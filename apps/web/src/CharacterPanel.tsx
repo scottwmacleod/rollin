@@ -24,9 +24,9 @@ export function CharacterPanel({
   const vars = active === null ? [] : sortedVars(active);
   return (
     <>
-      <aside aria-labelledby="characters-heading" className="flex flex-col gap-3">
-        <div className="flex items-center justify-between gap-2">
-          <h2 id="characters-heading" className="m-0 text-sm font-semibold text-ink-body">
+      <aside aria-labelledby="characters-heading" className="flex flex-col gap-space-3">
+        <div className="flex items-center justify-between gap-space-2">
+          <h2 id="characters-heading" className="m-0 text-sm font-semibold text-ink">
             Characters
           </h2>
           <Button
@@ -41,14 +41,14 @@ export function CharacterPanel({
         </div>
         {roster === null && <div aria-hidden="true" className="min-h-11" />}
         {list.length > 0 && (
-          <ul className="m-0 flex max-h-56 list-none flex-col gap-1 overflow-y-auto p-0">
+          <ul className="m-0 flex max-h-56 list-none flex-col gap-space-1 overflow-y-auto p-0">
             {list.map((character) => (
-              <li key={character.name} className="flex gap-1">
+              <li key={character.name} className="flex gap-space-1">
                 <Button
                   type="button"
                   aria-pressed={character.name === roster?.active}
                   onClick={() => onSwitch(character.name)}
-                  className="press flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-control border border-control-line bg-surface px-3 py-1 text-left hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal-ink aria-pressed:border-control-line aria-pressed:bg-surface-hover"
+                  className="press flex min-h-11 min-w-0 flex-1 items-center gap-space-2 rounded-control border border-ink-muted/75 bg-ground px-space-3 py-space-1 text-left hover:bg-ink/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal-ink aria-pressed:border-ink-muted/75 aria-pressed:bg-ink/5"
                 >
                   <span className="truncate text-sm text-ink">{characterTitle(character)}</span>
                   {character.name === roster?.active && (
@@ -65,12 +65,12 @@ export function CharacterPanel({
         )}
       </aside>
 
-      <aside aria-labelledby="variables-heading" className="flex flex-col gap-3">
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex min-w-0 flex-wrap items-baseline gap-x-2">
+      <aside aria-labelledby="variables-heading" className="flex flex-col gap-space-3">
+        <div className="flex items-center justify-between gap-space-2">
+          <div className="flex min-w-0 flex-wrap items-baseline gap-x-space-2">
             <h2
               id="variables-heading"
-              className="m-0 min-w-0 truncate text-sm font-semibold text-ink-body"
+              className="m-0 min-w-0 truncate text-sm font-semibold text-ink"
             >
               Variables{active === null ? "" : ` · ${characterTitle(active)}`}
             </h2>
@@ -87,12 +87,12 @@ export function CharacterPanel({
           </Button>
         </div>
         {vars.length > 0 && (
-          <ul className="m-0 flex max-h-56 list-none flex-col gap-1 overflow-y-auto p-0">
+          <ul className="m-0 flex max-h-56 list-none flex-col gap-space-1 overflow-y-auto p-0">
             {vars.map(([name, value]) => (
-              <li key={name} className="flex gap-1">
-                <span className="press flex min-h-11 min-w-0 flex-1 items-center justify-between gap-2 rounded-control border border-line bg-surface px-3 py-1 text-sm">
+              <li key={name} className="flex gap-space-1">
+                <span className="press flex min-h-11 min-w-0 flex-1 items-center justify-between gap-space-2 rounded-control border border-line bg-ground px-space-3 py-space-1 text-sm">
                   <span className="truncate text-ink">@{name}</span>
-                  <span className="text-ink-body">{value}</span>
+                  <span className="text-ink">{value}</span>
                 </span>
                 <EditButton label={`Edit @${name}`} onClick={() => onEditVariable(name)} />
               </li>

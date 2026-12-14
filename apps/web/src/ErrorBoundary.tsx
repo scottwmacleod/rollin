@@ -19,7 +19,7 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, { details:
   render() {
     if (this.state.details === null) return this.props.children;
     return (
-      <main className="flex min-h-screen items-center p-4">
+      <main className="flex min-h-screen items-center p-space-4">
         <ErrorNotice details={this.state.details} fatal />
       </main>
     );
@@ -53,7 +53,7 @@ export function UnexpectedErrors() {
 
   if (details === null) return null;
   return (
-    <div className="fixed inset-x-0 bottom-0 z-50 p-4">
+    <div className="fixed inset-x-0 bottom-0 z-50 p-space-4">
       <ErrorNotice details={details} onDismiss={() => setDetails(null)} />
     </div>
   );

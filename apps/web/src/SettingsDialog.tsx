@@ -48,22 +48,22 @@ export function SettingsDialog({
         <HeaderLabel label="Settings" hint={hint} icon={<SettingsIcon />} />
       </DialogTrigger>
       <DialogBackdrop className="scrim fixed inset-0 bg-ground/60" />
-      <DialogContent className="dialog-pop fixed top-1/2 left-1/2 w-dialog -translate-x-1/2 -translate-y-1/2 rounded-surface border border-line-strong bg-surface p-5 text-ink">
-        <DialogTitle className="m-0 text-lg font-semibold">Settings</DialogTitle>
-        <DialogDescription className="mt-1 mb-4 text-sm text-ink-body">
+      <DialogContent className="dialog-pop fixed top-1/2 left-1/2 w-dialog -translate-x-1/2 -translate-y-1/2 rounded-surface border border-line bg-ground p-space-5 text-ink">
+        <DialogTitle className="m-0 text-base font-semibold">Settings</DialogTitle>
+        <DialogDescription className="mt-space-1 mb-space-4 text-sm text-ink">
           Kept in this browser only.
         </DialogDescription>
-        <fieldset className="m-0 flex flex-col gap-2 border-0 p-0">
-          <legend className="mb-2 p-0 text-sm text-ink-body">Dice keypad</legend>
+        <fieldset className="m-0 flex flex-col gap-space-2 border-0 p-0">
+          <legend className="mb-space-2 p-0 text-sm text-ink">Dice keypad</legend>
           {KEYPAD_SETTINGS.map((keypad) => (
-            <label key={keypad} className="flex items-center gap-2 text-sm">
+            <label key={keypad} className="flex items-center gap-space-2 text-sm">
               <input
                 type="radio"
                 name="keypad"
                 value={keypad}
                 checked={settings.keypad === keypad}
                 onChange={() => onChange({ ...settings, keypad })}
-                className="accent-signal"
+                className="accent-signal-ink"
               />
               {KEYPAD_LABELS[keypad]}
               {keypad === "auto" && <span className="text-ink-muted">(on for touch screens)</span>}
@@ -76,12 +76,12 @@ export function SettingsDialog({
           onImported={onImported}
           onAdded={onAdded}
         />
-        <div className="mt-5 flex justify-end">
+        <div className="mt-space-5 flex justify-end">
           <DialogClose render={<Button type="button" variant="primary" size="sm" />}>
             Done
           </DialogClose>
         </div>
-        <div className="mt-4 border-t border-line-strong pt-3 text-center">
+        <div className="mt-space-4 border-t border-line pt-space-3 text-center">
           <SmCredit />
         </div>
       </DialogContent>

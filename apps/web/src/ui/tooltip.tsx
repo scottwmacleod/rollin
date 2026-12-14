@@ -18,7 +18,7 @@ export function Hint({
     <Tooltip delay={HINT_DELAY_MS} type={names ? "label" : "description"}>
       <TooltipTrigger render={children} />
       <TooltipContent
-        className={`hint rounded-control border border-line-strong bg-surface px-2 py-1 text-xs text-ink ${mono ? "font-mono" : "font-sans"}`}
+        className={`hint rounded-control border border-line bg-ground px-space-2 py-space-1 text-xs text-ink ${mono ? "font-mono" : "font-sans"}`}
       >
         {text}
       </TooltipContent>

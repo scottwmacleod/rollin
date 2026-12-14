@@ -58,14 +58,16 @@ export function PaletteResults({
         autoCapitalize="off"
         autoCorrect="off"
         spellCheck={false}
-        className="h-10 max-md:h-11 w-full rounded-control border border-control-line bg-surface-sunken px-3 text-ink placeholder:text-ink-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal-ink"
+        className="h-10 max-md:h-11 w-full rounded-control border border-ink-muted/75 bg-ink/5 px-space-3 text-ink placeholder:text-ink-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal-ink"
       />
-      <p className="m-0 mt-2 px-1 text-xs text-ink-muted">{SCOPE_HINTS[view.scope]}</p>
-      <CommandEmpty className="px-1 py-3 text-sm text-ink-muted">Nothing matches.</CommandEmpty>
-      <CommandList className="mt-2 flex max-h-72 flex-col gap-1 overflow-y-auto">
+      <p className="m-0 mt-space-2 px-space-1 text-xs text-ink-muted">{SCOPE_HINTS[view.scope]}</p>
+      <CommandEmpty className="px-space-1 py-space-3 text-sm text-ink-muted">
+        Nothing matches.
+      </CommandEmpty>
+      <CommandList className="mt-space-2 flex max-h-72 flex-col gap-space-1 overflow-y-auto">
         {groups.map(({ group, rows: items }) => (
           <CommandGroup key={group} className="flex flex-col">
-            <CommandGroupLabel className="px-2 py-1 text-xs font-semibold text-ink-body">
+            <CommandGroupLabel className="px-space-2 py-space-1 text-xs font-semibold text-ink">
               {group}
             </CommandGroupLabel>
             {items.map((row) => (
@@ -74,7 +76,7 @@ export function PaletteResults({
                 value={row.value}
                 label={row.label}
                 disabled={row.disabled}
-                className="flex min-h-9 max-md:min-h-11 items-center gap-3 rounded-control px-2 py-1 text-sm data-[highlighted]:bg-surface-hover data-[highlighted]:outline-2 data-[highlighted]:-outline-offset-2 data-[highlighted]:outline-signal-ink aria-disabled:text-ink-muted"
+                className="flex min-h-9 max-md:min-h-11 items-center gap-space-3 rounded-control px-space-2 py-space-1 text-sm data-[highlighted]:bg-ink/5 data-[highlighted]:outline-2 data-[highlighted]:-outline-offset-2 data-[highlighted]:outline-signal-ink aria-disabled:text-ink-muted"
               >
                 <span className={group === "Commands" ? "" : "font-mono"}>{row.label}</span>
                 {row.detail !== undefined && (

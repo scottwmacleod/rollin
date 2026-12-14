@@ -16,7 +16,7 @@
       "count": 1
     },
     "require-unicode-regexp": {
-      "count": 5
+      "count": 4
     },
     "typescript/no-unnecessary-condition": {
       "count": 4
@@ -26,9 +26,6 @@
     },
     "typescript/promise-function-async": {
       "count": 8
-    },
-    "unicorn/consistent-function-scoping": {
-      "count": 1
     },
     "unicorn/no-array-reduce": {
       "count": 1
@@ -1595,9 +1592,6 @@
       "count": 1
     },
     "node/no-process-env": {
-      "count": 1
-    },
-    "require-unicode-regexp": {
       "count": 1
     }
   },

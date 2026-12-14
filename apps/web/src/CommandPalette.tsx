@@ -44,7 +44,7 @@ export function CommandPalette({
       <DialogBackdrop className="fixed inset-0 bg-ground/60" />
       <DialogContent
         finalFocus={finalFocus}
-        className="fixed top-palette-offset left-1/2 w-palette -translate-x-1/2 rounded-surface border border-line-strong bg-surface p-3 text-ink"
+        className="fixed top-palette-offset left-1/2 w-palette -translate-x-1/2 rounded-surface border border-line bg-ground p-space-3 text-ink"
       >
         <DialogTitle className="sr-only">Command palette</DialogTitle>
         <Suspense fallback={null}>

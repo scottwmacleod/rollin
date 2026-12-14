@@ -99,9 +99,9 @@ export function PresetDialog({
     <Dialog open closeOnOutsidePress={false} onOpenChange={(open) => !open && onClose()}>
       <DialogBackdrop className="scrim fixed inset-0 bg-ground/60" />
       <DialogContent className={OVERLAY}>
-        <form onSubmit={save} className="flex flex-col gap-4">
-          <div className="flex flex-col gap-1">
-            <DialogTitle className="m-0 text-lg font-semibold">
+        <form onSubmit={save} className="flex flex-col gap-space-4">
+          <div className="flex flex-col gap-space-1">
+            <DialogTitle className="m-0 text-base font-semibold">
               {editing === null ? "New preset" : `Edit ${editing}`}
             </DialogTitle>
             <DialogDescription className="m-0 text-sm text-ink-muted">
@@ -112,9 +112,9 @@ export function PresetDialog({
           <Field
             name="name"
             invalid={nameError === null ? undefined : true}
-            className="flex flex-col gap-1"
+            className="flex flex-col gap-space-1"
           >
-            <FieldLabel className="text-sm text-ink-body">Name</FieldLabel>
+            <FieldLabel className="text-sm text-ink">Name</FieldLabel>
             <Input
               value={name}
               onValueChange={setName}
@@ -127,7 +127,7 @@ export function PresetDialog({
               className={FIELD}
             />
             {nameError !== null && (
-              <FieldError match className="text-sm text-danger">
+              <FieldError match className="text-sm text-signal-ink">
                 {nameError}
               </FieldError>
             )}
@@ -143,25 +143,25 @@ export function PresetDialog({
             )}
           </Field>
 
-          <fieldset className="m-0 flex flex-col gap-2 border-0 p-0">
-            <legend className="mb-1 p-0 text-sm text-ink-body">Scope</legend>
-            <label className="flex items-center gap-2 text-sm">
+          <fieldset className="m-0 flex flex-col gap-space-2 border-0 p-0">
+            <legend className="mb-space-1 p-0 text-sm text-ink">Scope</legend>
+            <label className="flex items-center gap-space-2 text-sm">
               <input
                 type="radio"
                 name="scope"
                 value="character"
-                className="accent-signal"
+                className="accent-signal-ink"
                 checked={scope === "character"}
                 onChange={() => setScope("character")}
               />
               Only {characterTitle(character)}
             </label>
-            <label className="flex items-center gap-2 text-sm">
+            <label className="flex items-center gap-space-2 text-sm">
               <input
                 type="radio"
                 name="scope"
                 value="global"
-                className="accent-signal"
+                className="accent-signal-ink"
                 checked={scope === "global"}
                 onChange={() => setScope("global")}
               />
@@ -172,9 +172,9 @@ export function PresetDialog({
           <Field
             name="formula"
             invalid={formulaProblem === null ? undefined : true}
-            className="flex flex-col gap-1"
+            className="flex flex-col gap-space-1"
           >
-            <FieldLabel className="text-sm text-ink-body">Formula</FieldLabel>
+            <FieldLabel className="text-sm text-ink">Formula</FieldLabel>
             <Input
               value={formula}
               onValueChange={setFormula}
@@ -187,18 +187,18 @@ export function PresetDialog({
               className={FIELD}
             />
             {formulaProblem !== null && (
-              <FieldError match className="text-sm text-danger">
+              <FieldError match className="text-sm text-signal-ink">
                 {errorText({ kind: "formula", hints: [], ...formulaProblem })}
               </FieldError>
             )}
             {caret && (
               <span
                 aria-hidden="true"
-                className="block overflow-x-auto whitespace-pre font-mono text-sm text-ink-body"
+                className="block overflow-x-auto whitespace-pre font-mono text-sm text-ink"
               >
                 {caret[0]}
                 {"\n"}
-                <span className="text-danger">{caret[1]}</span>
+                <span className="text-signal-ink">{caret[1]}</span>
               </span>
             )}
           </Field>
@@ -207,7 +207,7 @@ export function PresetDialog({
             <div
               role="group"
               aria-label="Confirm delete"
-              className="flex items-center gap-3 text-sm"
+              className="flex items-center gap-space-3 text-sm"
             >
               <span>Delete {editing}?</span>
               <Button
@@ -224,13 +224,13 @@ export function PresetDialog({
               </Button>
             </div>
           ) : (
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-space-2">
               {editing !== null && (
                 <Button
                   type="button"
                   onClick={() => setConfirming(true)}
                   variant="ghost"
-                  className="text-danger"
+                  className="text-signal-ink"
                 >
                   Delete
                 </Button>
