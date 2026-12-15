@@ -108,6 +108,8 @@ For a whole-product pass, `/fix-layout-shift` finds and fixes layout shift on a 
 
 Vercel's `web-design-guidelines` skill ([vercel-labs/agent-skills](https://github.com/vercel-labs/agent-skills)) checks UI code against Vercel's [Web Interface Guidelines](https://vercel.com/design/guidelines): focus, touch, forms, motion, copy and dark mode. Run `/web-design-guidelines` on the changed UI files before opening a UI PR, and fix the findings that hold up. Where it disagrees with a product's own rules (sentence case, `and` over `&`, Australian English), the product's rules win.
 
+Before a launch, or before merging a large UI branch, run `/prep-for-prod` (`.claude/skills/prep-for-prod/`, our own skill): one find-and-fix pass over performance, accessibility, touch devices, empty states and share images, ending in a table of what it fixed and what it left for Scott.
+
 ### Where friction goes
 
 AI makes it cheap to ship the first version that works. Keep it cheap for everything except the choices Scott lives with, and judge a new tool, skill or workflow by what it does for a product's output, not by how popular it is ([AI for UI mental models](https://aiforui.dev/mental-models), 2026-12-09).
