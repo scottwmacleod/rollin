@@ -1,6 +1,7 @@
 import {
   type KeyboardEvent,
   type ReactNode,
+  memo,
   type Ref,
   useEffect,
   useLayoutEffect,
@@ -24,7 +25,15 @@ import {
 } from "./ui";
 import { useScrollEdges } from "./useScrollEdges";
 
-function EntryItem({
+const RENDER_COUNT = "__rollinLogRenders";
+
+function countLogRender() {
+  if (import.meta.env.MODE === "e2e") {
+    Reflect.set(globalThis, RENDER_COUNT, Number(Reflect.get(globalThis, RENDER_COUNT) ?? 0) + 1);
+  }
+}
+
+function EntryRow({
   entry,
   fresh,
   presets,
@@ -33,6 +42,7 @@ function EntryItem({
   fresh: boolean;
   presets: PresetPlace;
 }) {
+  countLogRender();
   const { report } = entry;
   return (
     <TreeItem value={`entry-${entry.id}`}>
@@ -61,6 +71,8 @@ function EntryItem({
     </TreeItem>
   );
 }
+
+const EntryItem = memo(EntryRow);
 
 const EXAMPLES = ["1d20+5", "4d6kh3", "1d20+5, 2d6+3"];
 

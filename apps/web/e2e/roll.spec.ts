@@ -862,3 +862,26 @@ test("the empty log offers example rolls that roll when tapped", async ({ page }
   await expect(log).toContainText("total 15");
   await expect(page.getByRole("button", { name: "Roll 4d6kh3" })).toHaveCount(0);
 });
+
+test("a new roll re-renders only the rows that change, not the whole log", async ({ page }) => {
+  await page.goto("/");
+  const formula = page.getByLabel("Formula");
+  const rows = page.getByRole("tree", { name: "Roll log" }).getByRole("treeitem");
+  async function roll(count: number) {
+    await formula.fill("1d20");
+    await formula.press("Enter");
+    await expect(rows).toHaveCount(count);
+  }
+  await roll(1);
+  await roll(2);
+  await roll(3);
+  await roll(4);
+  await roll(5);
+  await roll(6);
+
+  await page.evaluate(() => Reflect.set(globalThis, "__rollinLogRenders", 0));
+  await roll(7);
+
+  const renders = await page.evaluate(() => Number(Reflect.get(globalThis, "__rollinLogRenders")));
+  expect(renders).toBeLessThan(5);
+});
