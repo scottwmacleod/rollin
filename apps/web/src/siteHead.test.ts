@@ -41,6 +41,24 @@ describe("index.html head", () => {
     const imageExists = await Bun.file(new URL("apps/web/public/og-image.png", repoRoot)).exists();
     expect(imageExists).toBe(true);
   });
+
+  it("names one canonical address so shared links and search results agree", async () => {
+    expect.hasAssertions();
+    const html = await readText("apps/web/index.html");
+    expect(html).toContain('<link rel="canonical" href="https://rollin.scottmacleod.co/" />');
+  });
+
+  it("paints the installed app's splash in the current dark ground, matching theme-color", async () => {
+    expect.hasAssertions();
+    const html = await readText("apps/web/index.html");
+    const dark =
+      /<meta name="theme-color" content="(?<dark>#[0-9A-F]{6})" media="\(prefers-color-scheme: dark\)" \/>/u.exec(
+        html,
+      )?.groups?.dark;
+    const manifest: unknown = JSON.parse(await readText("apps/web/public/manifest.webmanifest"));
+    expect(dark).toBe("#0A0A0A");
+    expect(manifest).toMatchObject({ background_color: dark, theme_color: dark });
+  });
 });
 
 describe("vercel headers", () => {

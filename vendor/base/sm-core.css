@@ -233,7 +233,9 @@
   transition: border-color var(--sm-duration-enter) var(--sm-ease-out), color var(--sm-duration-enter) var(--sm-ease-out);
 }
 
-.sm-credit:hover { border-color: var(--sm-piece); color: var(--sm-ink-body); }
+@media (hover: hover) and (pointer: fine) {
+  .sm-credit:hover { border-color: var(--sm-piece); color: var(--sm-ink-body); }
+}
 .sm-credit:focus-visible { outline: 2px solid var(--sm-signal-ink); outline-offset: 2px; }
 
 @media (forced-colors: active) {
