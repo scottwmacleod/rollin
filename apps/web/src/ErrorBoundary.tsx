@@ -19,7 +19,7 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, { details:
   render() {
     if (this.state.details === null) return this.props.children;
     return (
-      <main className="flex min-h-screen items-center p-space-4">
+      <main className="flex min-h-dvh items-center p-space-4">
         <ErrorNotice details={this.state.details} fatal />
       </main>
     );
