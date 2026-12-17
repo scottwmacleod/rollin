@@ -19,6 +19,7 @@ Scott owns the suite and doesn't read code. Make technical decisions yourself an
 - Fill in the PR template. CI, build and tool changes include before and after numbers from real runs.
 - PRs squash-merge automatically once the required check `ci` passes. Dependabot minor and patch updates do too; majors wait for Scott.
 - To stop a PR merging on its own, label it `hold`. Auto-merge stays off while the label is on, and comes back when it is removed.
+- A PR that changes the files deciding what may merge (`.github/`, `.claude/` settings and hooks, `hk.pkl`, `package.json`, lint configs and baselines, `REVIEW.md`, and the product's check scripts or frozen tests) gets `hold` automatically, so Scott looks before it merges. The list is `gate-paths` in `.github/workflows/auto-merge.yml`. Only Scott removes that label: Claude pushes as Scott, so without it Claude could loosen the checks on its own PRs.
 - One small PR per change.
 - Every behaviour change uses `/tdd`: a failing test comes first.
 - The main flow for new work: `/grill-with-docs` to agree what to build (it keeps `CONTEXT.md` and `docs/adr/` current), then `/to-spec` and `/to-tickets` for anything bigger than one session, then `/implement` per ticket with `/clear` between tickets. Keep the grilling, spec and tickets in one unbroken context, and compact at a phase boundary rather than past about 150k tokens. A product's `docs/agents/implement.md` holds its `/implement` rules.
@@ -28,7 +29,7 @@ Scott owns the suite and doesn't read code. Make technical decisions yourself an
 ## After you open a PR
 
 - Before you push, run `/code-review` on the branch and fix the findings that hold up. It reads `CLAUDE.md`.
-- The `claude-review` workflow runs Claude's code-review plugin on each PR, on Scott's Max plan (the `CLAUDE_CODE_OAUTH_TOKEN` secret). Each inline finding fails the check; fix them and push, and the next push passes because the plugin reviews a PR once. Dependabot PRs and drafts skip it.
+- The `claude-review` workflow has a fresh Claude session review every push to a PR, on Scott's Max plan (the `CLAUDE_CODE_OAUTH_TOKEN` secret), following `REVIEW.md`. Each Important finding is an inline comment and fails the check; nits (five at most) go in one summary comment and don't. Fix the Important ones, or reply on the comment to say why it stands, and push. The check fails if the token is missing. Dependabot PRs and drafts skip it.
 - Look after the PR until it merges with the built-in `/steward <n>`: failing checks, merge conflicts and review comments. Follow [`looking-after-prs.md`](looking-after-prs.md), including when to stop and hand it back.
 - The flow, in public and private repos alike: `/tdd` to build, commit, `/code-review`, `/pr` to write and open the PR, then `/steward <n>` to watch it until it merges. In a cloud session, subscribe to the PR's activity instead of `/steward`. Don't use `/ship`: it writes its own PR description instead of `/pr`'s, and in a public repo it commits nothing.
 - When the same review comment turns up on two PRs, make it a rule in its own PR: shared rules here (in all three products), product rules in the product's `CLAUDE.md`, PR-handling rules in `looking-after-prs.md`. Delete a rule that stops earning its place.
@@ -70,31 +71,7 @@ Scott owns the suite and doesn't read code. Make technical decisions yourself an
 
 ## Claude Code settings
 
-Each repo's `.claude/settings.json` keeps its own allow list but includes at least this deny list. The repo copy is what protects cloud sessions and other machines, which don't read `~/.claude/settings.json`:
-
-```json
-"deny": [
-  "Bash(git push *--force*)",
-  "Bash(git push * -f *)",
-  "Bash(git push *+*)",
-  "Bash(git push *--delete*)",
-  "Bash(git push * :*)",
-  "Bash(git push * main)",
-  "Bash(git push *:main*)",
-  "Bash(git push * master)",
-  "Bash(git reset --hard*)",
-  "Bash(git clean *)",
-  "Bash(git branch -D *)",
-  "Bash(gh repo *)",
-  "Bash(gh release *)",
-  "Bash(gh secret *)",
-  "Bash(gh api *protection*)",
-  "Bash(gh api *secrets*)",
-  "Bash(gh api *-X *)",
-  "Bash(gh api *--method*)",
-  "Bash(rm -rf *)"
-]
-```
+Each repo's `.claude/settings.json` keeps a deny list of destructive git and `gh` commands, and the `check-edit.sh` hook. They protect local sessions and single-repo cloud sessions. Threads in a claude.ai Project don't load them, so there the branch rules, `ci`, `claude-review` and the automatic `hold` are what stop a bad merge.
 
 ## Agent skills
 
@@ -102,13 +79,11 @@ Matt Pocock's skills come from the `mattpocock-skills` plugin, enabled in each r
 
 ### UI skills
 
-Emil Kowalski's UI and animation skills ([emilkowalski/skills](https://github.com/emilkowalski/skills)). Use them for UI and motion work. Motion uses CSS or WAAPI only, never an animation library.
+Emil Kowalski's UI and animation skills ([emilkowalski/skills](https://github.com/emilkowalski/skills)) cover UI and motion work. Motion uses CSS or WAAPI only, never an animation library. A new UI library still needs Scott's yes, whatever `/pick-ui-library` suggests.
 
-For a whole-product pass, `/fix-layout-shift` finds and fixes layout shift on a slow connection, and `/interrupt-ui` checks that every animation can be interrupted halfway. Before suggesting a new UI library, `/pick-ui-library` names one from a curated list; adding it still needs Scott's yes.
+Run `/web-design-guidelines` on the changed UI files before opening a UI PR, and fix the findings that hold up. Where it disagrees with a product's own rules (sentence case, `and` over `&`, Australian English), the product's rules win.
 
-Vercel's `web-design-guidelines` skill ([vercel-labs/agent-skills](https://github.com/vercel-labs/agent-skills)) checks UI code against Vercel's [Web Interface Guidelines](https://vercel.com/design/guidelines): focus, touch, forms, motion, copy and dark mode. Run `/web-design-guidelines` on the changed UI files before opening a UI PR, and fix the findings that hold up. Where it disagrees with a product's own rules (sentence case, `and` over `&`, Australian English), the product's rules win.
-
-Before a launch, or before merging a large UI branch, run `/prep-for-prod` (`.claude/skills/prep-for-prod/`, our own skill): one find-and-fix pass over performance, accessibility, touch devices, empty states and share images, ending in a table of what it fixed and what it left for Scott.
+Run `/prep-for-prod` (our own skill) before a launch or before merging a large UI branch.
 
 ### Where friction goes
 
