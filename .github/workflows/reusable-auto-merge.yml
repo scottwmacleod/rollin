@@ -50,7 +50,7 @@ jobs:
           GATE_PATHS: ${{ inputs.gate-paths }}
         run: |
           if [ "$HELD" != true ] && [ "$ACTION" != unlabeled ] && [ -n "$GATE_PATHS" ]; then
-            files=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/files?per_page=100" --jq '.[].filename')
+            files=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/files?per_page=100" --jq '.[] | .filename, (.previous_filename // empty)')
             gates=$(printf '%s\n' "$files" | grep -E "$GATE_PATHS" || true)
             if [ -n "$gates" ]; then
               echo "This PR changes files that decide whether a PR may merge:"
