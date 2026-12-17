@@ -32,8 +32,8 @@ jobs:
           TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
         run: |
           if [ -z "$TOKEN" ]; then
-            echo "CLAUDE_CODE_OAUTH_TOKEN isn't set, so this PR gets no Claude review."
-            echo "set=false" >> "$GITHUB_OUTPUT"
+            echo "::error title=No reviewer::CLAUDE_CODE_OAUTH_TOKEN isn't set, so nobody reviewed this PR. Add the secret, then re-run this check."
+            exit 1
           else
             echo "set=true" >> "$GITHUB_OUTPUT"
             echo "started=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"
@@ -48,10 +48,15 @@ jobs:
         if: steps.token.outputs.set == 'true'
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
-          plugin_marketplaces: "https://github.com/anthropics/claude-plugins-official.git"
-          plugins: "code-review@claude-plugins-official"
-          prompt: "/code-review:code-review --comment ${{ github.repository }}/pull/${{ github.event.pull_request.number }}"
-          claude_args: '--allowedTools "mcp__github_inline_comment__create_inline_comment"'
+          prompt: |
+            Review pull request number ${{ github.event.pull_request.number }} in ${{ github.repository }} as a fresh reviewer. You didn't write it, and this push may differ from any you saw before.
+
+            Read REVIEW.md and CLAUDE.md, then the whole diff with `gh pr diff ${{ github.event.pull_request.number }}`. Read a changed file in full when the diff alone can't settle a finding.
+
+            Sort each finding into Important or Nit, as REVIEW.md defines them. Post each Important finding once, as an inline comment with mcp__github_inline_comment__create_inline_comment (confirmed: true), naming the file and line it rests on. Earlier review comments are on the PR: don't post a finding again if it's fixed, or if a reply there explains why it stands.
+
+            Never post a nit inline. Put at most five nits in one `gh pr comment` under the heading "Nits". If there's nothing Important, say so in that same comment. Keep every comment short and plain.
+          claude_args: '--allowedTools "mcp__github_inline_comment__create_inline_comment,Bash(gh pr diff:*),Bash(gh pr view:*),Bash(gh pr comment:*),Read,Glob,Grep"'
 
       - name: Fail on new findings
         if: steps.token.outputs.set == 'true'
@@ -62,8 +67,8 @@ jobs:
         run: |
           findings=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR/comments?per_page=100" \
             --jq "[.[] | select(.user.type == \"Bot\" and .created_at >= \"$STARTED\")] | length")
-          echo "Claude left $findings inline findings on this run."
+          echo "Claude left $findings Important findings on this run."
           if [ "$findings" -gt 0 ]; then
-            echo "::error::Claude's review found $findings issues. Fix them and push; the next push passes this check."
+            echo "::error::Claude's review found $findings Important issues. Fix them and push; the next push gets a fresh review."
             exit 1
           fi
