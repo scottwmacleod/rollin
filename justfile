@@ -1,5 +1,5 @@
 # Local gates; `check` runs the same gates as the required `ci` check
-# (.github/workflows/ci.yml). Needs Bun 1.4.5 (the version in package.json's
+# (.github/workflows/ci.yml). Needs Bun 1.5.0 (the version in package.json's
 # packageManager).
 
 check: web-check

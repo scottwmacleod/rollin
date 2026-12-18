@@ -69,7 +69,7 @@ describe("parseBackup", () => {
         data: { ...sample, rollLog: [{ id: 1, input: "d20" }, good] },
       }),
     );
-    if (!parsed.ok || parsed.backup.kind !== "full") return expect.fail("expected a full backup");
+    if (!parsed.ok || parsed.backup.kind !== "full") throw new Error("expected a full backup");
     expect(parsed.backup.data.rollLog).toEqual<unknown>([good]);
   });
 
@@ -78,7 +78,7 @@ describe("parseBackup", () => {
     await storage.set("rollLog", [{ id: 1, input: "d6", report: { error: { message: "x" } } }]);
     const backup = await buildBackup(storage, { rollLog: true });
     const parsed = parseBackup(JSON.stringify(backup));
-    if (!parsed.ok || parsed.backup.kind !== "full") return expect.fail("expected a full backup");
+    if (!parsed.ok || parsed.backup.kind !== "full") throw new Error("expected a full backup");
     expect(parsed.backup.data.rollLog).toHaveLength(1);
   });
 
@@ -99,7 +99,7 @@ describe("parseBackup", () => {
     };
     const parsed = parseBackup(old, 2, upgrades);
     expect(parsed.ok).toBe(true);
-    if (!parsed.ok || parsed.backup.kind !== "full") return expect.fail("expected a full backup");
+    if (!parsed.ok || parsed.backup.kind !== "full") throw new Error("expected a full backup");
     expect(parsed.backup.version).toBe(2);
     expect(parsed.backup.data.globalPresets).toEqual({ fireball: "8d6" });
     expect(parsed.backup.data.characters.active).toBe("mira");
@@ -126,7 +126,7 @@ describe("parseBackup", () => {
     });
     const parsed = parseBackup(v1);
     expect(parsed.ok).toBe(true);
-    if (!parsed.ok || parsed.backup.kind !== "full") return expect.fail("expected a full backup");
+    if (!parsed.ok || parsed.backup.kind !== "full") throw new Error("expected a full backup");
     expect(parsed.backup).toMatchObject({ version: 2, exportedAt: "2026-01-02T00:00:00.000Z" });
     expect(parsed.backup.data).toMatchObject(sample);
     expect(parsed.backup.data.rollLog).toHaveLength(1);
@@ -140,7 +140,7 @@ describe("parseBackup", () => {
       data: { ...sample, settings: { theme: "dark" } },
     });
     const parsed = parseBackup(v1);
-    if (!parsed.ok || parsed.backup.kind !== "full") return expect.fail("expected a full backup");
+    if (!parsed.ok || parsed.backup.kind !== "full") throw new Error("expected a full backup");
     expect(parsed.backup.data.settings).toEqual({ keypad: "auto" });
   });
 
@@ -165,7 +165,7 @@ describe("parseBackup", () => {
     });
     const parsed = parseBackup(text);
     expect(parsed.ok).toBe(true);
-    if (!parsed.ok || parsed.backup.kind !== "partial") return expect.fail("expected partial");
+    if (!parsed.ok || parsed.backup.kind !== "partial") throw new Error("expected partial");
     expect(parsed.backup.data).toEqual({
       characters: [{ name: "mira", vars: { str: 3 }, presets: { attack: "1d20" } }],
       globalPresets: { fireball: "8d6" },
@@ -412,7 +412,7 @@ describe("Add", () => {
         data: { globalPresets: { x: "d4" } },
       }),
     );
-    if (!full.ok || !partial.ok) return expect.fail("expected both to parse");
+    if (!full.ok || !partial.ok) throw new Error("expected both to parse");
     expect(incomingOf(full.backup)).toEqual({
       characters: [ch("a")],
       globalPresets: { x: "d4" },
@@ -605,7 +605,7 @@ describe("Add", () => {
         },
       }),
     );
-    if (!file.ok) return expect.fail("expected it to parse");
+    if (!file.ok) throw new Error("expected it to parse");
     const incoming = incomingOf(file.backup);
     expect(incoming.characters.map((c) => c.name)).toEqual(["grog", "borin"]);
     expect(incoming.characters[0]?.vars).toEqual({ str: 1 });

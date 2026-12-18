@@ -12,7 +12,7 @@ The rules every sm_ repo shares are in [`docs/agents/sm-conventions.md`](docs/ag
 
 `bun lint` also loads `@shadcn/lint` for Tailwind classes: unknown classes, raw palette colours and arbitrary values fail. When no scale step fits, name the size in `ui/tokens.json` and map it in `@theme inline` in `apps/web/src/index.css`; don't allow-list it.
 
-`test/setup.ts` adds the `vi` and `expect` helpers Bun lacks, and `test/vitest.d.ts` types them. Bun resolves `./foo` to `foo.tsx` when `Foo.tsx` sits beside `foo.ts`, so import such a module with its `.ts` extension.
+Test files import from `vitest`, which Bun builds in; `bunfig.toml` restores mocks, stubbed globals and environment variables before each test, and `test/vitest.d.ts` loads the Bun and `vitest` types. Bun resolves `./foo` to `foo.tsx` when `Foo.tsx` sits beside `foo.ts`, so import such a module with its `.ts` extension.
 
 One scale (`apps/web/src/scale.test.ts`): margins, padding, gaps and offsets use only the `space-1` to `space-8` tokens; text is `text-xs`, `text-sm`, `text-base` or `text-2xl` (12, 14, 16, 24px); the theme has five colours (`ground`, `ink`, `ink-muted`, `line`, `signal-ink`), with hovers, tints and control borders as opacity steps of them. The wordmark keeps its logo vermilion.
 

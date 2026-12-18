@@ -50,14 +50,6 @@
       }
     },
     {
-      "files": ["test/setup.ts"],
-      "rules": {
-        "bun/no-side-effects-on-import": "off",
-        "vitest/require-hook": "off",
-        "vitest/require-top-level-describe": "off"
-      }
-    },
-    {
       "files": ["apps/web/src/ui/**"],
       "rules": {
         "no-restricted-imports": "off"

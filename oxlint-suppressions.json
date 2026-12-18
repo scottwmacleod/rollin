@@ -911,20 +911,11 @@
     "require-unicode-regexp": {
       "count": 1
     },
-    "typescript/consistent-return": {
-      "count": 8
-    },
-    "typescript/no-confusing-void-expression": {
-      "count": 1
-    },
     "typescript/no-unsafe-type-assertion": {
       "count": 4
     },
     "unicorn/consistent-function-scoping": {
       "count": 2
-    },
-    "vitest/no-conditional-expect": {
-      "count": 8
     },
     "vitest/no-conditional-in-test": {
       "count": 34
@@ -1437,9 +1428,6 @@
   "apps/web/src/storage/indexeddb.test.ts": {
     "no-empty-function": {
       "count": 1
-    },
-    "typescript/no-confusing-void-expression": {
-      "count": 2
     },
     "unicorn/no-useless-undefined": {
       "count": 1
@@ -2046,32 +2034,9 @@
       "count": 2
     }
   },
-  "test/setup.ts": {
-    "no-await-in-loop": {
-      "count": 2
-    },
-    "no-promise-executor-return": {
-      "count": 1
-    },
-    "node/no-process-env": {
-      "count": 5
-    },
-    "promise/prefer-await-to-callbacks": {
-      "count": 1
-    },
-    "typescript/no-dynamic-delete": {
-      "count": 2
-    },
-    "typescript/strict-void-return": {
-      "count": 1
-    }
-  },
   "test/vitest.d.ts": {
     "import/unambiguous": {
       "count": 1
-    },
-    "typescript/method-signature-style": {
-      "count": 8
     }
   },
   "ui/generate-tokens.mjs": {
