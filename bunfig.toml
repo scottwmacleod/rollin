@@ -2,6 +2,8 @@
 __APP_VERSION__ = "\"dev\""
 
 [test]
-preload = ["./test/setup.ts"]
+restoreMocks = true
+unstubEnvs = true
+unstubGlobals = true
 randomize = true
 pathIgnorePatterns = ["apps/web/e2e/**"]

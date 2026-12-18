@@ -14,7 +14,7 @@
     "tokens:check": "bun ui/generate-tokens.mjs --check",
     "typecheck": "bun run --workspaces typecheck",
     "typecheck:tsc": "bun run --workspaces typecheck:tsc",
-    "lint": "bun apps/web/scripts/copy-tokens.mjs && bun x bun@1.4.5-canary.20261120.1 lint --no-script && biome lint . && bun fmt --no-script --check . && bun vendor/base/tooling/lint/no-comments.mjs",
+    "lint": "bun apps/web/scripts/copy-tokens.mjs && bun lint --no-script && biome lint . && bun fmt --no-script --check . && bun vendor/base/tooling/lint/no-comments.mjs",
     "format": "bun fmt --no-script .",
     "test": "bun test --parallel",
     "build": "bun run --filter rollin-web build",
@@ -25,11 +25,11 @@
   "devDependencies": {
     "@biomejs/biome": "2.6.11",
     "@shadcn/lint": "0.2.5",
-    "@types/bun": "1.4.5",
+    "@types/bun": "npm:bun-types@1.5.0",
     "typescript": "7.0.2"
   },
   "engines": {
-    "bun": ">=1.4.5"
+    "bun": ">=1.5.0"
   },
-  "packageManager": "bun@1.4.5"
+  "packageManager": "bun@1.5.0"
 }
