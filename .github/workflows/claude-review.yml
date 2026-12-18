@@ -58,9 +58,10 @@ jobs:
             Never post a nit inline. Put at most five nits in one `gh pr comment` under the heading "Nits". If there's nothing Important, say so in that same comment. Keep every comment short and plain.
           claude_args: '--allowedTools "mcp__github_inline_comment__create_inline_comment,Bash(gh pr diff:*),Bash(gh pr view:*),Bash(gh pr comment:*),Read,Glob,Grep"'
 
-      - name: Fail on new findings
+      - name: Report findings
         if: steps.token.outputs.set == 'true'
         env:
+          BLOCK_ON_FINDINGS: "false"
           GH_TOKEN: ${{ github.token }}
           STARTED: ${{ steps.token.outputs.started }}
           PR: ${{ github.event.pull_request.number }}
@@ -69,6 +70,9 @@ jobs:
             --jq "[.[] | select(.user.type == \"Bot\" and .created_at >= \"$STARTED\")] | length")
           echo "Claude left $findings Important findings on this run."
           if [ "$findings" -gt 0 ]; then
-            echo "::error::Claude's review found $findings Important issues. Fix them and push; the next push gets a fresh review."
-            exit 1
+            if [ "$BLOCK_ON_FINDINGS" = true ]; then
+              echo "::error::Claude's review found $findings Important issues. Fix them and push; the next push gets a fresh review."
+              exit 1
+            fi
+            echo "::warning::Claude's review found $findings Important issues. The review runs comment-only until Scott lets it block merges."
           fi
