@@ -1,0 +1,9 @@
+# Git hooks run on Bun, without hk
+
+Bun 1.5's `bun fmt --staged` and `bun lint --staged --fix` format and lint only the staged files and stage the fixes again, which is what hk was for. Scott chose on 19 Dec 2026 to try dropping hk on rollin first.
+
+- `vendor/base/tooling/hooks/pre-commit` and `pre-push` are short shell scripts. `hk.pkl`, `sm.pkl`, the vendored `hk/Config.pkl` and `fallback.mjs` are gone.
+- Before, a machine without hk (every cloud session) got a fallback that checked without fixing. Now every machine gets the same hook, and it fixes.
+- A one-file commit's pre-commit takes about 0.4 s, against about 0.9 s for the commands hk ran (which linted the whole repo). With 20 staged files it is 0.5 s against 0.7 s.
+- hk stashed unstaged changes. Bun instead stops when a file has both staged and unstaged changes, and names the file.
+- When this holds up, planning-poker and scottmacleod.co follow, and `sm-conventions.md` changes in all three.

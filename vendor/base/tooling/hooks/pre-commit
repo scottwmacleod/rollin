@@ -1,4 +1,9 @@
 #!/bin/sh
-if command -v hk >/dev/null 2>&1; then exec hk run pre-commit "$@"; fi
-if command -v node >/dev/null 2>&1; then exec node "$(dirname "$0")/fallback.mjs" pre-commit "$@"; fi
-exec bun "$(dirname "$0")/fallback.mjs" pre-commit "$@"
+set -e
+cd "$(git rev-parse --show-toplevel)"
+staged=$(git diff --cached --name-only --diff-filter=ACMR)
+[ -n "$staged" ] || exit 0
+bun fmt --no-script --staged
+bun lint --no-script --staged --fix --pass-on-unpruned-suppressions
+echo "$staged" | xargs bun --bun x biome lint --no-errors-on-unmatched
+echo "$staged" | xargs bun vendor/base/tooling/lint/no-comments.mjs
