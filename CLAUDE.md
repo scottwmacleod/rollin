@@ -22,7 +22,7 @@ The weekly `tsc fallback` workflow runs `bun run typecheck:tsc`, so a gap betwee
 
 Colour, type, spacing, radius and motion come from the sm-core copy (`vendor/base/sm-core.css` and `sm-tailwind.css`). Only rollin's own sizes live in `ui/tokens.json`, which generates `--rollin-*` variables in `ui/tokens.css`; `bun run tokens:check` fails if they drift.
 
-Git hooks are plain shell scripts in `vendor/base/tooling/hooks/`, with no hk (Scott, 19 Dec 2026: rollin trials this before the other products; it wins over the hk line in `sm-conventions.md`). Pre-commit runs `bun fmt --staged` and `bun lint --staged --fix`, which fix and stage again only the staged files, then Biome and the no-comments check on them. A file with both staged and unstaged changes stops the commit: stage the rest or stash it. `--pass-on-unpruned-suppressions` lets a commit through when a suppression belongs to a file outside it; the full `bun run lint` still fails on one.
+Git hooks follow `sm-conventions.md` (Bun's staged checks, no hk; rollin tried them first, ADR-0031). `--pass-on-unpruned-suppressions` lets a commit through when a lint suppression belongs to a file outside it; the full `bun run lint` still fails on one.
 
 Pre-push runs `check` with one change: `e2e:changed` runs only the browser tests a push can reach. A change to any file outside the list in `apps/web/scripts/e2e-select.ts` (docs, CI config, unit tests, lint config) runs every browser test; a change to spec files only runs those specs; a push of only listed files runs none. Anything not on the list counts as reaching the app, so add to it only files the built app can't load. CI always runs every browser test.
 
