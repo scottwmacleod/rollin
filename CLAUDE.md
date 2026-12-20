@@ -8,7 +8,7 @@ The rules every sm_ repo shares are in [`docs/agents/sm-conventions.md`](docs/ag
 
 ## Definition of done
 
-`bun run check` passes (`just check` runs the same): the design-token drift check, typecheck, `bun lint`, Biome (CSS), `bun fmt`, `bun test` and Playwright with axe. It's the one command to check your own PR, and takes about 1.5 minutes locally, most of it the 155 browser tests. In a cloud session, set `PW_CHROMIUM_PATH=/opt/pw-browsers/chromium` first. Only `apps/web/src/ui` may import `@ui-sdk/*`; `no-restricted-imports` in `.oxlintrc.json` enforces it. The parity fixtures in `packages/engine/fixtures/parity` are frozen; a change that alters one is a change to the engine's behaviour.
+`bun run check` passes: the design-token drift check, typecheck, `bun lint`, Biome (CSS), `bun fmt`, `bun test` and Playwright with axe. It's the one command to check your own PR, and takes about 1.5 minutes locally, most of it the 155 browser tests. In a cloud session, set `PW_CHROMIUM_PATH=/opt/pw-browsers/chromium` first. Only `apps/web/src/ui` may import `@ui-sdk/*`; `no-restricted-imports` in `.oxlintrc.json` enforces it. The parity fixtures in `packages/engine/fixtures/parity` are frozen; a change that alters one is a change to the engine's behaviour.
 
 `bun lint` also loads `@shadcn/lint` for Tailwind classes: unknown classes, raw palette colours and arbitrary values fail. When no scale step fits, name the size in `ui/tokens.json` and map it in `@theme inline` in `apps/web/src/index.css`; don't allow-list it.
 
