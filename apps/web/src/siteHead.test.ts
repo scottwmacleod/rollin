@@ -72,8 +72,10 @@ describe("vercel headers", () => {
         { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
         {
           key: "Content-Security-Policy",
-          value: "frame-ancestors 'self' https://scottmacleod.co https://www.scottmacleod.co",
+          value:
+            "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'self' https://scottmacleod.co https://www.scottmacleod.co; upgrade-insecure-requests",
         },
+        { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" },
         { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
         {
           key: "Permissions-Policy",
