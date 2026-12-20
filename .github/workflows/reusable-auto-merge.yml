@@ -7,6 +7,10 @@ on:
         description: A PR with this label never gets auto-merge.
         type: string
         default: hold
+      gate-paths:
+        description: Extended regex for the files that decide whether a PR may merge (CI, Claude settings and hooks, check scripts, lint baselines, frozen tests). A PR that changes one gets the hold label, so a person looks before it merges. Removing the label lets it merge; a later push checks again. Empty holds nothing.
+        type: string
+        default: ""
     secrets:
       merge-token:
         description: Fine-grained token that turns on auto-merge, so the merge starts workflows on main.
@@ -35,13 +39,27 @@ jobs:
       contents: write
       pull-requests: write
     steps:
-      - name: Hold or auto-merge
+      - name: Hold gate changes, otherwise auto-merge
         env:
           PR_URL: ${{ github.event.pull_request.html_url }}
+          PR: ${{ github.event.pull_request.number }}
+          ACTION: ${{ github.event.action }}
           GH_TOKEN: ${{ secrets.merge-token || secrets.SM_MERGE_TOKEN || github.token }}
           HELD: ${{ contains(github.event.pull_request.labels.*.name, inputs.hold-label || 'hold') }}
           HOLD_LABEL: ${{ inputs.hold-label || 'hold' }}
+          GATE_PATHS: ${{ inputs.gate-paths }}
         run: |
+          if [ "$HELD" != true ] && [ "$ACTION" != unlabeled ] && [ -n "$GATE_PATHS" ]; then
+            files=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/files?per_page=100" --jq '.[] | .filename, (.previous_filename // empty)')
+            gates=$(printf '%s\n' "$files" | grep -E "$GATE_PATHS" || true)
+            if [ -n "$gates" ]; then
+              echo "This PR changes files that decide whether a PR may merge:"
+              printf '%s\n' "$gates"
+              gh api "repos/$GITHUB_REPOSITORY/issues/$PR/labels" -f "labels[]=$HOLD_LABEL" > /dev/null
+              echo "::notice title=Held for review::Labelled $HOLD_LABEL. Remove the label to let it merge."
+              HELD=true
+            fi
+          fi
           if [ "$HELD" = true ]; then
             echo "Labelled $HOLD_LABEL: auto-merge stays off."
             if [ -n "$(gh pr view "$PR_URL" --json autoMergeRequest --jq '.autoMergeRequest // empty')" ]; then
