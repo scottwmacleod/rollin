@@ -47,5 +47,5 @@ export function nameProblem(raw: string, roster: Roster, editing: string | null)
   );
   return clash === undefined
     ? null
-    : `There's already a character called ${clash.title ?? clash.name}.`;
+    : `There’s already a character called ${clash.title ?? clash.name}.`;
 }

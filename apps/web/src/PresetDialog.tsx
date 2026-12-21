@@ -138,7 +138,7 @@ export function PresetDialog({
             )}
             {shadows && (
               <span className="text-sm text-ink-muted">
-                This character's '{stored}' will be rolled instead of the global one.
+                This character’s ‘{stored}’ will be rolled instead of the global one.
               </span>
             )}
           </Field>

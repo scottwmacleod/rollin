@@ -36,7 +36,7 @@ export const FORMULA_HELP: readonly HelpSection[] = [
     title: "Rerolls and exploding dice",
     rows: [
       { formula: "4d6r1", meaning: "Reroll any 1, once" },
-      { formula: "4d6rr1", meaning: "Keep rerolling until it isn't a 1" },
+      { formula: "4d6rr1", meaning: "Keep rerolling until it isn’t a 1" },
       { formula: "3d6!", meaning: "A die that rolls its highest face rolls again" },
       { formula: "3d6!!", meaning: "Like !, but the extra rolls add into one die" },
     ],

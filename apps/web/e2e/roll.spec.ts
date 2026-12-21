@@ -467,7 +467,7 @@ test("with storage blocked the app still rolls and says the log won't be kept", 
     Object.defineProperty(window, "indexedDB", { value: undefined });
   });
   await page.goto("/");
-  await expect(page.getByText(/won't be kept/)).toBeVisible();
+  await expect(page.getByText(/won’t be kept/)).toBeVisible();
   await rollOnce(page, "d20");
   await expect(page.getByRole("tree", { name: "Roll log" })).toContainText("d20");
 });

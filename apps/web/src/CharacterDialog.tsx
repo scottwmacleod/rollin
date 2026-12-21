@@ -108,7 +108,7 @@ export function CharacterDialog({
             <DialogDescription className="m-0 text-sm text-ink-muted">
               {editing === null
                 ? "A character keeps its own variables and presets. Creating one switches to it."
-                : "Change this character's name or rules, export it to a file, or delete it with its variables and presets."}
+                : "Change this character’s name or rules, export it to a file, or delete it with its variables and presets."}
             </DialogDescription>
           </div>
 

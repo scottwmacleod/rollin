@@ -83,10 +83,10 @@ export function parseBackup(
   try {
     file = JSON.parse(text);
   } catch {
-    return fail("That file isn't valid JSON, so it can't be a rollin backup.");
+    return fail("That file isn’t valid JSON, so it can’t be a rollin backup.");
   }
   if (!isRecord(file) || file.format !== BACKUP_FORMAT) {
-    return fail("That file isn't a rollin backup.");
+    return fail("That file isn’t a rollin backup.");
   }
   let version = file.version;
   if (typeof version !== "number" || !Number.isInteger(version) || version < 1) {
@@ -100,7 +100,7 @@ export function parseBackup(
   let upgraded: Json = file;
   while (version < current) {
     const step = upgrades[version];
-    if (step === undefined) return fail(`That backup's format (${version}) isn't supported.`);
+    if (step === undefined) return fail(`That backup’s format (${version}) isn’t supported.`);
     upgraded = step(upgraded);
     version += 1;
   }
@@ -108,7 +108,7 @@ export function parseBackup(
   const data = upgraded.data;
   if (upgraded.kind === "full") {
     if (!isRecord(data) || !isRecord(data.characters)) {
-      return fail("That backup is missing its characters, so it can't be read.");
+      return fail("That backup is missing its characters, so it can’t be read.");
     }
     const tally: Tally = { skipped: 0 };
     const clean: BackupData = {
@@ -465,12 +465,12 @@ export function describeAdd(c: AddCounts): string {
     );
   }
   const replaced = list(c.charactersReplaced, c.presetsReplaced);
-  if (replaced.length > 0) parts.push(`replaced ${replaced.join(" and ")} with the file's`);
+  if (replaced.length > 0) parts.push(`replaced ${replaced.join(" and ")} with the file’s`);
   const kept = c.charactersKept + c.presetsKept;
   if (kept > 0) parts.push(`kept ${kept} of yours`);
   if (c.skipped > 0) {
     parts.push(
-      `skipped ${c.skipped} with ${c.skipped === 1 ? "a name" : "names"} rollin can't use`,
+      `skipped ${c.skipped} with ${c.skipped === 1 ? "a name" : "names"} rollin can’t use`,
     );
   }
   if (parts.length === 0) return "Nothing to add. You already have everything in that file.";
@@ -479,7 +479,7 @@ export function describeAdd(c: AddCounts): string {
 }
 
 export function describeSkipped(n: number): string {
-  return n > 0 ? ` ${plural(n, "name")} rollin can't use ${n === 1 ? "was" : "were"} skipped.` : "";
+  return n > 0 ? ` ${plural(n, "name")} rollin can’t use ${n === 1 ? "was" : "were"} skipped.` : "";
 }
 
 export interface Summary {

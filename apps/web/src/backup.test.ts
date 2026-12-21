@@ -265,7 +265,7 @@ describe("parseBackup", () => {
     });
     expect(data.globalPresets).toEqual({ fireball: "8d6" });
     expect(skipped).toBe(4);
-    expect(describeSkipped(4)).toBe(" 4 names rollin can't use were skipped.");
+    expect(describeSkipped(4)).toBe(" 4 names rollin can’t use were skipped.");
     expect(describeSkipped(0)).toBe("");
   });
 
@@ -472,7 +472,7 @@ describe("Add", () => {
     expect(roster.active).toBe("grog");
     expect(globalPresets.house).toBe("d8");
     expect(describeAdd(counts)).toBe(
-      "Added 1 character and 1 global preset; replaced 1 character and 1 global preset with the file's.",
+      "Added 1 character and 1 global preset; replaced 1 character and 1 global preset with the file’s.",
     );
   });
 
@@ -617,7 +617,7 @@ describe("Add", () => {
     const { roster, counts } = addToSaved(saved, incoming, none);
     expect(roster.characters.map((c) => c.name)).toEqual(["grog", "mira", "borin"]);
     expect(describeAdd(counts)).toBe(
-      "Added 1 character; kept 2 of yours; skipped 2 with names rollin can't use.",
+      "Added 1 character; kept 2 of yours; skipped 2 with names rollin can’t use.",
     );
   });
 
