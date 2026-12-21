@@ -7,3 +7,4 @@ Bun 1.5's `bun fmt --staged` and `bun lint --staged --fix` format and lint only 
 - A one-file commit's pre-commit takes about 0.4 s, against about 0.9 s for the commands hk ran (which linted the whole repo). With 20 staged files it is 0.5 s against 0.7 s.
 - hk stashed unstaged changes. Bun instead stops when a file has both staged and unstaged changes, and names the file.
 - When this holds up, planning-poker and scottmacleod.co follow, and `sm-conventions.md` changes in all three.
+- 21 Dec 2026: pre-commit dropped `--fix` from `bun lint`. Bun applies every fixable finding in a staged file, including the ones `oxlint-suppressions.json` holds back, so a one-word change rewrote code nobody touched and broke the typecheck. Formatting still fixes; lint only checks.

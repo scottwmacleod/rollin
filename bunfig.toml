@@ -7,3 +7,6 @@ unstubEnvs = true
 unstubGlobals = true
 randomize = true
 pathIgnorePatterns = ["apps/web/e2e/**"]
+
+[install]
+minimumReleaseAge = "3d"

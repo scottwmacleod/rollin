@@ -25,7 +25,7 @@ Each issue may carry one line in its body: `**Touches:** ` followed by comma-sep
 1. **Branch.** `agent/<n>-<slug>` from fresh `origin/main`, in its own checkout. In T3, start builders with `delegate_task` (call `orchestrator_capabilities` once per thread first), which gives each its own checkout; do not run `git worktree add` there. Outside T3, use the `Agent` tool with `isolation: "worktree"`.
 2. **Build.** Implement with `/tdd`, running single tests as you go, and commit on the branch. Whoever builds (the main thread or a builder subagent) never touches the issue labels.
 3. **Verify (main thread).** The main thread runs these on the finished branch and reads the output; a subagent saying "tests pass" is not evidence:
-   - `just web-check` (token drift, typecheck, Biome, bun test, Playwright with axe)
+   - `bun run check` (token drift, typecheck, `bun lint`, Biome, `bun fmt`, `bun test`, Playwright with axe)
    - then reads the diff against every acceptance criterion. If anything fails or is missing, fix it and verify again.
 4. **Review.** Run `/code-review` once on the finished branch. Running it in a fresh subagent that returns findings only is worth it when the main thread wrote the code, because a clean context reads the diff as a reviewer would.
    - **Clear** means no correctness, standards or spec findings. Nits do not block; ignore them, or file `needs-triage` issues if they matter.
@@ -63,7 +63,7 @@ Why: Anthropic found that mandatory delegation and fixed sub-agent roles cost mo
 
 ## Prerequisites
 
-The loop never installs tools. If a ticket needs one that is missing (`just`, ...), swap `ready-for-agent` for `needs-info`, comment which tool, and move on. Tools currently expected: `just`, the Node version in `.nvmrc`, and Bun (typecheck).
+The loop never installs tools. If a ticket needs one that is missing, swap `ready-for-agent` for `needs-info`, comment which tool, and move on. Tools currently expected: Bun, at the version in `package.json`'s `packageManager`.
 
 ## Permissions
 
