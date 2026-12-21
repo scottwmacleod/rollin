@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
@@ -23,13 +23,16 @@ describe("pre-commit hook", () => {
   });
 
   afterEach(() => {
+    if (!existsSync(tree)) return;
     run(root, "git", "worktree", "remove", "--force", tree);
     rmSync(path.join(tree, ".."), { recursive: true, force: true });
   });
 
   it("leaves suppressed lint findings alone in a file it commits", () => {
     const file = path.join(tree, app);
-    const edited = readFileSync(file, "utf8").replace("won't be kept", "won’t be kept");
+    const original = readFileSync(file, "utf8");
+    const edited = original.replace("won't be kept", "won’t be kept");
+    expect(edited).not.toBe(original);
     writeFileSync(file, edited);
     run(tree, "git", "add", app);
 
