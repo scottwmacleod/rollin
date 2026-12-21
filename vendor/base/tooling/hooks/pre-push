@@ -1,3 +1,5 @@
 #!/bin/sh
 cd "$(git rev-parse --show-toplevel)" || exit 1
-exec bun run --silent pre-push
+script=check
+if grep -q '"pre-push":' package.json; then script=pre-push; fi
+exec bun run --silent "$script"
