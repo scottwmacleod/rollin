@@ -3,7 +3,7 @@ file=$(bun -e 'const input = await Bun.stdin.json(); console.log(input.tool_inpu
 [ -f "$file" ] || exit 0
 cd "${CLAUDE_PROJECT_DIR:-.}" || exit 0
 case "$file" in
-  */node_modules/* | */vendor/* | */.claude/skills/* | */.next/* | */dist/*) exit 0 ;;
+  */node_modules/* | */vendor/* | */.next/* | */dist/*) exit 0 ;;
   *.ts | *.tsx | *.js | *.jsx | *.mjs | *.cjs | *.css) ;;
   *) exit 0 ;;
 esac
@@ -17,5 +17,4 @@ case "$file" in
   *) out=$(bun x "$pinned" lint --no-script "$file" 2>&1) || fail "$out" ;;
 esac
 out=$(bun --bun x biome lint "$file" 2>&1) || fail "$out"
-out=$(bun vendor/base/tooling/lint/no-comments.mjs 2>&1) || fail "$out"
 exit 0

@@ -22,7 +22,7 @@ jobs:
       typecheck-command: bun run typecheck
       e2e: true
       e2e-shards: 3
-      skip-paths: '^(docs/|skills-lock\.json$|LICENSE$|[^/]+\.md$)'
+      skip-paths: '^(docs/|LICENSE$|[^/]+\.md$)'
 
   budgets:
     uses: ./.github/workflows/reusable-budgets.yml
