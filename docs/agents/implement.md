@@ -35,7 +35,7 @@ Each issue may carry one line in its body: `**Touches:** ` followed by comma-sep
 7. **Wait.** The main thread waits for CI, never a subagent. In T3 call `link_pull_request` on the new PR, then `watch_pull_request`, and end the turn; call `unwatch_pull_request` once the PR is merged or abandoned. Outside T3 poll `gh pr view <n> --json state,statusCheckRollup`. Do not use `sleep` loops or `gh pr checks --watch` where the harness forbids waiting.
 8. **Resolve.**
    - `MERGED`: `git fetch origin` (every branch is cut from `origin/main`, so local `main` is never needed), then go back to the queue.
-   - Branch behind `main`: (strict protection; merge queue is unavailable on user-owned repos) `gh pr update-branch`, wait again, auto-merge stays enabled.
+   - Branch behind `main`: nothing to do, the branch doesn't have to be up to date. If it conflicts, merge `origin/main` into it, then verify (step 3) again.
    - `hold` label on: the PR waits for a human. It is not stuck; leave it and go back to the queue.
    - Infrastructure failure (runner error, network): `gh run rerun --failed`, at most 2 times.
    - Real failure: read the logs, fix, push, verify (step 3) again. Maximum 3 attempts.
