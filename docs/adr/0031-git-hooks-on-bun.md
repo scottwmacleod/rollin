@@ -8,3 +8,4 @@ Bun 1.5's `bun fmt --staged` and `bun lint --staged --fix` format and lint only 
 - hk stashed unstaged changes. Bun instead stops when a file has both staged and unstaged changes, and names the file.
 - When this holds up, planning-poker and scottmacleod.co follow, and `sm-conventions.md` changes in all three.
 - 21 Dec 2026: pre-commit dropped `--fix` from `bun lint`. Bun applies every fixable finding in a staged file, including the ones `oxlint-suppressions.json` holds back, so a one-word change rewrote code nobody touched and broke the typecheck. Formatting still fixes; lint only checks.
+- 22 Dec 2026: the no-comments check is gone (ADR-0021), so pre-commit runs formatting, `bun lint` and Biome.

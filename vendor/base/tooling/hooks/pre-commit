@@ -6,4 +6,3 @@ staged=$(git diff --cached --name-only --diff-filter=ACMR)
 bun fmt --no-script --staged
 bun lint --no-script --staged --pass-on-unpruned-suppressions
 echo "$staged" | xargs bun --bun x biome lint --no-errors-on-unmatched
-echo "$staged" | xargs bun vendor/base/tooling/lint/no-comments.mjs
