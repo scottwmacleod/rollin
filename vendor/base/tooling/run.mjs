@@ -46,7 +46,7 @@ function filesOnDisk() {
 }
 
 function runScript(name) {
-  const remembers = !process.env.CI && (name === "check" || name === "pre-push");
+  const remembers = !process.env.CI && name === "check";
   const before = remembers ? filesOnDisk() : "";
   const folder = pinnedBunFolder();
   const bun = folder === null ? process.execPath : join(folder, "bun");
@@ -72,7 +72,11 @@ function pushAlreadyPassed() {
   return commits.length > 0 && commits.every((commit) => trees.includes(git(["rev-parse", `${commit}^{tree}`])));
 }
 
-const [command] = process.argv.slice(2);
+const [command, ...options] = process.argv.slice(2);
+if (options.some((option) => option !== "--no-script")) {
+  console.error(`"${command}" takes no options here, but got: ${options.join(" ")}. Run the tool itself on Bun ${wanted}.`);
+  process.exit(1);
+}
 if (command === "--bun-folder") {
   console.log(pinnedBunFolder() ?? "");
 } else if (command === "--already-passed") {

@@ -1,5 +1,13 @@
 import { spawnSync } from "node:child_process";
-import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  cpSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
@@ -45,6 +53,8 @@ describe("running the checks", () => {
     const scripts = {
       check: "bun vendor/base/tooling/run.mjs check",
       "check:all": "printf x >> .git/ran && test ! -f broken",
+      "pre-push": "bun vendor/base/tooling/run.mjs pre-push",
+      "pre-push:all": "printf x >> .git/ran && test ! -f broken",
     };
     write(
       "package.json",
@@ -88,5 +98,26 @@ describe("running the checks", () => {
     expect(check()).not.toBe(0);
     expect(push()).not.toBe(0);
     expect(timesChecked()).toBe(2);
+  });
+
+  it("doesn't count a passing pre-push, which can skip browser tests", () => {
+    expect(push()).toBe(0);
+    expect(push()).toBe(0);
+    expect(timesChecked()).toBe(2);
+  });
+
+  it("runs on the pinned Bun when the installed one is older", () => {
+    const folder = "home/.cache/sm-bun/99.0.0";
+    mkdirSync(path.join(repo, folder), { recursive: true });
+    const script = `#!/bin/sh\nprintf x >> .git/pinned\nexec "${process.execPath}" "$@"\n`;
+    writeFileSync(path.join(repo, folder, "bun"), script, { mode: 0o755 });
+    const pkg = readFileSync(path.join(repo, "package.json"), "utf8");
+    write("package.json", pkg.replace(`bun@${process.versions.bun}`, "bun@99.0.0"));
+    expect(run(repo, ["env", `HOME=${repo}/home`, "bun", "run", "check"]).status).toBe(0);
+    expect(existsSync(path.join(repo, ".git/pinned"))).toBe(true);
+  });
+
+  it("refuses options it would otherwise drop", () => {
+    expect(run(repo, ["bun", "run", "check", "--fix"]).status).toBe(1);
   });
 });
