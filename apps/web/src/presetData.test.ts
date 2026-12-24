@@ -55,7 +55,7 @@ describe("changing presets and characters together", () => {
       [PRESETS_KEY]: { hit: "d20" },
       [CHARACTERS_KEY]: aria,
     });
-    fake.failing.add(PRESETS_KEY);
+    fake.failing.add(CHARACTERS_KEY);
     await saved.changePresetData((data) =>
       presetSaved(
         data,
@@ -64,6 +64,21 @@ describe("changing presets and characters together", () => {
       ),
     );
     expect(fake.peek(PRESETS_KEY)).toStrictEqual({ hit: "d20" });
+    expect(saved.state().kept).toBe(false);
+  });
+
+  it("keeps a preset on its character when saving it for everyone fails", async () => {
+    expect.hasAssertions();
+    const { fake, saved } = await startedWith({ [CHARACTERS_KEY]: aria });
+    fake.failing.add(PRESETS_KEY);
+    await saved.changePresetData((data) =>
+      presetSaved(
+        data,
+        { character: "aria", name: "sneak", scope: "global", formula: "3d6" },
+        { name: "sneak", scope: "character" },
+      ),
+    );
+    expect(fake.peek(CHARACTERS_KEY)).toStrictEqual(aria);
     expect(saved.state().kept).toBe(false);
   });
 

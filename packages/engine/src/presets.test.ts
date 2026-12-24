@@ -83,7 +83,7 @@ describe("preset name properties (from the former Rust property tests)", () => {
         if (!("name" in checked)) return;
         expect(checked.name).toBe(checked.name.toLowerCase());
         const report = roll(raw, () => 1, { globalPresets: { [checked.name]: "2d6+1" } });
-        if ("ok" in report) expect(report.ok.preset).toEqual([checked.name, "2d6+1"]);
+        expect(report).toMatchObject({ ok: { preset: [checked.name, "2d6+1"] } });
       }),
     );
   });

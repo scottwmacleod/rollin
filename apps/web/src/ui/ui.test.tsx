@@ -1,5 +1,8 @@
+import { readdirSync, readFileSync, statSync } from "node:fs";
+import { join, relative, sep } from "node:path";
+
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, test } from "vitest";
 
 import { Button } from "./index";
 
@@ -37,4 +40,20 @@ describe("button variants", () => {
     );
     expect(html).toContain('class="cn-button cn-button-variant-ghost w-full"');
   });
+});
+
+function sourceFiles(dir: string): string[] {
+  return readdirSync(dir).flatMap((name) => {
+    const path = join(dir, name);
+    return statSync(path).isDirectory() ? sourceFiles(path) : [path];
+  });
+}
+
+test("only the component layer imports ui-sdk", () => {
+  const src = join(__dirname, "..");
+  const offenders = sourceFiles(src)
+    .filter((f) => /\.(ts|tsx)$/.test(f) && !f.endsWith(".test.tsx"))
+    .filter((f) => !relative(src, f).startsWith(`ui${sep}`))
+    .filter((f) => readFileSync(f, "utf8").includes("@ui-sdk/"));
+  expect(offenders).toEqual([]);
 });

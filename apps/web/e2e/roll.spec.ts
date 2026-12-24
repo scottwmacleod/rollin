@@ -172,6 +172,13 @@ for (const scheme of ["light", "dark"] as const) {
     await expect(log.getByRole("treeitem").first()).not.toHaveAttribute("aria-expanded");
     await expect(log.getByRole("treeitem").first()).toContainText("2d6 4 5 + 3");
 
+    await page.keyboard.press("ArrowDown");
+    await expect(log.getByRole("treeitem").nth(1)).toBeFocused();
+    await page.keyboard.press("ArrowDown");
+    await expect(log.getByRole("treeitem").nth(1)).toBeFocused();
+    await page.keyboard.press("ArrowUp");
+    await expect(log.getByRole("treeitem").first()).toBeFocused();
+
     const results = await (await axe(page)).analyze();
     expect(results.violations).toEqual([]);
 
@@ -800,5 +807,6 @@ test("a new roll re-renders only the rows that change, not the whole log", async
   await roll(7);
 
   const renders = await page.evaluate(() => Number(Reflect.get(globalThis, "__rollinLogRenders")));
+  expect(renders).toBeGreaterThan(0);
   expect(renders).toBeLessThan(5);
 });

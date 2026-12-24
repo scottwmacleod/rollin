@@ -181,3 +181,17 @@ describe("variables", () => {
     );
   });
 });
+
+describe("limits while rolling", () => {
+  test("explosions that take a roll past 10,000 dice stop it", () => {
+    const formula = Array.from({ length: 10 }, () => "1000d2!").join("+");
+    const everyDieExplodesOnce = Array.from({ length: 10_001 }, (_, i) => ({
+      sides: 2,
+      face: 2 - (i % 2),
+    }));
+    expect(failure(roll(formula, scriptedDice(everyDieExplodesOnce))).error).toMatchObject({
+      kind: "limit_exceeded",
+      cap: "dice_per_roll",
+    });
+  });
+});

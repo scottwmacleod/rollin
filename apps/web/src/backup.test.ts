@@ -424,6 +424,12 @@ describe("Add", () => {
     expect(describeAdd(counts)).toBe("Added 1 character and 1 global preset; kept 2 of yours.");
   });
 
+  it("keep mine changes nothing for the clash", () => {
+    const { roster, globalPresets } = addToSaved(saved, incoming, all("keep-mine"));
+    expect(roster.characters[0]).toEqual(saved.roster.characters[0]);
+    expect(globalPresets.house).toBe("d6");
+  });
+
   it("take the file's replaces in place, whole, without mixing variables", () => {
     const { roster, globalPresets, counts } = addToSaved(saved, incoming, all("take-theirs"));
     expect(roster.characters[0]).toEqual(ch("grog", { str: 9 }));

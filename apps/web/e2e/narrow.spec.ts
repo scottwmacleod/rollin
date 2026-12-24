@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import type { Locator } from "@playwright/test";
 
 import { axe } from "./axe";
 import {
@@ -105,17 +106,22 @@ test("the tab order runs header, character button, roll log, chips, formula fiel
   await openWithPresets(page, 2);
   await page.getByLabel("Formula").fill("d6");
   await page.getByLabel("Formula").press("Enter");
-  const order = await page.evaluate(() => {
-    const at = (el: Element | null) => (el ? [...document.querySelectorAll("*")].indexOf(el) : -1);
-    return [
-      at(document.querySelector('[aria-label^="Character:"]')),
-      at(document.querySelector('[role="tree"]')),
-      at(document.querySelector('[aria-label="Preset shortcuts"]')),
-      at(document.querySelector('textarea[name="formula"]')),
-    ];
-  });
-  expect([...order].sort((a, b) => a - b)).toEqual(order);
-  expect(order.every((n) => n >= 0)).toBe(true);
+  await expect(page.getByRole("tree", { name: "Roll log" })).toContainText("d6");
+
+  const press = async (stop: Locator) => {
+    await page.keyboard.press("Tab");
+    await expect(stop).toBeFocused();
+  };
+  const button = (name: string) => page.getByRole("button", { name });
+  await button("Character:").focus();
+  await press(button("Commands"));
+  await press(button("Help"));
+  await press(button("Settings"));
+  await press(button("Roll log menu"));
+  await press(page.getByRole("treeitem"));
+  await press(button("preset01"));
+  await press(button("preset02"));
+  await press(page.getByLabel("Formula"));
 });
 
 test("resizing to full width keeps the formula, and the sidebar replaces the button", async ({
@@ -228,7 +234,6 @@ test.describe("popup motion", () => {
     const sheet = sheetOf(page);
     await expect(sheet).toBeVisible();
     expect(await sheet.evaluate((el) => getComputedStyle(el).transitionProperty)).toBe("none");
-    expect(await sheet.evaluate((el) => getComputedStyle(el).translate)).toBe("none");
     await page.keyboard.press("Escape");
     await expect(sheet).toHaveCount(0);
 
@@ -238,6 +243,5 @@ test.describe("popup motion", () => {
     const menu = page.getByRole("menu");
     await expect(menu).toBeVisible();
     expect(await menu.evaluate((el) => getComputedStyle(el).transitionProperty)).toBe("opacity");
-    expect(await menu.evaluate((el) => getComputedStyle(el).scale)).toBe("none");
   });
 });

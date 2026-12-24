@@ -89,6 +89,13 @@ test.describe("half the screen", () => {
   keepsHalfTheScreen("a tall phone", 915);
 });
 
+test("no shortcut hints show on a touch screen, however wide", async ({ page }) => {
+  await page.setViewportSize({ width: 900, height: 800 });
+  await page.goto("/");
+  await expect(page.getByRole("button", { name: "Commands" })).not.toContainText(/⌘|Ctrl/);
+  await expect(page.getByRole("button", { name: "Settings" })).not.toContainText(/⌘|Ctrl/);
+});
+
 test("Save as preset is in a menu beside the formula field and opens the dialog filled in", async ({
   page,
 }) => {

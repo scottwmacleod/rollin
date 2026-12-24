@@ -405,11 +405,7 @@ test("dice-free expressions match an independent exact-integer oracle", () => {
       const want = oracle(g);
       const got = roll(text, fromSeeds([0]));
       if (typeof want === "bigint") {
-        if ("ok" in got) expect(BigInt(got.ok.rolls[0]?.total ?? 0)).toBe(want);
-        else
-          expect(got.error).toMatchObject({
-            error: { kind: expect.stringMatching(/syntax|overflow/) },
-          });
+        expect(ok(got).map((r) => BigInt(r.total))).toStrictEqual([want]);
       } else if (want === "zero") {
         expect(got).toMatchObject({ error: { error: { kind: "division_by_zero" } } });
       } else {
