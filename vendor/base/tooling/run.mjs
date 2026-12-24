@@ -1,0 +1,84 @@
+import { execFileSync, spawnSync } from "node:child_process";
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { homedir, tmpdir } from "node:os";
+import { delimiter, join } from "node:path";
+
+const git = (args, env = process.env) =>
+  execFileSync("git", args, { encoding: "utf8", env, stdio: ["ignore", "pipe", "ignore"] }).trim();
+
+const { packageManager } = JSON.parse(readFileSync("package.json", "utf8"));
+const wanted = packageManager.replace("bun@", "");
+
+function pinnedBunFolder() {
+  if (Bun.semver.order(Bun.version, wanted) >= 0) return null;
+  const folder = join(homedir(), ".cache", "sm-bun", wanted);
+  if (existsSync(join(folder, "bun"))) return folder;
+  console.error(`This repo needs Bun ${wanted} and this is ${Bun.version}. Fetching ${wanted} for this command.`);
+  const found = execFileSync(process.execPath, ["x", `bun@${wanted}`, "-e", "console.log(process.execPath)"], {
+    cwd: tmpdir(),
+    encoding: "utf8",
+    stdio: ["ignore", "pipe", "inherit"],
+  }).trim();
+  mkdirSync(folder, { recursive: true });
+  for (const name of ["bunx", "bun"]) {
+    rmSync(join(folder, name), { force: true });
+    symlinkSync(found, join(folder, name));
+  }
+  return folder;
+}
+
+const passedFile = () => git(["rev-parse", "--git-path", "sm-passed-checks"]);
+const passed = () => (existsSync(passedFile()) ? readFileSync(passedFile(), "utf8").split("\n").filter(Boolean) : []);
+
+function filesOnDisk() {
+  const folder = mkdtempSync(join(tmpdir(), "sm-index-"));
+  const index = join(folder, "index");
+  try {
+    copyFileSync(git(["rev-parse", "--git-path", "index"]), index);
+    const env = { ...process.env, GIT_INDEX_FILE: index };
+    git(["add", "--all"], env);
+    return git(["write-tree"], env);
+  } catch {
+    return "";
+  } finally {
+    rmSync(folder, { recursive: true, force: true });
+  }
+}
+
+function runScript(name) {
+  const remembers = !process.env.CI && (name === "check" || name === "pre-push");
+  const before = remembers ? filesOnDisk() : "";
+  const folder = pinnedBunFolder();
+  const bun = folder === null ? process.execPath : join(folder, "bun");
+  const path = folder === null ? process.env.PATH : `${folder}${delimiter}${process.env.PATH}`;
+  const { status, error } = spawnSync(bun, ["run", `${name}:all`], {
+    env: { ...process.env, PATH: path },
+    stdio: "inherit",
+  });
+  if (error) throw error;
+  if (status === 0 && before !== "" && before === filesOnDisk()) {
+    const others = passed().filter((tree) => tree !== before);
+    writeFileSync(passedFile(), `${[before, ...others].slice(0, 50).join("\n")}\n`);
+  }
+  return status ?? 1;
+}
+
+function pushAlreadyPassed() {
+  const commits = readFileSync(0, "utf8")
+    .split("\n")
+    .map((line) => line.split(" ")[1])
+    .filter((commit) => commit && !/^0+$/.test(commit));
+  const trees = passed();
+  return commits.length > 0 && commits.every((commit) => trees.includes(git(["rev-parse", `${commit}^{tree}`])));
+}
+
+const [command] = process.argv.slice(2);
+if (command === "--bun-folder") {
+  console.log(pinnedBunFolder() ?? "");
+} else if (command === "--already-passed") {
+  const skip = pushAlreadyPassed();
+  if (skip) console.log("These exact files already passed the checks here, so the push doesn't run them again.");
+  process.exit(skip ? 0 : 1);
+} else {
+  process.exit(runScript(command));
+}
