@@ -46,13 +46,13 @@ function filesOnDisk() {
   }
 }
 
-function runScript(name) {
+function runScript(name, args = ["run", `${name}:all`]) {
   const remembers = !process.env.CI && name === "check";
   const before = remembers ? filesOnDisk() : "";
   const folder = pinnedBunFolder();
   const bun = folder === null ? process.execPath : join(folder, "bun");
   const path = folder === null ? process.env.PATH : `${folder}${delimiter}${process.env.PATH}`;
-  const { status, error } = spawnSync(bun, ["run", `${name}:all`], {
+  const { status, error } = spawnSync(bun, args, {
     env: { ...process.env, PATH: path },
     stdio: "inherit",
   });
@@ -74,9 +74,13 @@ function pushAlreadyPassed() {
   return commits.length > 0 && commits.every((commit) => trees.includes(git(["rev-parse", `${commit}^{tree}`])));
 }
 
-const [command, ...options] = process.argv.slice(2);
-if (options.some((option) => option !== "--no-script")) {
-  console.error(`"${command}" takes no options here, but got: ${options.join(" ")}. Run the tool itself on Bun ${wanted}, such as "bun lint --no-script --fix".`);
+const [command, ...given] = process.argv.slice(2);
+const options = given.filter((option) => option !== "--no-script");
+if (command === "lint" && options.length > 0) {
+  process.exit(runScript(command, ["lint", "--no-script", ...options]));
+}
+if (options.length > 0) {
+  console.error(`"${command}" takes no options here, but got: ${options.join(" ")}.`);
   process.exit(1);
 }
 if (command === "--bun-folder") {

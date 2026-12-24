@@ -53,6 +53,7 @@ describe("running the checks", () => {
     const scripts = {
       check: "bun vendor/base/tooling/run.mjs check",
       "check:all": "printf x >> .git/ran && test ! -f broken && test ! -f .git/broken",
+      lint: "bun vendor/base/tooling/run.mjs lint",
       "pre-push": "bun vendor/base/tooling/run.mjs pre-push",
       "pre-push:all": "printf x >> .git/ran && test ! -f broken",
     };
@@ -115,15 +116,27 @@ describe("running the checks", () => {
     expect(timesChecked()).toBe(2);
   });
 
-  it("runs on the pinned Bun when the installed one is older", () => {
+  const usePinnedBun = (body: string) => {
     const folder = "home/.cache/sm-bun/99.0.0";
     mkdirSync(path.join(repo, folder), { recursive: true });
-    const script = `#!/bin/sh\nprintf x >> .git/pinned\nexec "${process.execPath}" "$@"\n`;
-    writeFileSync(path.join(repo, folder, "bun"), script, { mode: 0o755 });
+    writeFileSync(path.join(repo, folder, "bun"), `#!/bin/sh\n${body}\n`, { mode: 0o755 });
     const pkg = readFileSync(path.join(repo, "package.json"), "utf8");
     write("package.json", pkg.replace(`bun@${process.versions.bun}`, "bun@99.0.0"));
-    expect(run(repo, ["env", `HOME=${repo}/home`, "bun", "run", "check"]).status).toBe(0);
+  };
+  const withPinnedBun = (...args: string[]) =>
+    run(repo, ["env", `HOME=${repo}/home`, "bun", ...args]);
+
+  it("runs on the pinned Bun when the installed one is older", () => {
+    usePinnedBun(`printf x >> .git/pinned\nexec "${process.execPath}" "$@"`);
+    expect(withPinnedBun("run", "check").status).toBe(0);
     expect(existsSync(path.join(repo, ".git/pinned"))).toBe(true);
+  });
+
+  it("hands lint options to the pinned Bun's own linter", () => {
+    usePinnedBun('echo "$@"');
+    const { status, stdout } = withPinnedBun("run", "lint", "--no-script", "--fix");
+    expect(status).toBe(0);
+    expect(stdout).toBe("lint --no-script --fix");
   });
 
   it("refuses options it would otherwise drop", () => {
