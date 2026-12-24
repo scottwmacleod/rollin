@@ -52,7 +52,7 @@ describe("running the checks", () => {
     cpSync(path.join(root, tooling), path.join(repo, tooling), { recursive: true });
     const scripts = {
       check: "bun vendor/base/tooling/run.mjs check",
-      "check:all": "printf x >> .git/ran && test ! -f broken",
+      "check:all": "printf x >> .git/ran && test ! -f broken && test ! -f .git/broken",
       "pre-push": "bun vendor/base/tooling/run.mjs pre-push",
       "pre-push:all": "printf x >> .git/ran && test ! -f broken",
     };
@@ -98,6 +98,15 @@ describe("running the checks", () => {
     expect(check()).not.toBe(0);
     expect(push()).not.toBe(0);
     expect(timesChecked()).toBe(2);
+  });
+
+  it("forgets a pass when the same files fail later", () => {
+    expect(check()).toBe(0);
+    write(".git/broken", "");
+    expect(check()).not.toBe(0);
+    rmSync(path.join(repo, ".git/broken"));
+    expect(push()).toBe(0);
+    expect(timesChecked()).toBe(3);
   });
 
   it("doesn't count a passing pre-push, which can skip browser tests", () => {

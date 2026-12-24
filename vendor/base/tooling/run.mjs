@@ -1,5 +1,5 @@
 import { execFileSync, spawnSync } from "node:child_process";
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
 
@@ -21,8 +21,9 @@ function pinnedBunFolder() {
   }).trim();
   mkdirSync(folder, { recursive: true });
   for (const name of ["bunx", "bun"]) {
-    rmSync(join(folder, name), { force: true });
-    symlinkSync(found, join(folder, name));
+    const fresh = join(folder, `${name}-${process.pid}`);
+    symlinkSync(found, fresh);
+    renameSync(fresh, join(folder, name));
   }
   return folder;
 }
@@ -56,9 +57,10 @@ function runScript(name) {
     stdio: "inherit",
   });
   if (error) throw error;
-  if (status === 0 && before !== "" && before === filesOnDisk()) {
+  if (before !== "") {
     const others = passed().filter((tree) => tree !== before);
-    writeFileSync(passedFile(), `${[before, ...others].slice(0, 50).join("\n")}\n`);
+    const trees = status === 0 && before === filesOnDisk() ? [before, ...others] : others;
+    writeFileSync(passedFile(), trees.slice(0, 50).map((tree) => `${tree}\n`).join(""));
   }
   return status ?? 1;
 }
@@ -74,7 +76,7 @@ function pushAlreadyPassed() {
 
 const [command, ...options] = process.argv.slice(2);
 if (options.some((option) => option !== "--no-script")) {
-  console.error(`"${command}" takes no options here, but got: ${options.join(" ")}. Run the tool itself on Bun ${wanted}.`);
+  console.error(`"${command}" takes no options here, but got: ${options.join(" ")}. Run the tool itself on Bun ${wanted}, such as "bun lint --no-script --fix".`);
   process.exit(1);
 }
 if (command === "--bun-folder") {
