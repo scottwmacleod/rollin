@@ -117,6 +117,28 @@ jobs:
           path: ~/.cache/ms-playwright
           key: ${{ steps.chromium.outputs.cache-primary-key }}
 
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - *plan
+      - *checkout
+      - *bun
+      - *modules
+      - *install
+
+      - name: Drift, types and lint
+        if: steps.plan.outputs.run == 'true'
+        run: bun run tokens:check && bun run typecheck && bun run lint
+
+      - name: Unit tests
+        if: steps.plan.outputs.run == 'true'
+        run: bun run test
+
+      - name: Within budget
+        if: always() && steps.plan.outputs.run == 'true'
+        run: .github/scripts/within-budget.sh 45
+
   ci:
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -134,14 +156,6 @@ jobs:
       - *bun
       - *modules
       - *install
-
-      - name: Drift, types and lint
-        if: steps.plan.outputs.run == 'true'
-        run: bun run tokens:check && bun run typecheck && bun run lint
-
-      - name: Unit tests
-        if: steps.plan.outputs.run == 'true'
-        run: bun run test
 
       - name: Build
         if: steps.plan.outputs.run == 'true'
@@ -171,6 +185,12 @@ jobs:
       - name: Within budget
         if: always() && steps.plan.outputs.run == 'true'
         run: .github/scripts/within-budget.sh 60
+
+      - name: Checks passed
+        if: steps.plan.outputs.run == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: .github/scripts/wait-for-jobs.sh "checks" 1
 
       - name: Browser tests passed
         if: steps.plan.outputs.run == 'true'

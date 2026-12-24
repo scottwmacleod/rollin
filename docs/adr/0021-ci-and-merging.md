@@ -2,7 +2,7 @@
 
 Recorded on 2026-11-21 from the workflow comments they replace.
 
-**One required check.** `ci` is the only check branch protection requires. It does real work first (drift, types, lint, unit tests, build, bundle size, Lighthouse), then waits for the browser test jobs that ran beside it. It fails if any of them failed, was cancelled, or didn't finish in five minutes. It reads the PR's changed files (hence `pull-requests: read`) to skip docs-only PRs, reads the run's jobs (hence `actions: read`), and posts one bundle-size comment per PR (hence `pull-requests: write`).
+**One required check.** `ci` is the only check branch protection requires. It does real work first (build, bundle size, Lighthouse), then waits for the jobs that ran beside it: `checks` (drift, types, lint, unit tests) and the browser tests. It fails if any of them failed, was cancelled, or didn't finish in five minutes. It reads the PR's changed files (hence `pull-requests: read`) to skip docs-only PRs, reads the run's jobs (hence `actions: read`), and posts one bundle-size comment per PR (hence `pull-requests: write`).
 
 **Why `ci` waits instead of using `needs`.** A job that `needs` others can't start until they finish, so it waited about 7 seconds for a runner just to say yes (changed 25 Dec 2026). Browser tests are split six ways because they were the slowest part, and a runner costs nothing on a public repo. `e2eShards.test.ts` checks that every shard is waited for and that together they run every test once.
 
