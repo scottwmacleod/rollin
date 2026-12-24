@@ -14,4 +14,4 @@ Unit tests run on `bun test --parallel`: one worker per core, each test file in 
 - Bun's `vi` has no `stubGlobal`, and its `expect` has no `fail`. Without the setup file, `indexeddb.test.ts` failed on the missing helper. `expect.fail` calls in `backup.test.ts` only run when a test is already failing, so they would have failed with a TypeError instead of the message.
 - Bun's types are stricter than Vitest's: `toEqual` and `toBe` check the expected value against the actual type. Three assertions compare loosely typed fixtures and now name the type they compare (`toEqual<unknown>`, `toBe<string | false>`).
 - `bun test` finds `*.spec.ts` too, so `bunfig.toml` ignores `apps/web/e2e` (Playwright's).
-- Vite's `define` doesn't reach `bun test`, so `bunfig.toml` defines `__APP_VERSION__` as `"dev"`, as Vite does outside Vercel.
+- Vite's `define` doesn't reach `bun test`, so `bunfig.toml` defines `__APP_VERSION__` as `"dev"`, as Vite does outside Vercel. Removed on 2026-12-24, when the build stopped stamping the commit (ADR-0019).

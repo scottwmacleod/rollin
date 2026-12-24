@@ -1,5 +1,7 @@
 import { defineConfig, devices } from "@playwright/test";
 
+import { BUILD_COMMIT } from "./e2e/buildCommit";
+
 const launchOptions = process.env.PW_CHROMIUM_PATH
   ? { executablePath: process.env.PW_CHROMIUM_PATH, args: ["--no-sandbox"] }
   : {};
@@ -42,6 +44,7 @@ export default defineConfig({
   webServer: {
     command:
       "bun run build:e2e && bun --bun vite preview --outDir dist-e2e --host 127.0.0.1 --port 4173 --strictPort",
+    env: { VERCEL_GIT_COMMIT_SHA: BUILD_COMMIT },
     url: "http://127.0.0.1:4173",
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,

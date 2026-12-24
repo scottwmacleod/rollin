@@ -1,6 +1,3 @@
-[define]
-__APP_VERSION__ = "\"dev\""
-
 [test]
 restoreMocks = true
 unstubEnvs = true
