@@ -6,7 +6,7 @@ import {
   expectNoPageScroll,
   log,
   rollMany,
-  seedPresets,
+  openWithPresets,
 } from "./layout";
 
 test("the page never scrolls and the newest roll sits above the formula bar", async ({ page }) => {
@@ -57,8 +57,7 @@ test("the character button opens a slide-over that traps focus and closes three 
 });
 
 test("a preset in the slide-over still rolls", async ({ page }) => {
-  await page.goto("/");
-  await seedPresets(page, 3);
+  await openWithPresets(page, 3);
   await page.getByRole("button", { name: /^Character:/ }).click();
   await page
     .getByRole("dialog", { name: "Characters and presets" })
@@ -72,7 +71,7 @@ test("preset chips roll in one click, and scroll sideways without the page doing
 }) => {
   await page.goto("/");
   await expect(page.getByRole("list", { name: "Preset shortcuts" })).toHaveCount(0);
-  await seedPresets(page, 20);
+  await openWithPresets(page, 20);
   const chips = page.getByRole("list", { name: "Preset shortcuts" });
   await expect(chips).toBeVisible();
   expect(await chips.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true);
@@ -86,8 +85,7 @@ test("preset chips roll in one click, and scroll sideways without the page doing
 test("chips follow the character, and a character's preset hides the global one", async ({
   page,
 }) => {
-  await page.goto("/");
-  await seedPresets(page, 2);
+  await openWithPresets(page, 2);
   await page.getByRole("button", { name: /^Character:/ }).click();
   const sheet = page.getByRole("dialog", { name: "Characters and presets" });
   await sheet.getByRole("button", { name: "New preset" }).click();
@@ -104,8 +102,7 @@ test("chips follow the character, and a character's preset hides the global one"
 test("the tab order runs header, character button, roll log, chips, formula field", async ({
   page,
 }) => {
-  await page.goto("/");
-  await seedPresets(page, 2);
+  await openWithPresets(page, 2);
   await page.getByLabel("Formula").fill("d6");
   await page.getByLabel("Formula").press("Enter");
   const order = await page.evaluate(() => {

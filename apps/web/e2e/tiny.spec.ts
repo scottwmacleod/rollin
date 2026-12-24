@@ -24,11 +24,6 @@ test("the bottom bar fits: a usable field, and Save as preset is in the More men
   expect(field?.width).toBeGreaterThanOrEqual(150);
   const roll = await page.getByRole("button", { name: "Roll", exact: true }).boundingBox();
   expect((roll?.x ?? 0) + (roll?.width ?? 0)).toBeLessThanOrEqual(400);
-
-  await page.getByLabel("Formula").fill("d20+5");
-  await page.getByRole("button", { name: "More" }).click();
-  await page.getByRole("menuitem", { name: "Save as preset" }).click();
-  await expect(page.getByRole("dialog").getByLabel("Formula")).toHaveValue("d20+5");
 });
 
 test("rolls stay visible above the bar, and axe passes", async ({ page }) => {

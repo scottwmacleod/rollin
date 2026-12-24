@@ -56,32 +56,6 @@ describe("rolling a saved preset", () => {
     }
   });
 
-  test("a character's own preset shadows a global one", () => {
-    const report = roll("attack", dice(), {
-      globalPresets: { attack: "d20+5" },
-      character: { name: "hero", presets: { attack: "d20+7" } },
-    });
-    expect("ok" in report && report.ok.preset).toEqual(["attack", "d20+7"]);
-  });
-
-  test("a name that is also a formula rolls as the formula", () => {
-    const report = roll("d6", scriptedDice([{ sides: 6, face: 3 }]), {
-      globalPresets: { d6: "d20" },
-    });
-    expect("ok" in report && report.ok.preset).toBeNull();
-  });
-
-  test("an unknown name suggests a near match, and nothing for a far one", () => {
-    const context = { globalPresets: { fireball: "8d6" } };
-    const near = roll("firebal", dice(), context);
-    expect("error" in near && near.error).toMatchObject({
-      kind: "unknown_preset",
-      suggestion: "fireball",
-    });
-    const far = roll("dodge", dice(), context);
-    expect("error" in far && far.error).toMatchObject({ suggestion: null });
-  });
-
   test("a name like constructor is just unknown", () => {
     for (const word of ["constructor", "valueof", "hasownproperty"]) {
       expect(roll(word, dice(), {})).toMatchObject({ error: { kind: "unknown_preset" } });

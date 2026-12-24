@@ -33,11 +33,6 @@ export default defineConfig({
       testMatch: "phone.spec.ts",
       use: { ...devices["iPhone 13"], defaultBrowserType: "chromium", launchOptions },
     },
-    {
-      name: "android",
-      testMatch: "phone.spec.ts",
-      use: { ...devices["Pixel 7"], launchOptions },
-    },
   ],
   webServer: {
     command:

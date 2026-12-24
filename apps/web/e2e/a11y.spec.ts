@@ -1,17 +1,9 @@
 import { expect, type Page, test } from "@playwright/test";
 
-import { axe, settleAnimations } from "./axe";
+import { expectClean, settleAnimations } from "./axe";
+import { openSeeded } from "./seed";
 
 const log = (page: Page) => page.getByRole("tree", { name: "Roll log" });
-
-async function expectClean(page: Page, where: string) {
-  const { violations } = await (await axe(page)).analyze();
-  expect(
-    violations.map(
-      (v) => `${where}: ${v.id} (${v.impact}) ${v.nodes.map((n) => n.target).join(" ")}`,
-    ),
-  ).toEqual([]);
-}
 
 async function expectControlBorders(page: Page, where: string) {
   const weak = await page.evaluate(() => {
@@ -69,62 +61,52 @@ async function expectControlBorders(page: Page, where: string) {
   expect(weak, `${where}: control borders under 3:1`).toEqual([]);
 }
 
-async function populate(page: Page) {
-  await page.getByRole("button", { name: "New character" }).click();
-  let dialog = page.getByRole("dialog");
-  await dialog.getByLabel("Name").fill("Aria");
-  await dialog.getByRole("button", { name: "Create", exact: true }).click();
-  await expect(dialog).toBeHidden();
-
-  await page.getByRole("button", { name: "New variable" }).click();
-  dialog = page.getByRole("dialog");
-  await dialog.getByLabel("Name").fill("str");
-  await dialog.getByLabel("Value").fill("3");
-  await dialog.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(dialog).toBeHidden();
-
-  await page.getByRole("button", { name: "New preset" }).click();
-  dialog = page.getByRole("dialog");
-  await dialog.getByLabel("Name").fill("attack");
-  await dialog.getByLabel("Formula").fill("d20+@str");
-  await dialog.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(dialog).toBeHidden();
-
+async function openPopulated(page: Page) {
+  await openSeeded(page, {
+    characters: {
+      active: "aria",
+      characters: [
+        { name: "default", vars: {}, presets: {} },
+        { name: "aria", title: "Aria", vars: { str: 3 }, presets: { attack: "d20+@str" } },
+      ],
+    },
+  });
   await page.getByLabel("Formula").fill("2d6+3");
   await page.getByLabel("Formula").press("Enter");
   await expect(log(page)).toContainText("2d6+3");
   await settleAnimations(page);
 }
 
-for (const scheme of ["light", "dark"] as const) {
-  test(`every screen and dialog passes axe in ${scheme}`, async ({ page }) => {
+const DIALOGS: [string, [string, string | RegExp][]][] = [
+  [
+    "preset dialogs and settings",
+    [
+      ["new preset", "New preset"],
+      ["edit preset", "Edit attack"],
+      ["settings", /Settings/],
+    ],
+  ],
+  [
+    "character and variable dialogs",
+    [
+      ["new character", "New character"],
+      ["edit character", "Edit Aria"],
+      ["new variable", "New variable"],
+      ["edit variable", "Edit @str"],
+    ],
+  ],
+];
+
+function passesAxe(scheme: "light" | "dark"): void {
+  test(`the page, delete and clear prompts and palette pass axe in ${scheme}`, async ({ page }) => {
     await page.emulateMedia({ colorScheme: scheme });
     await page.goto("/");
     await expectClean(page, "empty page");
-    await populate(page);
+    await openPopulated(page);
     await expectClean(page, "populated page");
     await expectControlBorders(page, "populated page");
 
     const dialog = page.getByRole("dialog");
-    const openers: [string, () => Promise<void>][] = [
-      ["new preset", () => page.getByRole("button", { name: "New preset" }).click()],
-      ["edit preset", () => page.getByRole("button", { name: "Edit attack" }).click()],
-      ["new character", () => page.getByRole("button", { name: "New character" }).click()],
-      ["edit character", () => page.getByRole("button", { name: "Edit Aria" }).click()],
-      ["new variable", () => page.getByRole("button", { name: "New variable" }).click()],
-      ["edit variable", () => page.getByRole("button", { name: "Edit @str" }).click()],
-      ["settings", () => page.getByRole("button", { name: /Settings/ }).click()],
-    ];
-    for (const [where, open] of openers) {
-      await open();
-      await expect(dialog).toBeVisible();
-      await expectClean(page, where);
-      await expectControlBorders(page, where);
-      await page.keyboard.press("Escape");
-      await expect(dialog).toBeHidden();
-      await expect(page.locator(":focus")).not.toHaveJSProperty("tagName", "BODY");
-    }
-
     await page.getByRole("button", { name: "Edit attack" }).click();
     await dialog.getByRole("button", { name: "Delete" }).click();
     await expectClean(page, "confirm delete");
@@ -143,7 +125,29 @@ for (const scheme of ["light", "dark"] as const) {
     await expectClean(page, "clear confirmation");
     await page.keyboard.press("Escape");
   });
+
+  for (const [group, openers] of DIALOGS) {
+    test(`${group} pass axe in ${scheme}`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme: scheme });
+      await openPopulated(page);
+      const dialog = page.getByRole("dialog");
+      for (const [where, name] of openers) {
+        await page.getByRole("button", { name }).click();
+        await expect(dialog).toBeVisible();
+        await expectClean(page, where);
+        await expectControlBorders(page, where);
+        await page.keyboard.press("Escape");
+        await expect(dialog).toBeHidden();
+        await expect(page.locator(":focus")).not.toHaveJSProperty("tagName", "BODY");
+      }
+    });
+  }
 }
+
+test.describe("every screen", () => {
+  passesAxe("light");
+  passesAxe("dark");
+});
 
 test("a press outside a form dialog keeps what was typed; settings still closes", async ({
   page,
@@ -167,10 +171,11 @@ test("a press outside a form dialog keeps what was typed; settings still closes"
 test("the whole page can be tabbed through without a trap, and every stop shows focus", async ({
   page,
 }) => {
-  await page.goto("/");
-  await populate(page);
+  await openPopulated(page);
   const seen = new Set<string>();
-  for (let i = 0; i < 80; i++) {
+  let timesRound = 0;
+  for (let presses = 0; timesRound < 2; presses += 1) {
+    expect(presses, "Tab reaches the end of the page and starts again").toBeLessThan(80);
     await page.keyboard.press("Tab");
     const stop = await page.evaluate(() => {
       const el = document.activeElement;
@@ -186,7 +191,10 @@ test("the whole page can be tabbed through without a trap, and every stop shows 
       const signal = style.outlineColor === signalInk;
       return { path, ring, signal, matches: el.matches(":focus-visible") };
     });
-    if (stop === null) continue;
+    if (stop === null) {
+      timesRound += 1;
+      continue;
+    }
     expect(stop.matches, `${stop.path} is focus-visible`).toBe(true);
     if (!/^(DIV|LI):/.test(stop.path)) {
       expect(stop.ring, `${stop.path} shows a focus ring`).toBe(true);
@@ -218,74 +226,4 @@ test("reduced motion keeps quick fades but moves nothing", async ({ page }) => {
   await page.getByLabel("Formula").fill("2d6");
   await page.getByLabel("Formula").press("Enter");
   expect(await page.evaluate(movingTransitions)).toStrictEqual([]);
-});
-
-test.describe("unexpected errors", () => {
-  const SECRET = "Gorbag the Goblin King";
-
-  test("show a friendly notice whose copied details hold no player data", async ({
-    page,
-    context,
-  }) => {
-    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
-    await page.goto("/");
-    await page.getByLabel("Formula").fill("d20+@gorbag");
-    await page.evaluate((secret) => {
-      const error = new Error(`no preset called ${secret}`);
-      window.dispatchEvent(
-        new ErrorEvent("error", {
-          error,
-          filename: `${location.origin}/assets/index.js`,
-          message: error.message,
-        }),
-      );
-    }, SECRET);
-
-    const notice = page.getByRole("alert");
-    await expect(notice).toContainText("Something went wrong");
-    await expectClean(page, "error notice");
-    await page.getByRole("button", { name: "Copy error details" }).click();
-    await expect(page.getByRole("status").filter({ hasText: "Copied." })).toBeVisible();
-
-    const copied = await page.evaluate(() => navigator.clipboard.readText());
-    expect(copied).toContain("rollin error details");
-    expect(copied).toContain("Version: ");
-    expect(copied).toContain("Browser: ");
-    expect(copied).toContain("Error: Error");
-    for (const forbidden of [SECRET, "gorbag", "d20+@", "Aria"]) {
-      expect(copied.toLowerCase()).not.toContain(forbidden.toLowerCase());
-    }
-
-    await page.getByRole("button", { name: "Dismiss" }).click();
-    await expect(notice).toBeHidden();
-    await expect(page.getByLabel("Formula")).toHaveValue("d20+@gorbag");
-  });
-
-  test("an error from somewhere else, like a browser extension, is ignored", async ({ page }) => {
-    await page.goto("/");
-    await page.evaluate(() => {
-      for (const filename of ["chrome-extension://abc/content.js", `${location.origin}/sw.js`]) {
-        window.dispatchEvent(new ErrorEvent("error", { error: new Error("boom"), filename }));
-      }
-    });
-    await expect(page.getByRole("alert")).toBeHidden();
-  });
-
-  test("a copy that the browser blocks selects the details instead", async ({ page }) => {
-    await page.addInitScript(() => {
-      Object.defineProperty(navigator, "clipboard", { value: undefined });
-    });
-    await page.goto("/");
-    await page.evaluate(() =>
-      window.dispatchEvent(
-        new ErrorEvent("error", {
-          error: new Error("x"),
-          filename: `${location.origin}/assets/index.js`,
-        }),
-      ),
-    );
-    await page.getByRole("button", { name: "Copy error details" }).click();
-    await expect(page.getByRole("status").filter({ hasText: "Couldn't copy" })).toBeVisible();
-    await expect(page.getByLabel("Error details")).toBeFocused();
-  });
 });

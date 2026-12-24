@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import type { Locator } from "@playwright/test";
 
 import { axe } from "./axe";
 import {
@@ -6,8 +7,9 @@ import {
   expectNoPageScroll,
   log,
   rollMany,
-  seedPresets,
+  openWithPresets,
 } from "./layout";
+import { openSeeded } from "./seed";
 
 test("the keypad builds a formula by tapping and rolls it", async ({ page }) => {
   await page.addInitScript(() =>
@@ -34,7 +36,9 @@ test("the keypad builds a formula by tapping and rolls it", async ({ page }) => 
   expect(results.violations).toEqual([]);
 });
 
-test("the keypad writes keep-highest and a second roll", async ({ page }) => {
+test("the keypad writes keep-highest and a second roll, and mixes with free typing", async ({
+  page,
+}) => {
   await page.goto("/");
   const pad = page.getByRole("group", { name: "Dice keypad" });
   await pad.getByRole("button", { name: "2", exact: true }).tap();
@@ -45,16 +49,10 @@ test("the keypad writes keep-highest and a second roll", async ({ page }) => {
   await pad.getByRole("button", { name: "d6", exact: true }).tap();
   await expect(page.getByLabel("Formula")).toHaveValue("2d20kh1,d6");
   await expectNoPageScroll(page);
-});
 
-test("free typing still works beside the keypad", async ({ page }) => {
-  await page.goto("/");
   await page.getByLabel("Formula").fill("d20");
-  await page
-    .getByRole("group", { name: "Dice keypad" })
-    .getByRole("button", { name: "plus" })
-    .tap();
-  await page.getByRole("group", { name: "Dice keypad" }).getByRole("button", { name: "5" }).tap();
+  await pad.getByRole("button", { name: "plus" }).tap();
+  await pad.getByRole("button", { name: "5" }).tap();
   await expect(page.getByLabel("Formula")).toHaveValue("d20+5");
   await page.getByLabel("Formula").press("Enter");
   await expect(log(page)).toContainText("d20+5");
@@ -73,19 +71,22 @@ test("the keypad shows under Auto, and its button hides and restores it", async 
   await expect(pad).toBeVisible();
 });
 
-test("with the keypad on, the roll log keeps about half the screen", async ({ page }) => {
-  await page.goto("/");
-  await seedPresets(page, 5);
-  await rollMany(page, 3);
-  const viewport = page.viewportSize();
-  const scroller = await page.locator("[data-roll-scroll]").boundingBox();
-  expect(scroller && viewport && scroller.height / viewport.height).toBeGreaterThanOrEqual(0.45);
-});
+function keepsHalfTheScreen(phone: string, height: number): void {
+  test(`with the keypad on, the roll log keeps about half the screen of ${phone}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height });
+    await openWithPresets(page, 5);
+    await rollMany(page, 3);
+    const viewport = page.viewportSize();
+    const scroller = await page.locator("[data-roll-scroll]").boundingBox();
+    expect(scroller && viewport && scroller.height / viewport.height).toBeGreaterThanOrEqual(0.45);
+  });
+}
 
-test("no shortcut hints show on a touch screen", async ({ page }) => {
-  await page.goto("/");
-  await expect(page.getByRole("button", { name: "Commands" })).not.toContainText(/⌘|Ctrl/);
-  await expect(page.getByRole("button", { name: "Settings" })).not.toContainText(/⌘|Ctrl/);
+test.describe("half the screen", () => {
+  keepsHalfTheScreen("a short phone", 664);
+  keepsHalfTheScreen("a tall phone", 915);
 });
 
 test("Save as preset is in a menu beside the formula field and opens the dialog filled in", async ({
@@ -102,7 +103,7 @@ test("Save as preset is in a menu beside the formula field and opens the dialog 
   await expect(dialog.getByLabel("Formula")).toHaveValue("d20+5");
 });
 
-test("a preset chip rolls in one tap, with no sideways scrolling and 44-point targets", async ({
+test("a preset chip rolls in one tap, with no sideways scrolling, double-tap zoom or small targets", async ({
   page,
 }) => {
   await page.addInitScript(() => Object.assign(window, { __rollinDice: [{ sides: 20, face: 7 }] }));
@@ -124,6 +125,17 @@ test("a preset chip rolls in one tap, with no sideways scrolling and 44-point ta
   await expectNewestAboveFormulaBar(page, "attack · d20+5");
   await expectNoPageScroll(page);
 
+  await Promise.all(
+    [
+      page.getByRole("list", { name: "Preset shortcuts" }).getByRole("button").first(),
+      page
+        .getByRole("group", { name: "Dice keypad" })
+        .getByRole("button", { name: "2", exact: true }),
+    ].map(async (control) => {
+      await expect(control).toHaveCSS("touch-action", "manipulation");
+    }),
+  );
+
   const small = await page.evaluate(() =>
     [...document.querySelectorAll<HTMLElement>("button, [role=menuitem]")]
       .filter((b) => b.offsetParent !== null)
@@ -138,16 +150,6 @@ test("a preset chip rolls in one tap, with no sideways scrolling and 44-point ta
 
   const results = await (await axe(page)).analyze();
   expect(results.violations).toEqual([]);
-});
-
-test("the character slide-over works on a phone", async ({ page }) => {
-  await page.goto("/");
-  await page.getByRole("button", { name: /^Character:/ }).tap();
-  const sheet = page.getByRole("dialog", { name: "Characters and presets" });
-  await expect(sheet).toBeVisible();
-  expect((await (await axe(page)).analyze()).violations).toEqual([]);
-  await sheet.getByRole("button", { name: "Close" }).tap();
-  await expect(sheet).toBeHidden();
 });
 
 test("Clear is in the More menu on a phone, and asks first", async ({ page }) => {
@@ -208,33 +210,12 @@ test("after a roll the keypad starts a new formula, but a failed roll stays open
 test("the header gives the character its full name, with icon buttons beside it", async ({
   page,
 }) => {
-  await page.goto("/");
-  await page.evaluate(
-    () =>
-      new Promise<void>((resolve, reject) => {
-        const failed = () => {
-          reject(new Error("seeding the character failed"));
-        };
-        const open = indexedDB.open("rollin", 1);
-        open.addEventListener("upgradeneeded", () => {
-          open.result.createObjectStore("kv");
-        });
-        open.addEventListener("error", failed);
-        open.addEventListener("success", () => {
-          const tx = open.result.transaction("kv", "readwrite");
-          tx.objectStore("kv").put(
-            { active: "throkmaren", characters: [{ name: "throkmaren", vars: {}, presets: {} }] },
-            "characters",
-          );
-          tx.addEventListener("error", failed);
-          tx.addEventListener("complete", () => {
-            open.result.close();
-            resolve();
-          });
-        });
-      }),
-  );
-  await page.reload();
+  await openSeeded(page, {
+    characters: {
+      active: "throkmaren",
+      characters: [{ name: "throkmaren", vars: {}, presets: {} }],
+    },
+  });
   const name = page.getByRole("button", { name: "Character: throkmaren" }).locator(".truncate");
   await expect(name).toHaveText("throkmaren");
   expect(await name.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
@@ -257,17 +238,6 @@ test("the formula field doesn't take focus on load, so no system keyboard covers
   await expect(page.getByLabel("Formula")).not.toBeFocused();
 });
 
-test("keypad keys and chips act on a quick tap, with no double-tap zoom", async ({ page }) => {
-  await page.goto("/");
-  await seedPresets(page, 1);
-  const key = page
-    .getByRole("group", { name: "Dice keypad" })
-    .getByRole("button", { name: "2", exact: true });
-  await expect(key).toHaveCSS("touch-action", "manipulation");
-  const chip = page.getByRole("list", { name: "Preset shortcuts" }).getByRole("button").first();
-  await expect(chip).toHaveCSS("touch-action", "manipulation");
-});
-
 test("a one-group roll keeps its total on the dice's line", async ({ page }) => {
   await page.addInitScript(() =>
     Object.assign(window, {
@@ -286,6 +256,15 @@ test("a one-group roll keeps its total on the dice's line", async ({ page }) => 
   if (!dice || !total) return;
   expect(total.y).toBeLessThan(dice.y + dice.height);
 });
+
+async function expectFullyOpen(sheet: Locator): Promise<void> {
+  await expect
+    .poll(async () => {
+      const box = await sheet.boundingBox();
+      return box?.x;
+    })
+    .toBe(0);
+}
 
 test.describe("swipe left to close the slide-over", () => {
   type Page = import("@playwright/test").Page;
@@ -315,7 +294,7 @@ test.describe("swipe left to close the slide-over", () => {
     await page.getByRole("button", { name: /^Character:/ }).tap();
     const sheet = page.getByRole("dialog", { name: "Characters and presets" });
     await expect(sheet).toBeVisible();
-    await expect.poll(() => sheet.evaluate((el) => el.getBoundingClientRect().left)).toBe(0);
+    await expectFullyOpen(sheet);
     const box = await sheet.boundingBox();
     if (!box) throw new Error("no slide-over");
     return { sheet, box, from: { x: box.x + box.width * 0.7, y: box.y + box.height * 0.5 } };
@@ -332,7 +311,7 @@ test.describe("swipe left to close the slide-over", () => {
     const { sheet, box, from } = await open(page);
     await drag(page, from, -box.width * 0.15, 0, 20);
     await expect(sheet).toBeVisible();
-    await expect.poll(() => sheet.evaluate((el) => el.getBoundingClientRect().left)).toBe(0);
+    await expectFullyOpen(sheet);
 
     await drag(page, from, -10, -200);
     await expect(sheet).toBeVisible();
@@ -340,16 +319,20 @@ test.describe("swipe left to close the slide-over", () => {
   });
 
   test("the close button, tapping outside and Escape still close it", async ({ page }) => {
-    let { sheet } = await open(page);
+    const { sheet } = await open(page);
+    const button = page.getByRole("button", { name: /^Character:/ });
     await sheet.getByRole("button", { name: "Close" }).tap();
     await expect(sheet).toHaveCount(0);
+    await expect(button).toBeFocused();
 
-    ({ sheet } = await open(page));
+    await button.tap();
+    await expectFullyOpen(sheet);
     const viewport = page.viewportSize();
     await page.touchscreen.tap((viewport?.width ?? 390) - 10, (viewport?.height ?? 800) / 2);
     await expect(sheet).toHaveCount(0);
 
-    ({ sheet } = await open(page));
+    await button.tap();
+    await expectFullyOpen(sheet);
     await page.keyboard.press("Escape");
     await expect(sheet).toHaveCount(0);
   });

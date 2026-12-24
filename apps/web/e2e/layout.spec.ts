@@ -7,70 +7,66 @@ import {
   expectNoPageScroll,
   log,
   rollMany,
-  seedPresets,
+  openWithPresets,
 } from "./layout";
+import { openSeeded } from "./seed";
 
-test("the page never scrolls; the newest roll sits above the formula bar after many rolls", async ({
+test("a long log keeps the newest roll above the formula bar, and Jump to newest brings it back", async ({
   page,
 }) => {
   await page.goto("/");
   await rollMany(page, 40);
+  const jump = page.getByRole("button", { name: "Jump to newest" });
+  const scroller = page.locator("[data-roll-scroll]");
+  const sidebar = page.getByRole("complementary", { name: "Characters" });
+  const scrollToTop = async () => {
+    await scroller.evaluate((el) => {
+      el.scrollTop = 0;
+    });
+  };
+
   await expectNoPageScroll(page);
   await expectNewestAboveFormulaBar(page, "d20+40");
-  await expect(page.getByRole("button", { name: "Jump to newest" })).toHaveCount(0);
-});
+  await expect(jump).toHaveCount(0);
+  await expect(scroller).toHaveAttribute("data-edge-top", "");
+  await expect(scroller).not.toHaveAttribute("data-edge-bottom", "");
+  expect((await log(page).boundingBox())?.width).toBeLessThanOrEqual(640);
 
-test("the sidebar stays put while the log scrolls", async ({ page }) => {
-  await page.goto("/");
-  await rollMany(page, 40);
-  const sidebar = page.getByRole("complementary", { name: "Characters" });
   const before = await sidebar.boundingBox();
-  const scroller = page.locator("[data-roll-scroll]");
-  await scroller.evaluate((el) => {
-    el.scrollTop = 0;
-  });
-  await expect(page.getByRole("button", { name: "Jump to newest" })).toBeVisible();
-  const after = await sidebar.boundingBox();
-  expect(after?.y).toBe(before?.y);
+  await scrollToTop();
+  await expect(jump).toBeVisible();
+  expect(await scroller.evaluate((el) => el.scrollTop)).toBe(0);
+  await expect(scroller).not.toHaveAttribute("data-edge-top", "");
+  await expect(scroller).toHaveAttribute("data-edge-bottom", "");
+  expect((await sidebar.boundingBox())?.y).toBe(before?.y);
   await expectNoPageScroll(page);
-});
 
-test("scrolling up stops following; Jump to newest brings it back", async ({ page }) => {
-  await page.goto("/");
-  await rollMany(page, 30);
-  const scroller = page.locator("[data-roll-scroll]");
-  await scroller.evaluate((el) => {
-    el.scrollTop = 0;
-  });
-  await expect(page.getByRole("button", { name: "Jump to newest" })).toBeVisible();
+  await jump.click();
+  await expect(jump).toHaveCount(0);
+  await expectNewestAboveFormulaBar(page, "d20+40");
 
-  const top = await scroller.evaluate((el) => el.scrollTop);
-  expect(top).toBe(0);
-
-  await page.getByRole("button", { name: "Jump to newest" }).click();
-  await expect(page.getByRole("button", { name: "Jump to newest" })).toHaveCount(0);
-  await expectNewestAboveFormulaBar(page, "d20+30");
-
-  await scroller.evaluate((el) => {
-    el.scrollTop = 0;
-  });
-  await page.getByLabel("Formula").fill("d20+31");
+  await scrollToTop();
+  await page.getByLabel("Formula").fill("d20+41");
   await page.getByLabel("Formula").press("Enter");
-  await expectNewestAboveFormulaBar(page, "d20+31");
+  await expectNewestAboveFormulaBar(page, "d20+41");
 });
 
-test("the sidebar scrolls on its own when its lists are long", async ({ page }) => {
+test("the sidebar scrolls on its own when its lists are long, fading only the edge with more beyond it", async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 1280, height: 600 });
-  await page.goto("/");
-  await seedPresets(page, 30);
+  await openWithPresets(page, 30);
   await expect(page.getByRole("button", { name: "preset30 1d20+30" })).toBeAttached();
   await expectNoPageScroll(page);
   const column = page.locator("[data-sidebar]");
   const scrolls = await column.evaluate((el) => el.scrollHeight > el.clientHeight);
   expect(scrolls).toBe(true);
+  await expect(column).toHaveAttribute("data-edge-bottom", "");
   await column.evaluate((el) => {
     el.scrollTop = el.scrollHeight;
   });
+  await expect(column).not.toHaveAttribute("data-edge-bottom", "");
+  await expect(column).toHaveAttribute("data-edge-top", "");
   await expect(page.getByRole("button", { name: "preset30 1d20+30" })).toBeInViewport();
   await expect(page.getByRole("button", { name: "Settings" })).toBeInViewport();
   await expect(page.getByLabel("Formula")).toBeInViewport();
@@ -134,7 +130,9 @@ test("the Keypad setting and the keypad button stay in sync", async ({ page }) =
   await expect(page.getByRole("dialog").getByLabel("Off", { exact: true })).toBeChecked();
 });
 
-test("Clear is in the roll log's menu and the palette, not under the log", async ({ page }) => {
+test("Clear is in the roll log's menu, not under the log, and focuses its confirmation", async ({
+  page,
+}) => {
   await page.goto("/");
   await page.getByLabel("Formula").fill("d6");
   await page.getByLabel("Formula").press("Enter");
@@ -143,9 +141,6 @@ test("Clear is in the roll log's menu and the palette, not under the log", async
   await page.getByRole("button", { name: "Roll log menu" }).click();
   await page.getByRole("menuitem", { name: "Clear roll log" }).click();
   await expect(page.getByRole("button", { name: "Yes, clear" })).toBeFocused();
-  expect((await (await axe(page)).analyze()).violations).toEqual([]);
-  await page.getByRole("button", { name: "Yes, clear" }).click();
-  await expect(page.getByText("Rolls will appear here.")).toBeVisible();
 });
 
 test("shortcut hints read ⌘ on a Mac", async ({ page }) => {
@@ -174,13 +169,12 @@ test("a critical hit fills its total with the accent and keeps its label, in bot
   await page.addInitScript(() =>
     Object.assign(window, { __rollinDice: [{ sides: 20, face: 20 }] }),
   );
-  await page.goto("/");
-  await page.getByRole("button", { name: "New character" }).click();
-  const dialog = page.getByRole("dialog");
-  await dialog.getByLabel("Name").fill("aria");
-  await dialog.getByLabel("Game system").selectOption("dnd5e");
-  await dialog.getByRole("button", { name: "Create" }).click();
-  await expect(dialog).toBeHidden();
+  await openSeeded(page, {
+    characters: {
+      active: "aria",
+      characters: [{ name: "aria", vars: {}, presets: {}, system: "dnd5e" }],
+    },
+  });
 
   await page.getByLabel("Formula").fill("d20+5 atk");
   await page.getByLabel("Formula").press("Enter");
@@ -243,34 +237,4 @@ function noPanelShift(when: string, sample: boolean): void {
 test.describe("loading", () => {
   noPanelShift("", false);
   noPanelShift(" on a first visit with the sample", true);
-});
-
-test("the roll log fades only an edge with content beyond it, and a row stays near 40rem wide", async ({
-  page,
-}) => {
-  await page.goto("/");
-  await rollMany(page, 40);
-  const scroller = page.locator("[data-roll-scroll]");
-  await expect(scroller).toHaveAttribute("data-edge-top", "");
-  await expect(scroller).not.toHaveAttribute("data-edge-bottom", "");
-  await scroller.evaluate((el) => {
-    el.scrollTop = 0;
-  });
-  await expect(scroller).not.toHaveAttribute("data-edge-top", "");
-  await expect(scroller).toHaveAttribute("data-edge-bottom", "");
-
-  const tree = await log(page).boundingBox();
-  expect(tree?.width).toBeLessThanOrEqual(640);
-});
-
-test("the sidebar fades its bottom edge when the presets run past it", async ({ page }) => {
-  await page.goto("/");
-  await seedPresets(page, 30);
-  const sidebar = page.locator("[data-sidebar]");
-  await expect(sidebar).toHaveAttribute("data-edge-bottom", "");
-  await sidebar.evaluate((el) => {
-    el.scrollTop = el.scrollHeight;
-  });
-  await expect(sidebar).not.toHaveAttribute("data-edge-bottom", "");
-  await expect(sidebar).toHaveAttribute("data-edge-top", "");
 });

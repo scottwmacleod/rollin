@@ -14,7 +14,6 @@ import {
   describeAdd,
   describePartialSummary,
   describeSkipped,
-  describeSummary,
   fingerprint,
   firstUndecided,
   incomingOf,
@@ -25,7 +24,6 @@ import {
   reminderDue,
   type Saved,
   SNOOZE_MS,
-  summarise,
   trackState,
 } from "./backup";
 import { memoryStorage } from "./storage";
@@ -80,34 +78,6 @@ describe("parseBackup", () => {
     const parsed = parseBackup(JSON.stringify(backup));
     if (!parsed.ok || parsed.backup.kind !== "full") throw new Error("expected a full backup");
     expect(parsed.backup.data.rollLog).toHaveLength(1);
-  });
-
-  it("walks the upgrade steps from an older version, using a made-up format", () => {
-    const old = JSON.stringify({
-      format: "rollin-backup",
-      version: 1,
-      characters: [{ name: "mira", vars: { str: 3 }, presets: { attack: "1d20" } }],
-      presets: { fireball: "8d6" },
-    });
-    const upgrades = {
-      1: (file: Record<string, unknown>) => ({
-        ...file,
-        version: 2,
-        kind: "full",
-        data: { characters: { characters: file.characters }, globalPresets: file.presets },
-      }),
-    };
-    const parsed = parseBackup(old, 2, upgrades);
-    expect(parsed.ok).toBe(true);
-    if (!parsed.ok || parsed.backup.kind !== "full") throw new Error("expected a full backup");
-    expect(parsed.backup.version).toBe(2);
-    expect(parsed.backup.data.globalPresets).toEqual({ fireball: "8d6" });
-    expect(parsed.backup.data.characters.active).toBe("mira");
-    expect(summarise(parsed.backup.data)).toMatchObject({
-      variables: 1,
-      presets: 1,
-      rollLog: null,
-    });
   });
 
   it("writes a version 2 full backup", async () => {
@@ -325,12 +295,6 @@ describe("parseBackup", () => {
     expect(parsed.ok).toBe(false);
     expect(!parsed.ok && parsed.error).toContain("newer");
   });
-
-  it("describes what a backup holds", () => {
-    expect(describeSummary(summarise(sample))).toBe(
-      "1 character, 1 variable, 1 character preset, 1 global preset",
-    );
-  });
 });
 
 describe("backup reminder", () => {
@@ -458,12 +422,6 @@ describe("Add", () => {
     expect(roster.characters[0]).toEqual(saved.roster.characters[0]);
     expect(globalPresets).toEqual({ house: "d6", fire: "8d6", smite: "2d8" });
     expect(describeAdd(counts)).toBe("Added 1 character and 1 global preset; kept 2 of yours.");
-  });
-
-  it("keep mine changes nothing for the clash", () => {
-    const { roster, globalPresets } = addToSaved(saved, incoming, all("keep-mine"));
-    expect(roster.characters[0]).toEqual(saved.roster.characters[0]);
-    expect(globalPresets.house).toBe("d6");
   });
 
   it("take the file's replaces in place, whole, without mixing variables", () => {

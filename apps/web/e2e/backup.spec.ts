@@ -4,11 +4,23 @@ import { expect, type Page, type TestInfo, test } from "@playwright/test";
 
 import { axe } from "./axe";
 import { stored } from "./helpers";
+import { openSeeded } from "./seed";
 
 const sidebar = (page: Page) => page.getByRole("complementary", { name: "Presets" });
 const characters = (page: Page) => page.getByRole("complementary", { name: "Characters" });
 
-async function seed(page: Page) {
+const SAVED = {
+  globalPresets: { fireball: "8d6" },
+  characters: {
+    active: "aria",
+    characters: [
+      { name: "default", vars: {}, presets: {} },
+      { name: "aria", title: "Aria", vars: { str: 3 }, presets: {} },
+    ],
+  },
+};
+
+async function seedByHand(page: Page) {
   await page.getByRole("button", { name: "New preset" }).click();
   let dialog = page.getByRole("dialog");
   await dialog.getByLabel("Name").fill("Fireball");
@@ -57,11 +69,10 @@ test("export, clear storage, import: the same characters and presets come back",
   page,
 }, testInfo) => {
   await page.goto("/");
-  await seed(page);
+  await seedByHand(page);
   await expect(sidebar(page)).toContainText("fireball");
 
   const dialog = await openSettings(page);
-  expect((await (await axe(page)).analyze()).violations).toEqual([]);
   const download = page.waitForEvent("download");
   await dialog.getByRole("button", { name: "Export backup" }).click();
   const file = testInfo.outputPath("backup.json");
@@ -95,8 +106,7 @@ test("export, clear storage, import: the same characters and presets come back",
 });
 
 test("a malformed or newer file is refused and nothing changes", async ({ page }, testInfo) => {
-  await page.goto("/");
-  await seed(page);
+  await openSeeded(page, SAVED);
   const dialog = await openSettings(page);
 
   const bad = testInfo.outputPath("bad.json");
@@ -117,8 +127,7 @@ test("a malformed or newer file is refused and nothing changes", async ({ page }
 test("a partial file shows its summary, offers no replace and says why", async ({
   page,
 }, testInfo) => {
-  await page.goto("/");
-  await seed(page);
+  await openSeeded(page, SAVED);
   const dialog = await openSettings(page);
 
   const partial = testInfo.outputPath("partial.json");
@@ -192,8 +201,7 @@ const clashing = {
 test("add: a partial file with new names comes in and nothing else changes", async ({
   page,
 }, testInfo) => {
-  await page.goto("/");
-  await seed(page);
+  await openSeeded(page, SAVED);
   const dialog = await pickPartial(page, testInfo, {
     characters: [{ name: "borin", vars: { str: 4 }, presets: {} }],
     globalPresets: { smite: "2d8" },
@@ -216,8 +224,7 @@ test("add: a partial file with new names comes in and nothing else changes", asy
 });
 
 test("add: a full backup offers add and replace", async ({ page }, testInfo) => {
-  await page.goto("/");
-  await seed(page);
+  await openSeeded(page, SAVED);
   const dialog = await openSettings(page);
   const download = page.waitForEvent("download");
   await dialog.getByRole("button", { name: "Export backup" }).click();
@@ -226,8 +233,6 @@ test("add: a full backup offers add and replace", async ({ page }, testInfo) => 
   await dialog.getByLabel("Backup file").setInputFiles(file);
   await expect(dialog.getByRole("button", { name: "Add to my data" })).toBeVisible();
   await expect(dialog.getByRole("button", { name: "Replace my data" })).toBeVisible();
-  await dialog.getByRole("button", { name: "Add to my data" }).click();
-  await expect(dialog.getByRole("status")).toContainText("Nothing to add");
 });
 
 for (const [choice, summary] of [
@@ -236,8 +241,7 @@ for (const [choice, summary] of [
   ["Keep both", "Added 1 character and 1 global preset (2 under a new name)."],
 ] as const) {
   test(`add: a clash with "${choice}"`, async ({ page }, testInfo) => {
-    await page.goto("/");
-    await seed(page);
+    await openSeeded(page, SAVED);
     const dialog = await pickPartial(page, testInfo, clashing);
     await dialog.getByRole("button", { name: "Add to my data" }).click();
 
@@ -282,8 +286,7 @@ for (const [choice, summary] of [
 }
 
 test("add: same for all applies to the rest of that kind only", async ({ page }, testInfo) => {
-  await page.goto("/");
-  await seed(page);
+  await openSeeded(page, SAVED);
   const dialog = await pickPartial(page, testInfo, {
     characters: [
       { name: "aria", vars: { str: 9 }, presets: {} },
@@ -310,8 +313,7 @@ test("add: same for all applies to the rest of that kind only", async ({ page },
 });
 
 test("add: cancelling part way changes nothing", async ({ page }, testInfo) => {
-  await page.goto("/");
-  await seed(page);
+  await openSeeded(page, SAVED);
   const dialog = await pickPartial(page, testInfo, {
     ...clashing,
     characters: [...clashing.characters, { name: "borin", vars: {}, presets: {} }],
@@ -338,8 +340,7 @@ test("add: cancelling part way changes nothing", async ({ page }, testInfo) => {
 test("add: the clash prompt passes axe and has touch-sized controls on a phone", async ({
   page,
 }, testInfo) => {
-  await page.goto("/");
-  await seed(page);
+  await openSeeded(page, SAVED);
   await page.setViewportSize({ width: 375, height: 700 });
   const dialog = await pickPartial(page, testInfo, {
     characters: [
@@ -361,32 +362,13 @@ test("add: the clash prompt passes axe and has touch-sized controls on a phone",
 });
 
 test("the backup reminder shows for old unsaved data and can be dismissed", async ({ page }) => {
-  await page.goto("/");
-  await seed(page);
+  await openSeeded(page, SAVED);
   await expect(page.getByText("Save a backup file?")).toHaveCount(0);
 
-  await expect
-    .poll(() =>
-      page.evaluate(
-        () =>
-          new Promise<boolean>((resolve) => {
-            const open = indexedDB.open("rollin");
-            open.onsuccess = () => {
-              const tx = open.result.transaction("kv", "readwrite");
-              tx.objectStore("kv").put(
-                { unsavedSince: Date.now() - 7 * 86_400_000 },
-                "backupState",
-              );
-              tx.oncomplete = () => {
-                open.result.close();
-                resolve(true);
-              };
-            };
-          }),
-      ),
-    )
-    .toBe(true);
-  await page.reload();
+  await openSeeded(page, {
+    ...SAVED,
+    backupState: { unsavedSince: Date.now() - 7 * 86_400_000 },
+  });
   const reminder = page.getByText("Save a backup file?");
   await expect(reminder).toBeVisible();
   await page.getByRole("button", { name: "Not now" }).click();

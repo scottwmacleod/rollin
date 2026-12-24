@@ -1,5 +1,7 @@
 import { expect, type Page } from "@playwright/test";
 
+import { numberedPresets, openSeeded } from "./seed";
+
 export const log = (page: Page) => page.getByRole("tree", { name: "Roll log" });
 
 export async function rollMany(page: Page, count: number) {
@@ -10,33 +12,8 @@ export async function rollMany(page: Page, count: number) {
   }
 }
 
-export async function seedPresets(page: Page, count: number) {
-  await page.evaluate(
-    (n) =>
-      new Promise<void>((resolve, reject) => {
-        const failed = () => {
-          reject(new Error("seeding presets failed"));
-        };
-        const open = indexedDB.open("rollin", 1);
-        open.addEventListener("upgradeneeded", () => {
-          open.result.createObjectStore("kv");
-        });
-        open.addEventListener("error", failed);
-        open.addEventListener("success", () => {
-          const tx = open.result.transaction("kv", "readwrite");
-          const presets: Record<string, string> = {};
-          for (let i = 1; i <= n; i++) presets[`preset${String(i).padStart(2, "0")}`] = `1d20+${i}`;
-          tx.objectStore("kv").put(presets, "globalPresets");
-          tx.addEventListener("error", failed);
-          tx.addEventListener("complete", () => {
-            open.result.close();
-            resolve();
-          });
-        });
-      }),
-    count,
-  );
-  await page.reload();
+export async function openWithPresets(page: Page, count: number) {
+  await openSeeded(page, { globalPresets: numberedPresets(count) });
 }
 
 export async function expectNoPageScroll(page: Page) {

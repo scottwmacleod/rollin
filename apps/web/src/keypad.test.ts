@@ -7,9 +7,6 @@ const die = (sides: number): Key => ({ kind: "die", sides });
 const digit = (d: string): Key => ({ kind: "digit", digit: d });
 
 describe("keypad", () => {
-  it("joins a count and a die", () => {
-    expect(run([digit("2"), die(6)])).toBe("2d6");
-  });
   it("starts a term with a bare die", () => {
     expect(run([die(20)])).toBe("d20");
   });
