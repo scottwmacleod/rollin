@@ -33,7 +33,7 @@ echo "$report" | tee -a "$GITHUB_STEP_SUMMARY"
 
 if [ -n "${PR:-}" ]; then
   id=$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$PR/comments" \
-    --jq '[.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- sm-size -->")))][0].id // empty' | head -n 1)
+    --jq '[.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- sm-size -->")))][0].id // empty' | head -n 1) || id=""
   if [ -n "$id" ]; then
     gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$id" -f body="$report" > /dev/null || echo "::warning::couldn't update the size comment"
   else

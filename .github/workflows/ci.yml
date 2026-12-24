@@ -39,7 +39,7 @@ jobs:
         run: |
           echo "SM_STARTED=$(date +%s)" >> "$GITHUB_ENV"
           run=true
-          if [ -n "$PR" ] && files=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/files" --jq '.[].filename') && [ -n "$files" ]; then
+          if [ -n "$PR" ] && files=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/files" --jq '.[] | .filename, (.previous_filename // empty)') && [ -n "$files" ]; then
             if ! echo "$files" | grep -Ev "$SKIP_PATHS" > /dev/null; then
               run=false
               echo "Every changed file matches SKIP_PATHS; nothing to check."
@@ -186,17 +186,11 @@ jobs:
         if: always() && steps.plan.outputs.run == 'true'
         run: .github/scripts/within-budget.sh 60
 
-      - name: Checks passed
+      - name: Checks and browser tests passed
         if: steps.plan.outputs.run == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
-        run: .github/scripts/wait-for-jobs.sh "checks" 1
-
-      - name: Browser tests passed
-        if: steps.plan.outputs.run == 'true'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: .github/scripts/wait-for-jobs.sh "e2e " 6
+        run: .github/scripts/wait-for-jobs.sh '^(checks|e2e [0-9]+)$' 7
 
       - name: Save main's bundle size
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
