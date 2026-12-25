@@ -1,38 +1,39 @@
 import { expect } from "@playwright/test";
 import type { Page } from "@playwright/test";
 
-const ORIGIN = "http://127.0.0.1:4173";
+const BLANK = "/blank-page-for-seeding";
+
+async function replaceSavedData(saved: Record<string, unknown>): Promise<void> {
+  indexedDB.deleteDatabase("rollin");
+  const open = indexedDB.open("rollin", 1);
+  open.addEventListener("upgradeneeded", () => {
+    const store = open.result.createObjectStore("kv");
+    for (const [key, value] of Object.entries(saved)) store.put(value, key);
+  });
+  await new Promise<void>((resolve, reject) => {
+    open.addEventListener("success", () => {
+      open.result.close();
+      resolve();
+    });
+    open.addEventListener("error", () => {
+      reject(new Error("The saved data couldn't be seeded", { cause: open.error }));
+    });
+  });
+}
 
 export async function openSeeded(
   page: Page,
   saved: Record<string, unknown>,
   shownOnceLoaded: string,
 ): Promise<void> {
-  const state = {
-    cookies: [],
-    origins: [
-      {
-        origin: ORIGIN,
-        localStorage: [],
-        indexedDB: [
-          {
-            name: "rollin",
-            version: 1,
-            stores: [
-              {
-                name: "kv",
-                autoIncrement: false,
-                indexes: [],
-                records: Object.entries(saved).map(([key, value]) => ({ key, value })),
-              },
-            ],
-          },
-        ],
-      },
-    ],
-  };
-  await page.goto("about:blank");
-  await page.context().setStorageState(state);
+  await page.route(`**${BLANK}`, async (route) => {
+    await route.fulfill({
+      contentType: "text/html",
+      body: "<!doctype html><title>Seeding</title>",
+    });
+  });
+  await page.goto(BLANK);
+  await page.evaluate(replaceSavedData, saved);
   await page.goto("/");
   await expect(page.getByText(shownOnceLoaded).filter({ visible: true }).first()).toBeVisible();
 }
