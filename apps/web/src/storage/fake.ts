@@ -28,6 +28,12 @@ export async function fakeStorage(initial: Record<string, unknown> = {}): Promis
       await inner.set(key, value);
       saved.set(key, value);
     },
+    setAll: async (values) => {
+      const entries = Object.entries(values);
+      if (entries.some(([key]) => failing.has(key))) throw new Error("quota");
+      await inner.setAll(values);
+      for (const [key, value] of entries) saved.set(key, value);
+    },
     delete: async (key) => {
       if (failing.has(key)) throw new Error("quota");
       await inner.delete(key);

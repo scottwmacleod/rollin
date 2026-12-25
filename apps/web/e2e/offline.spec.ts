@@ -2,6 +2,8 @@ import { expect, test } from "@playwright/test";
 
 import { BUILD_COMMIT } from "./buildCommit";
 
+test.use({ serviceWorkers: "allow" });
+
 const dice = (faces: number[]) =>
   Object.assign(window, { __rollinDice: faces.map((face) => ({ sides: 6, face })) });
 
