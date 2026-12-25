@@ -36,6 +36,13 @@ export function DieFace({
       {shape !== undefined && (
         <svg viewBox="0 0 100 100" aria-hidden="true" focusable="false">
           <path d={shape} />
+          {die.mark === "exploded" && (
+            <path
+              className="die-inner"
+              d={shape}
+              transform="translate(50 50) scale(0.8) translate(-50 -50)"
+            />
+          )}
         </svg>
       )}
       <span className="die-value">{die.value} </span>

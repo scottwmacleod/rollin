@@ -49,7 +49,6 @@ import {
 } from "./presets";
 import { useUpdate } from "./pwa";
 import { spoken } from "./Result";
-import type { Rolled } from "./RollLog";
 import { RollLog } from "./RollLog";
 import { SettingsDialog } from "./SettingsDialog";
 import { useSwipeClose } from "./swipeClose";
@@ -67,6 +66,7 @@ import {
 import type { Undo } from "./undo";
 import { changeUndoably, UNDO_WINDOW_MS } from "./undo";
 import { SIDEWAYS_PHONE, SMALL, TOUCH, useMedia, WIDE } from "./useMedia";
+import type { Rolled } from "./usePickedRoll";
 import { useSavedData } from "./useSavedData";
 import { VariableDialog } from "./VariableDialog";
 

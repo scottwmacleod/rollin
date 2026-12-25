@@ -132,6 +132,7 @@ test("a browser that can't draw while idle, like Safari, draws every row and rol
   await page.getByLabel("Formula").press("Enter");
   await expect(rows(page).last()).toContainText("d6");
   await expect(rows(page).last()).toBeInViewport({ ratio: 1 });
+  await expectNoPageScroll(page);
 });
 
 test("a row that takes focus is drawn at once, however far away it was", async ({ page }) => {

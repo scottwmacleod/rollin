@@ -362,6 +362,11 @@ test("only a roll made now fades in, a tapped roll still fades under reduced mot
   await tapRoll("d10");
   await expect(fresh).toContainText("d10");
   expect(await animationOf()).toBe("roll-arrive");
+
+  await log(page).getByRole("treeitem").first().click();
+  await page.getByRole("button", { name: "Back to latest" }).click();
+  await expect(log(page).getByRole("treeitem").last()).toContainText("d10");
+  await expect(fresh).toHaveCount(0);
 });
 
 test("a roll in one tab appears in another, and Clear follows", async ({ context }) => {

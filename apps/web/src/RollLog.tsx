@@ -11,7 +11,6 @@ import {
 import { BigRoll } from "./BigRoll";
 import { EmptyLog } from "./EmptyLog";
 import { EntryRow } from "./EntryRow";
-import { entryValue } from "./entryValue";
 import { MoreIcon } from "./MoreIcon";
 import type { Entry } from "./Result";
 import {
@@ -26,24 +25,13 @@ import {
   TreeItemLabel,
 } from "./ui";
 import { canDrawWhenIdle, useDrawWhenIdle } from "./useDrawWhenIdle";
+import type { Rolled } from "./usePickedRoll";
+import { entryValue, usePickedRoll } from "./usePickedRoll";
 import { useScrollEdges } from "./useScrollEdges";
 
 const EntryItem = memo(EntryRow);
 
 const NEAR_BOTTOM = 48;
-
-export interface Rolled {
-  id: number | null;
-}
-
-interface Picked {
-  value: string;
-  during: Rolled | null;
-}
-
-function earlierRoll(entries: Entry[], value: string): Entry | undefined {
-  return entries.slice(0, -1).find((entry) => entryValue(entry) === value);
-}
 
 function toBottom(el: HTMLElement | null) {
   if (el) el.scrollTo({ top: el.scrollHeight, behavior: "instant" });
@@ -77,15 +65,12 @@ export function RollLog({
   useScrollEdges(scroller, started);
   useDrawWhenIdle(content, entries);
   const newest = entries.at(-1);
-  const [picked, setPicked] = useState<Picked | null>(null);
-  const older = picked?.during === rolled ? earlierRoll(entries, picked.value) : undefined;
+  const { older, arriving, pick, unpick } = usePickedRoll(entries, rolled);
   const listed = older ? entries : entries.slice(0, -1);
   const returning = useRef(false);
 
-  function pick(value: string) {
-    if (document.getSelection()?.isCollapsed === false) return;
-    const latest = newest !== undefined && value === entryValue(newest);
-    setPicked(latest ? null : { value, during: rolled });
+  function pickUnlessSelecting(value: string) {
+    if (document.getSelection()?.isCollapsed !== false) pick(value);
   }
 
   function focusOnReturn(el: HTMLDivElement | null) {
@@ -169,7 +154,7 @@ export function RollLog({
           ref={treeRef}
           aria-label="Roll log"
           value={older ? entryValue(older) : null}
-          onAction={pick}
+          onAction={pickUnlessSelecting}
           onKeyDown={onKeyDown}
           className="roll-log-tree"
         >
@@ -192,7 +177,7 @@ export function RollLog({
           {!older && (
             <TreeItem ref={focusOnReturn} value={entryValue(newest)} className="roll-log-big">
               <TreeItemLabel className="contents">
-                <BigRoll key={newest.id} entry={newest} fresh={newest.id === rolled?.id} />
+                <BigRoll key={newest.id} entry={newest} fresh={arriving} />
               </TreeItemLabel>
             </TreeItem>
           )}
@@ -205,7 +190,7 @@ export function RollLog({
             type="button"
             onClick={() => {
               returning.current = true;
-              setPicked(null);
+              unpick();
               jumpToNewest();
             }}
             variant="outline"

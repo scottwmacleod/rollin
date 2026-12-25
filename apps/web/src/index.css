@@ -228,6 +228,7 @@ button,
 }
 
 .scroll-fade {
+  position: relative;
   --fade-top: 0px;
   --fade-bottom: 0px;
   mask-image: linear-gradient(
@@ -547,6 +548,21 @@ button,
 .big-roll[data-mood="hit"] .die > svg path {
   stroke: var(--sm-ground);
 }
+.big-roll[data-mood="hit"] .die-plain {
+  border-color: var(--sm-ground);
+}
+.die > svg .die-inner {
+  display: none;
+}
+.big-roll[data-mood="hit"] .die > svg .die-inner {
+  display: inline;
+  fill: none;
+  stroke: var(--sm-signal-ink);
+  stroke-width: 2px;
+}
+.big-roll[data-mood="hit"] .die-plain[data-mark="exploded"] {
+  box-shadow: inset 0 0 0 2px var(--sm-signal-ink);
+}
 
 .shortcuts {
   display: flex;
@@ -660,8 +676,6 @@ button,
   .big-roll-dice {
     order: 1;
     justify-content: center;
-  }
-  .big-roll-dice {
     gap: 8px;
   }
   .shortcuts {

@@ -1,9 +1,9 @@
 import type { ReactElement } from "react";
 
-import { entryValue } from "./entryValue";
 import type { Entry } from "./Result";
 import { ErrorBody, RollLine } from "./Result";
 import { TreeItem, TreeItemLabel } from "./ui";
+import { entryValue } from "./usePickedRoll";
 
 declare module "react" {
   interface CSSProperties {

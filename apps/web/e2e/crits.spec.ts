@@ -1,4 +1,5 @@
-import { expect, type Page, test } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 
 import { expectClean } from "./axe";
 import { newCharacter, pressInPanel, rollOnce, script } from "./helpers";
@@ -95,7 +96,28 @@ async function momentsOn(page: Page): Promise<string[][]> {
   return names;
 }
 
+const inkOf = async (item: Locator, property: string): Promise<string> =>
+  item.evaluate((el, name) => getComputedStyle(el).getPropertyValue(name), property);
+
 test.describe("the natural 20 moment", () => {
+  test("an exploded die keeps its own mark on the filled background", async ({ page }) => {
+    await script(page, [20, 20], [6, 6], [6, 2], [20, 20], [7, 7], [7, 2]);
+    await page.goto("/");
+    await rollOnce(page, "d20+5, 1d6!");
+    const big = page.locator('.big-roll[data-mood="hit"]');
+    const fill = await inkOf(big, "background-color");
+    const inner = big.locator(".die-inner");
+    await expect(inner).toHaveCount(1);
+    await expect(inner).toBeVisible();
+    expect(await inkOf(inner, "stroke")).toBe(fill);
+
+    await rollOnce(page, "d20+5, 1d7!");
+    const plain = big.locator('.die-plain[data-mark="exploded"]');
+    await expect(plain).toHaveCount(1);
+    expect(await inkOf(plain, "box-shadow")).toContain(fill);
+    expect(await inkOf(plain, "border-color")).not.toBe(fill);
+  });
+
   test("the total stamps in on a fresh natural 20, and only then", async ({ page }) => {
     await script(page, [20, 20], [20, 7]);
     await page.goto("/");
