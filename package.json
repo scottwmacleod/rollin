@@ -9,18 +9,22 @@
   "scripts": {
     "prepare": "bun vendor/base/tooling/hooks/install.mjs",
     "dev": "bun run --filter rollin-web dev",
-    "check": "bun run tokens:check && bun run typecheck && bun run lint && bun run test && bun run e2e",
+    "check": "bun vendor/base/tooling/run.mjs check",
+    "check:all": "bun run tokens:check && bun run typecheck && bun run lint && bun run test && bun run e2e",
     "tokens": "bun ui/generate-tokens.mjs",
     "tokens:check": "bun ui/generate-tokens.mjs --check",
-    "typecheck": "bun run --workspaces typecheck",
+    "typecheck": "bun vendor/base/tooling/run.mjs typecheck",
+    "typecheck:all": "bun run --workspaces typecheck",
     "typecheck:tsc": "bun run --workspaces typecheck:tsc",
-    "lint": "bun apps/web/scripts/copy-tokens.mjs && bun lint --no-script && biome lint . && bun fmt --no-script --check . && bun vendor/base/tooling/lint/no-comments.mjs",
+    "lint": "bun vendor/base/tooling/run.mjs lint",
+    "lint:all": "bun apps/web/scripts/copy-tokens.mjs && bun lint --no-script && biome lint . && bun fmt --no-script --check .",
     "format": "bun fmt --no-script .",
     "test": "bun test --parallel",
     "build": "bun run --filter rollin-web build",
     "e2e": "bun run --filter rollin-web e2e",
     "e2e:changed": "bun run --filter rollin-web e2e:changed",
-    "pre-push": "bun run tokens:check && bun run typecheck && bun run lint && bun run test && bun run e2e:changed"
+    "pre-push": "bun vendor/base/tooling/run.mjs pre-push",
+    "pre-push:all": "bun run tokens:check && bun run typecheck && bun run lint && bun run test && bun run e2e:changed"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.11",

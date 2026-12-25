@@ -10,7 +10,6 @@ const cannotReachTheApp: readonly RegExp[] = [
   /^\.claude\//u,
   /^\.out-of-scope\//u,
   /^LICENSE$/u,
-  /^skills-lock\.json$/u,
   /^oxlint-suppressions\.json$/u,
   /^\.oxlintrc\.json$/u,
   /^\.oxfmtrc\.json$/u,

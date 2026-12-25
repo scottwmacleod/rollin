@@ -56,19 +56,35 @@ async function listTests(shard?: string): Promise<string[]> {
   return ids;
 }
 
-async function shardsInCi(): Promise<number> {
-  const found = /^\s+e2e-shards:\s*(?<count>\d+)\s*$/mu.exec(await Bun.file(ciYml).text());
-  return Number(found?.groups?.count ?? "1");
+async function shardsInCi(): Promise<string> {
+  const found = /^\s+shard: \[(?<list>[\d, ]+)\]$/mu.exec(await Bun.file(ciYml).text());
+  return found?.groups?.list ?? "";
+}
+
+function oneTo(total: number): number[] {
+  return Array.from({ length: total }, (_, k) => k + 1);
 }
 
 describe("e2e shards", () => {
+  it("run once each, and the ci job waits for them and for checks", async () => {
+    expect.hasAssertions();
+    const list = await shardsInCi();
+    const total = Number(list.split(", ").at(-1));
+    expect(list).toBe(oneTo(total).join(", "));
+    await expect(Bun.file(ciYml).text()).resolves.toContain(
+      `wait-for-jobs.sh '^(checks|e2e [0-9]+)$' ${total + 1}\n`,
+    );
+  });
+
   it("together list every browser test exactly once", async () => {
     expect.hasAssertions();
-    const total = await shardsInCi();
+    const list = await shardsInCi();
+    const total = Number(list.split(", ").at(-1));
+    expect(total).toBeGreaterThan(1);
     const all = await listTests();
     const shards = await Promise.all(
-      Array.from({ length: total }, async (_, k) => {
-        const ids = await listTests(`${k + 1}/${total}`);
+      oneTo(total).map(async (k) => {
+        const ids = await listTests(`${k}/${total}`);
         return ids;
       }),
     );

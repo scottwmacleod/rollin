@@ -1,8 +1,14 @@
+import { access } from "node:fs/promises";
+
 import { defineConfig, devices } from "@playwright/test";
 
-const launchOptions = process.env.PW_CHROMIUM_PATH
-  ? { executablePath: process.env.PW_CHROMIUM_PATH, args: ["--no-sandbox"] }
-  : {};
+const cloudHeadlessShell = "/opt/pw-browsers/chromium_headless_shell";
+const inCloud = await access(cloudHeadlessShell).then(
+  () => true,
+  () => false,
+);
+const browser = process.env.PW_CHROMIUM_PATH ?? (inCloud ? cloudHeadlessShell : "");
+const launchOptions = browser === "" ? {} : { executablePath: browser, args: ["--no-sandbox"] };
 
 export default defineConfig({
   testDir: "e2e",
@@ -11,7 +17,7 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   retries: 0,
   reporter: process.env.CI ? "github" : "list",
-  use: { baseURL: "http://127.0.0.1:4173", trace: "off" },
+  use: { baseURL: "http://127.0.0.1:4173", trace: "off", serviceWorkers: "block" },
   projects: [
     {
       name: "chromium",

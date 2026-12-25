@@ -33,7 +33,7 @@ describe("e2e selection", () => {
   it("skips browser tests for docs, CI config and unit tests", () => {
     expect(
       selectE2e([
-        "docs/agents/implement.md",
+        "docs/formulas.md",
         ".github/workflows/ci.yml",
         "apps/web/src/ui/Log.test.tsx",
         "packages/engine/src/roll.test.ts",
