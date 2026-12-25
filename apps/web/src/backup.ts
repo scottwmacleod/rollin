@@ -206,10 +206,12 @@ export function buildPartial(data: PartialData, now: Date = new Date()): Partial
 
 export async function applyBackup(storage: Storage, backup: Backup): Promise<void> {
   const { data } = backup;
-  await storage.set(CHARACTERS_KEY, data.characters);
-  await storage.set(PRESETS_KEY, data.globalPresets);
-  await storage.set(SETTINGS_KEY, data.settings);
-  if (data.rollLog !== undefined) await storage.set(ROLL_LOG_KEY, data.rollLog);
+  await storage.setAll({
+    [CHARACTERS_KEY]: data.characters,
+    [PRESETS_KEY]: data.globalPresets,
+    [SETTINGS_KEY]: data.settings,
+    ...(data.rollLog !== undefined && { [ROLL_LOG_KEY]: data.rollLog }),
+  });
 }
 
 export interface Incoming {
