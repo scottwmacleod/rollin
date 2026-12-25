@@ -1,4 +1,4 @@
-import { expect, test } from "vitest";
+import { describe, expect, it, test } from "vitest";
 
 import { accept, complete } from "./completion";
 
@@ -39,4 +39,13 @@ test("accepting replaces the word and keeps the rest", () => {
   const line = "d20+@s+1";
   const completion = complete(line, 6, data);
   expect(accept(line, 6, completion, "@str")).toEqual({ line: "d20+@str+1", caret: 8 });
+});
+
+describe("a very long formula with no spaces", () => {
+  it("doesn't slow typing down", () => {
+    const line = `${"1d6+".repeat(12_500)} st`;
+    const started = performance.now();
+    expect(complete(line, line.length, data).start).toBe(line.length - 2);
+    expect(performance.now() - started).toBeLessThan(1000);
+  });
 });

@@ -251,11 +251,11 @@ button,
   }
 }
 @supports (overflow-clip-margin: 1px) {
-  [role="treeitem"]:not(:focus) {
+  [data-draw-when-idle] [role="treeitem"]:not(:focus) {
     contain: paint;
     overflow-clip-margin: 10000px;
   }
-  [role="treeitem"]:focus {
+  [data-draw-when-idle] [role="treeitem"]:focus {
     z-index: 1;
   }
 }
