@@ -4,8 +4,6 @@ import { defineConfig, type Plugin } from "vite";
 
 import { offlineWorker } from "./scripts/pwa.ts";
 
-const version = process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 7) ?? "dev";
-
 const CORE_FONTS = [
   /^assets\/space-grotesk-core-[\w-]+\.woff2$/u,
   /^assets\/spline-sans-mono-core-[\w-]+\.woff2$/u,
@@ -42,7 +40,6 @@ function preloadCoreFonts(): Plugin {
 }
 
 export default defineConfig({
-  define: { __APP_VERSION__: JSON.stringify(version) },
   build: { sourcemap: true },
   plugins: [react(), tailwindcss(), offlineWorker(), preloadCoreFonts()],
 });

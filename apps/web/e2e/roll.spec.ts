@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 import { axe } from "./axe";
+import { openUnloaded } from "./unloaded";
 
 for (const scheme of ["light", "dark"] as const) {
   test(`rolling 2d6+3 with scripted dice shows the total and both dice in ${scheme}`, async ({
@@ -265,6 +266,27 @@ test("a repeat over the limit is refused with a hint when it has no dice", async
   await expect(page.locator("#formula-error")).toContainText(
     "Use * to multiply. Did you mean 2*3?",
   );
+});
+
+test.describe("rolling before saved data has loaded", () => {
+  test("an error stays on screen once it loads", async ({ page }) => {
+    const finishLoading = await openUnloaded(page);
+    await page.getByLabel("Formula").fill("101x d6");
+    await page.getByLabel("Formula").press("Enter");
+    await expect(page.locator("#formula-error")).toContainText("Repeat cap (100) exceeded");
+    await finishLoading();
+    await expect(page.locator("#formula-error")).toContainText("Repeat cap (100) exceeded");
+  });
+
+  test("a roll that needs a character's variable goes through once it loads", async ({ page }) => {
+    const finishLoading = await openUnloaded(page);
+    await page.getByLabel("Formula").fill("d20+@str");
+    await page.getByLabel("Formula").press("Enter");
+    await expect(page.locator("#formula-error")).toBeVisible();
+    await finishLoading();
+    await expect(page.getByRole("tree", { name: "Roll log" })).toContainText("d20+@str");
+    await expect(page.locator("#formula-error")).toBeHidden();
+  });
 });
 
 test("a success count marks each die and reports successes minus failures", async ({ page }) => {

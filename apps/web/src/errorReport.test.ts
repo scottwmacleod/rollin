@@ -1,9 +1,9 @@
-import { expect, test } from "vitest";
+import { describe, expect, it, test } from "vitest";
 
-import { buildReport, componentsOf, errorKind, framesOf } from "./errorReport";
+import { buildReport, componentsOf, errorKind, framesOf, scriptName } from "./errorReport";
 
 const context = {
-  version: "abc1234",
+  version: "index-Dk3.js",
   userAgent: "TestBrowser/1.0",
   time: "2026-11-15T00:00:00.000Z",
 };
@@ -23,9 +23,16 @@ const chrome = failure(
   ].join("\n"),
 );
 
+describe("the version", () => {
+  it("is the script's file name, without the site or a query", () => {
+    expect(scriptName("https://h.test/assets/index-Dk3.js")).toBe("index-Dk3.js");
+    expect(scriptName("https://h.test/src/errorReport.ts?t=1/2")).toBe("errorReport.ts");
+  });
+});
+
 test("a report names the build, browser and error kind", () => {
   const report = buildReport(chrome, context);
-  expect(report).toContain("Version: abc1234");
+  expect(report).toContain("Version: index-Dk3.js");
   expect(report).toContain("Browser: TestBrowser/1.0");
   expect(report).toContain("Error: TypeError");
   expect(report).toContain("index-Dk3.js:1:2345");

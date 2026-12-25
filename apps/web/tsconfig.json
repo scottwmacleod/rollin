@@ -11,6 +11,7 @@
     "../../test",
     "e2e",
     "scripts/pwa.ts",
+    "scripts/pwa.test.ts",
     "scripts/pre-commit.test.ts",
     "scripts/run-checks.test.ts",
     "vite.config.ts",

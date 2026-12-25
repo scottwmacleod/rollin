@@ -1125,9 +1125,6 @@
     "import/unambiguous": {
       "count": 1
     },
-    "no-underscore-dangle": {
-      "count": 1
-    },
     "promise/prefer-await-to-callbacks": {
       "count": 1
     }
@@ -1534,13 +1531,7 @@
     }
   },
   "apps/web/vite.config.ts": {
-    "bun/no-env-at-module-scope": {
-      "count": 1
-    },
     "import/consistent-type-specifier-style": {
-      "count": 1
-    },
-    "node/no-process-env": {
       "count": 1
     }
   },
