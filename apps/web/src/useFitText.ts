@@ -1,7 +1,9 @@
 import type { RefObject } from "react";
 import { useLayoutEffect } from "react";
 
-const STEPS = ["1", "0.86", "0.74", "0.62", "0.52", "0.42"];
+const LARGEST = "1";
+const BETWEEN = ["0.86", "0.74", "0.62", "0.52"];
+const SMALLEST = "0.42";
 
 function atRest(el: HTMLElement, measure: () => void): void {
   const moving = el.getAnimations({ subtree: true });
@@ -17,30 +19,51 @@ const fitsAcross = (el: Element): boolean => el.scrollWidth <= el.clientWidth + 
 
 function shrinkToFit(el: HTMLElement): void {
   const rolls = [...el.querySelectorAll(".big-roll-one")];
-  for (const step of STEPS) {
+  const fitsAt = (step: string): boolean => {
     el.style.setProperty("--fit", step);
-    const fits =
+    return (
       el.scrollHeight <= el.clientHeight + 1 &&
       fitsAcross(el) &&
-      rolls.every((roll) => fitsAcross(roll));
-    if (fits) return;
+      rolls.every((roll) => fitsAcross(roll))
+    );
+  };
+  if (fitsAt(LARGEST) || !fitsAt(SMALLEST)) return;
+  let largest = SMALLEST;
+  let left = BETWEEN;
+  while (left.length > 0) {
+    const middle = Math.floor(left.length / 2);
+    const step = left[middle] ?? SMALLEST;
+    if (fitsAt(step)) {
+      largest = step;
+      left = left.slice(0, middle);
+    } else left = left.slice(middle + 1);
   }
+  el.style.setProperty("--fit", largest);
 }
 
 function fit(el: HTMLElement): void {
+  if (el.closest("[data-many]")) {
+    el.style.setProperty("--fit", SMALLEST);
+    return;
+  }
   atRest(el, () => {
     shrinkToFit(el);
   });
 }
 
+const sizeOf = (el: Element): string => `${el.clientWidth} ${el.clientHeight}`;
+
 export function useFitText(ref: RefObject<HTMLElement | null>): void {
   useLayoutEffect(() => {
     const el = ref.current;
     const around = el?.closest("[data-roll-area]");
-    const observer = new ResizeObserver(() => {
-      if (el) fit(el);
-    });
     if (el) fit(el);
+    let fitted = around ? sizeOf(around) : "";
+    const observer = new ResizeObserver(() => {
+      if (!el || !around || sizeOf(around) === fitted) return;
+      fitted = sizeOf(around);
+      fit(el);
+    });
     if (around) observer.observe(around);
     return () => {
       observer.disconnect();

@@ -1,7 +1,15 @@
 import type { ReactElement } from "react";
-import { useMemo, useRef } from "react";
+import { useDeferredValue, useMemo, useRef } from "react";
 
-import { columnsFor, dieScale, joinSigns, moodOf, startsSet } from "./bigRollLayout";
+import {
+  areMany,
+  columnsFor,
+  dieScale,
+  drawnFirst,
+  joinSigns,
+  moodOf,
+  startsSet,
+} from "./bigRollLayout";
 import { BigRollLine } from "./BigRollLine";
 import { breakdown } from "./breakdown";
 import type { Entry } from "./Result";
@@ -28,8 +36,14 @@ export function BigRoll({ entry, fresh }: { entry: Entry; fresh: boolean }): Rea
     () => ("ok" in report ? report.ok.rolls.map((roll) => joinSigns(breakdown(roll))) : []),
     [report],
   );
+  const drawn = useDeferredValue(rolls.length, drawnFirst(groups));
   return (
-    <span data-mood={moodOf(rolls)} data-rolls={Math.min(rolls.length, 4)} className="big-roll">
+    <span
+      data-mood={moodOf(rolls)}
+      data-rolls={Math.min(rolls.length, 4)}
+      data-many={areMany(rolls) ? "" : undefined}
+      className="big-roll"
+    >
       <span className={`big-roll-body ${fresh ? "roll-arrive" : ""}`}>
         <span className="big-roll-title">{preset?.[0] ?? entry.input}</span>{" "}
         <span ref={box} className="big-roll-scroll scroll-fade">
@@ -38,7 +52,7 @@ export function BigRoll({ entry, fresh }: { entry: Entry; fresh: boolean }): Rea
               className="big-roll-rolls"
               style={{ "--die-scale": dieScale(groups), "--roll-columns": columnsFor(rolls) }}
             >
-              {rolls.map((roll, i) => (
+              {rolls.slice(0, drawn).map((roll, i) => (
                 <BigRollLine
                   key={i}
                   roll={roll}

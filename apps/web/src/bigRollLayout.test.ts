@@ -2,7 +2,15 @@ import { roll } from "@rollin/engine";
 import type { Roll } from "@rollin/engine";
 import { describe, expect, it } from "vitest";
 
-import { badgesOf, columnsFor, dieScale, joinSigns, moodOf, startsSet } from "./bigRollLayout";
+import {
+  badgesOf,
+  columnsFor,
+  dieScale,
+  drawnFirst,
+  joinSigns,
+  moodOf,
+  startsSet,
+} from "./bigRollLayout";
 import type { Cell } from "./breakdown";
 import { breakdown } from "./breakdown";
 
@@ -40,6 +48,13 @@ describe("the big roll's layout", () => {
     expect(starts("6x 4d6dl1")).toStrictEqual([]);
   });
 
+  it("a long list draws only the rolls near the top first, and fewer when each has many dice", () => {
+    const first = ["d20", "18x 30d6", "100x d6", "100x 30d6", "100x 200d6"].map((formula) =>
+      drawnFirst(cellsOf(formula)),
+    );
+    expect(first).toStrictEqual([1, 18, 18, 6, 6]);
+  });
+
   it("a natural 20 is a hit and a natural 1 a miss, but not among more than three rolls", () => {
     expect(moodOf(rollsOf("d20+5", () => 20))).toBe("hit");
     expect(moodOf(rollsOf("d20+5", () => 1))).toBe("miss");
@@ -54,7 +69,7 @@ describe("the big roll's layout", () => {
     ]);
   });
 
-  it("signs and numbers next to each other share one piece, so they stay on one line", () => {
+  it("signs and numbers next to each other share one piece, so they wrap as one", () => {
     const [cells = []] = cellsOf("d20+4+3");
     expect(joinSigns(cells).map((cell) => cell.type)).toStrictEqual(["term", "text"]);
   });

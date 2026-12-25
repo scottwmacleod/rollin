@@ -498,6 +498,26 @@ test("the big roll sits just above the preset buttons, however short the log", a
   await expect(log(page).getByRole("treeitem").first()).toBeInViewport({ ratio: 1 });
 });
 
+function recordStyles(): void {
+  const set: unknown[][] = [];
+  const proto = CSSStyleDeclaration.prototype;
+  Object.assign(globalThis, { stylesSet: set });
+  Reflect.set(
+    proto,
+    "setProperty",
+    new Proxy(Reflect.get(proto, "setProperty"), {
+      apply(target, self, args) {
+        set.push(args);
+        const done: unknown = Reflect.apply(target, self, args);
+        return done;
+      },
+    }),
+  );
+}
+
+const sizesTried =
+  "stylesSet.splice(0).filter(([name]) => name === '--fit').map(([, size]) => size)";
+
 async function hiddenPartOfBigRoll(page: Page): Promise<number[]> {
   const hidden = await page.locator("[data-rolls] .scroll-fade").evaluate(async (el) => {
     await Promise.all(el.getAnimations({ subtree: true }).map(async (a) => a.finished));
@@ -546,6 +566,33 @@ test.describe("the big roll", () => {
     expect(await bottomEdge(back)).toBeLessThanOrEqual(await topEdge(total));
     await page.setViewportSize({ width: 320, height: 568 });
     expect(await bottomEdge(back)).toBeLessThanOrEqual(await topEdge(total));
+  });
+
+  test("a roll that can't fit tries two sizes at most, and a long list only one", async ({
+    page,
+  }) => {
+    await page.addInitScript(recordStyles);
+    await openWithPresets(page, 3);
+    const totals = log(page).locator("[data-total]");
+    await rollOnce(page, "18x 4d6");
+    await expect(totals).toHaveCount(18);
+    expect(await page.evaluate(sizesTried)).toStrictEqual(["1", "0.42"]);
+    await rollOnce(page, "100x 4d6");
+    await expect(page.locator("[data-many] [data-total]")).toHaveCount(100);
+    expect(await page.evaluate(sizesTried)).toStrictEqual(["0.42"]);
+  });
+
+  test("a long sum wraps, so all of it shows", async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    await script(page, [20, 3]);
+    await openWithPresets(page, 3);
+    await rollOnce(page, "d20+1+2+3+4+5+6+7+8+9");
+    const sum = page.locator(".big-roll-sign");
+    await expect(sum).toHaveText("+ 1 + 2 + 3 + 4 + 5 + 6 + 7 + 8 + 9");
+    expect(await rightEdge(sum)).toBeLessThanOrEqual(
+      await leftEdge(page.locator(".big-roll-result")),
+    );
+    expect(await hiddenPartOfBigRoll(page)).toStrictEqual([0, 0]);
   });
 
   test("fades at the edge when it can't fit every roll, and scrolls to the last one", async ({

@@ -424,8 +424,7 @@ button,
   padding-inline: 4px;
   font-family: var(--sm-font-mono);
   font-size: clamp(14px, calc(var(--die) * var(--fit, 1) * 0.34), 40px);
-  line-height: 1;
-  white-space: nowrap;
+  line-height: 1.2;
 }
 .big-roll-result {
   position: relative;
@@ -438,6 +437,11 @@ button,
 .big-roll-crit-total {
   font-size: 16px;
   white-space: nowrap;
+}
+.big-roll[data-many] .big-roll-one {
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto 64px;
+  overflow-clip-margin: 8px;
 }
 .big-roll-total {
   display: block;
