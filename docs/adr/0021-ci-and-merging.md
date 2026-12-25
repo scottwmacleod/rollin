@@ -13,3 +13,5 @@ Recorded on 2026-11-21 from the workflow comments they replace.
 **Checks that aren't required.** `bun audit` runs but isn't required, because a new advisory could turn an unrelated PR red. A weekly workflow runs plain `tsc --noEmit` beside `bun check`; a red run means `bun check` missed an error, so file it and compare.
 
 **22 Dec 2026.** Scott asked for the agent setup to be pared back. The weekly `behind` check and the no-comments check are gone, along with the installed skills, the shadcn MCP and the `docs/agents/` guides.
+
+**No previews for pull requests (Scott, 25 Dec 2026).** Vercel's free plan allows 100 deployments a day across all of Scott's projects. On 25 Dec 2026 PR previews used them up and blocked live updates to all three sites, and no check here uses a preview. `vercel.json` allows deployments from `main` only: a branch deploys if any matching rule is true, so `main` still does. To look at a branch, build it and run `bun run --filter rollin-web preview`.
