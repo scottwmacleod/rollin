@@ -303,6 +303,9 @@ test("a one-group roll keeps its total on the dice's line", async ({ page }) => 
 const bottomEdge = async (item: Locator): Promise<number> =>
   item.evaluate((el) => el.getBoundingClientRect().bottom);
 
+const topEdge = async (item: Locator): Promise<number> =>
+  item.evaluate((el) => el.getBoundingClientRect().top);
+
 const middleOf = (box: { y: number; height: number }): number => box.y + box.height / 2;
 
 async function offCentre(mark: Locator, total: Locator): Promise<number> {
@@ -504,6 +507,20 @@ test.describe("the big roll", () => {
     const box = page.locator("[data-mood=hit] .scroll-fade");
     await expect(box).toHaveCSS("--fit", "1");
     expect(await hiddenPartOfBigRoll(page)).toStrictEqual([0, 0]);
+  });
+
+  test("Back to latest keeps clear of an earlier roll's total", async ({ page }) => {
+    await openWithPresets(page, 3);
+    await rollOnce(page, "d20+13");
+    await rollOnce(page, "d6");
+    await log(page).getByRole("treeitem").first().tap();
+    const earlier = page.getByRole("region", { name: "Earlier roll" });
+    const total = earlier.locator("[data-total]");
+    const back = earlier.getByRole("button", { name: "Back to latest" });
+    await expect(back).toBeInViewport({ ratio: 1 });
+    expect(await bottomEdge(back)).toBeLessThanOrEqual(await topEdge(total));
+    await page.setViewportSize({ width: 320, height: 568 });
+    expect(await bottomEdge(back)).toBeLessThanOrEqual(await topEdge(total));
   });
 
   test("fades at the edge when it can't fit every roll, and scrolls to the last one", async ({

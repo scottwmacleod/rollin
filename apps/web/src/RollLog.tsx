@@ -84,7 +84,8 @@ export function RollLog({
 
   function pick(value: string) {
     if (document.getSelection()?.isCollapsed === false) return;
-    setPicked({ value, during: rolled });
+    const latest = newest !== undefined && value === entryValue(newest);
+    setPicked(latest ? null : { value, during: rolled });
   }
 
   function focusOnReturn(el: HTMLDivElement | null) {

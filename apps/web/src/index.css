@@ -287,9 +287,6 @@ button,
   top: 8px;
   right: 8px;
 }
-.roll-log-big[data-earlier-roll] :is(.big-roll-title, .big-roll-one:first-child .big-roll-name) {
-  padding-right: 120px;
-}
 .roll-log-item {
   border-radius: var(--ui-radius);
   cursor: pointer;
@@ -372,6 +369,11 @@ button,
   line-height: 20px;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+[data-earlier-roll] .big-roll-title {
+  flex: none;
+  padding-right: 120px;
+  line-height: 44px;
 }
 .big-roll-rolls {
   display: grid;

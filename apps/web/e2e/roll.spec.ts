@@ -16,7 +16,7 @@ import {
   setVariable,
   variableRow,
 } from "./helpers";
-import { log, said } from "./layout";
+import { log, rollMany, said } from "./layout";
 import { openUnloaded } from "./unloaded";
 
 test("rolling 2d6+3 with scripted dice shows the total and both dice", async ({ page }) => {
@@ -774,9 +774,34 @@ test("an earlier roll can be made big again, with a way back, by mouse or keyboa
   await page.keyboard.press("Enter");
   await expect(rows.last()).toBeFocused();
 
+  await rows.last().click();
+  await expect(back).toHaveCount(0);
   await said(page, "d20+1").click();
   await rollOnce(page, "d4");
   await expect(earlier).toHaveCount(0);
   await expect(rows).toHaveCount(4);
   await expect(rows.last()).toHaveAccessibleName(/total 2/u);
+});
+
+test("a preset that fails takes the big spot, even while an earlier roll is picked", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await savePreset(page, { name: "stab", formula: "d20+@nope" });
+  await rollMany(page, 14);
+  const rows = log(page).getByRole("treeitem");
+  const stab = page.getByRole("button", { name: /^stab/u });
+  const earlier = page.getByRole("region", { name: "Earlier roll" });
+
+  await rows.first().click();
+  await expect(earlier).toBeVisible();
+  await stab.click();
+  await expect(earlier).toHaveCount(0);
+  await expect(rows.last().getByText("no variable called @nope")).toBeInViewport({ ratio: 1 });
+
+  await rollOnce(page, "d6");
+  await rows.last().click();
+  await stab.click();
+  await expect(earlier).toHaveCount(0);
+  await expect(rows.last().getByText("no variable called @nope")).toBeInViewport({ ratio: 1 });
 });
