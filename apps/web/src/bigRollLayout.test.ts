@@ -2,7 +2,7 @@ import { roll } from "@rollin/engine";
 import type { Roll } from "@rollin/engine";
 import { describe, expect, it } from "vitest";
 
-import { badgesOf, columnsFor, dieScale, joinSigns, moodOf } from "./bigRollLayout";
+import { badgesOf, columnsFor, dieScale, joinSigns, moodOf, startsSet } from "./bigRollLayout";
 import type { Cell } from "./breakdown";
 import { breakdown } from "./breakdown";
 
@@ -13,6 +13,11 @@ function rollsOf(formula: string, face: (sides: number) => number = () => 2): Ro
 }
 
 const cellsOf = (formula: string): Cell[][] => rollsOf(formula).map((one) => breakdown(one));
+
+const starts = (formula: string): number[] => {
+  const rolls = rollsOf(formula);
+  return [...rolls.keys()].filter((i) => startsSet(rolls, i));
+};
 
 describe("the big roll's layout", () => {
   it("dice shrink as the biggest roll holds more of them", () => {
@@ -27,6 +32,12 @@ describe("the big roll's layout", () => {
     expect(columnsFor(rollsOf("d20, d8"))).toBe(2);
     expect(columnsFor(rollsOf("3x d20, d8"))).toBe(2);
     expect(columnsFor(rollsOf("6x 4d6dl1"))).toBe(3);
+  });
+
+  it("each repeat of a set starts its own row, and repeats of one roll don't", () => {
+    expect(starts("2x d20, d8, d6, d4")).toStrictEqual([0, 4]);
+    expect(starts("3x d20, d8")).toStrictEqual([0, 2, 4]);
+    expect(starts("6x 4d6dl1")).toStrictEqual([]);
   });
 
   it("a natural 20 is a hit and a natural 1 a miss, but not among more than three rolls", () => {

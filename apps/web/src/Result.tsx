@@ -97,7 +97,7 @@ export function RollLine({ roll, typed }: { roll: Roll; typed: string | null }) 
   const terms = cells.filter((cell) => cell.type === "term").length;
   return (
     <span data-crit={roll.crit} className="roll-line">
-      <span className="font-mono text-sm text-ink-muted">
+      <span className="roll-line-formula font-mono text-sm text-ink-muted">
         {typed === null && roll.iteration !== undefined && (
           <>
             <span className="mr-space-2 font-sans">repeat {roll.iteration}</span>{" "}

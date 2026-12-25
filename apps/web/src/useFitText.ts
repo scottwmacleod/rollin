@@ -3,12 +3,28 @@ import { useLayoutEffect } from "react";
 
 const STEPS = ["1", "0.86", "0.74", "0.62", "0.52", "0.42"];
 
-function fit(el: HTMLElement): void {
+function atRest(el: HTMLElement, measure: () => void): void {
+  const moving = el.getAnimations({ subtree: true });
+  const times = moving.map((animation) => animation.currentTime);
+  for (const animation of moving) {
+    animation.currentTime = animation.effect?.getComputedTiming().endTime ?? animation.currentTime;
+  }
+  measure();
+  for (const [i, animation] of moving.entries()) animation.currentTime = times[i] ?? null;
+}
+
+function shrinkToFit(el: HTMLElement): void {
   for (const step of STEPS) {
     el.style.setProperty("--fit", step);
     const fits = el.scrollHeight <= el.clientHeight + 1 && el.scrollWidth <= el.clientWidth + 1;
     if (fits) return;
   }
+}
+
+function fit(el: HTMLElement): void {
+  atRest(el, () => {
+    shrinkToFit(el);
+  });
 }
 
 export function useFitText(ref: RefObject<HTMLElement | null>): void {

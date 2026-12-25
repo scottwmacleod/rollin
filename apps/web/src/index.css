@@ -308,6 +308,9 @@ button,
   gap: 2px 12px;
   align-items: center;
 }
+.roll-line-formula {
+  overflow-wrap: anywhere;
+}
 .roll-line > * {
   grid-column: 1;
 }
@@ -331,9 +334,9 @@ button,
   --die: 64px;
   --total: 44px;
   display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
   min-width: 0;
   min-height: 0;
-  overflow: auto;
   padding: 10px 14px;
   border-radius: var(--sm-radius-2);
   background: color-mix(in oklab, var(--sm-ink) 5%, var(--sm-ground));
@@ -349,6 +352,18 @@ button,
   display: flex;
   flex-direction: column;
   min-width: 0;
+  min-height: 0;
+}
+.big-roll-scroll {
+  display: grid;
+  flex: 1;
+  min-height: 0;
+  margin: -6px;
+  overflow: auto;
+  padding: 6px;
+}
+.big-roll-one[data-starts-set] {
+  grid-column-start: 1;
 }
 .big-roll-title {
   overflow: hidden;
@@ -360,7 +375,6 @@ button,
 }
 .big-roll-rolls {
   display: grid;
-  flex: 1;
   gap: 6px 16px;
   align-content: center;
 }

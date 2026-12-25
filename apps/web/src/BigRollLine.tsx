@@ -10,13 +10,19 @@ export function BigRollLine({
   roll,
   cells,
   named,
+  startsSet,
 }: {
   roll: Roll;
   cells: Cell[];
   named: boolean;
+  startsSet: boolean;
 }): ReactElement {
   return (
-    <span data-crit={roll.crit} className="big-roll-one">
+    <span
+      data-crit={roll.crit}
+      data-starts-set={startsSet ? "" : undefined}
+      className="big-roll-one"
+    >
       <BigRollName roll={roll} named={named} />
       <BigRollDice cells={cells} />{" "}
       <span className="big-roll-result">

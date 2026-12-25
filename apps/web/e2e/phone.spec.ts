@@ -473,7 +473,7 @@ test("the big roll sits just above the preset buttons, however short the log", a
 
 async function hiddenPartOfBigRoll(page: Page): Promise<number[]> {
   const hidden = await page
-    .locator("[data-rolls]")
+    .locator("[data-rolls] .scroll-fade")
     .evaluate((el) => [el.scrollHeight - el.clientHeight, el.scrollWidth - el.clientWidth]);
   return hidden;
 }
@@ -495,6 +495,35 @@ test.describe("the big roll", () => {
   showsBigRollWhole("a short phone", 390, 664);
   showsBigRollWhole("a tall phone", 430, 932);
   showsBigRollWhole("a sideways phone", 734, 343);
+
+  test("a natural 20 shows at full size, though its total stamps in larger", async ({ page }) => {
+    await page.setViewportSize({ width: 430, height: 932 });
+    await script(page, [20, 20], [8, 5]);
+    await openWithPresets(page, 3);
+    await rollOnce(page, "d20+7 # attack, d8+4 # damage");
+    const box = page.locator("[data-mood=hit] .scroll-fade");
+    await expect(box).toHaveCSS("--fit", "1");
+    expect(await hiddenPartOfBigRoll(page)).toStrictEqual([0, 0]);
+  });
+
+  test("fades at the edge when it can't fit every roll, and scrolls to the last one", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    await openWithPresets(page, 3);
+    await rollOnce(page, "10x d20+5");
+    const box = page.locator("[data-rolls] .scroll-fade");
+    const totals = log(page).locator("[data-total]");
+    await expect(totals).toHaveCount(10);
+    await expect(box).toHaveAttribute("data-edge-bottom", "");
+    await expect(box).not.toHaveAttribute("data-edge-top", "");
+    await box.evaluate((el) => {
+      el.scrollTo({ top: el.scrollHeight });
+    });
+    await expect(totals.last()).toBeInViewport({ ratio: 1 });
+    await expect(box).toHaveAttribute("data-edge-top", "");
+    await expect(box).not.toHaveAttribute("data-edge-bottom", "");
+  });
 });
 
 function hidesKeypadSideways(phone: string, width: number, height: number): void {

@@ -35,6 +35,11 @@ export function columnsFor(rolls: Roll[]): number {
   return Math.min(Math.max(rolls.length, 1), MOST_COLUMNS);
 }
 
+export function startsSet(rolls: Roll[], at: number): boolean {
+  const each = rolls.length / (rolls.at(-1)?.iteration ?? 1);
+  return each > 1 && at % each === 0;
+}
+
 export function moodOf(rolls: Roll[]): "hit" | "miss" | undefined {
   if (rolls.length > MOST_IN_ONE_MOOD) return undefined;
   if (rolls.some((roll) => isMoment(roll))) return "hit";

@@ -236,12 +236,22 @@ test.describe("a roll too long for the screen", () => {
     await openLog(page, Array.from({ length: 13 }, () => "1d20").join("+"), 3);
     await page.getByLabel("Formula").fill("d6");
     await page.getByLabel("Formula").press("Enter");
-    const pastTheEdge = await row(page, 2)
+    await page.getByLabel("Formula").fill(Array.from({ length: 13 }, () => "1d20").join("+"));
+    await page.getByLabel("Formula").press("Enter");
+    await page.getByLabel("Formula").fill("d6");
+    await page.getByLabel("Formula").press("Enter");
+    await expect(rows(page)).toHaveCount(6);
+    const pastTheEdge = await log(page)
+      .locator(".roll-log-item")
       .locator("span")
       .evaluateAll(
         (spans) => spans.filter((s) => s.getBoundingClientRect().right > innerWidth).length,
       );
     expect(pastTheEdge).toBe(0);
+    const sideways = await page
+      .locator("[data-roll-scroll]")
+      .evaluate((el) => el.scrollWidth - el.clientWidth);
+    expect(sideways).toBe(0);
     await expectNoPageScroll(page);
   });
 });
