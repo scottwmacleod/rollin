@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 import { expectClean } from "./axe";
-import { script } from "./helpers";
+import { pressInPanel, script } from "./helpers";
 import { log } from "./layout";
 
 test("clearing the roll log can be undone", async ({ page }) => {
@@ -27,20 +27,20 @@ test("clearing the roll log can be undone", async ({ page }) => {
 
 test("removing a variable can be undone", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: "New variable" }).click();
+  await pressInPanel(page, "New variable");
   const dialog = page.getByRole("dialog", { name: "New variable" });
   await dialog.getByLabel("Name").fill("str");
   await dialog.getByLabel("Value").fill("4");
   await page.keyboard.press("Enter");
   await expect(dialog).toBeHidden();
 
-  await page.getByRole("button", { name: "Edit @str" }).click();
+  await page.getByRole("button", { name: "Edit @str 4" }).click();
   const edit = page.getByRole("dialog", { name: "Edit @str" });
   await edit.getByRole("button", { name: "Remove" }).click();
   await edit.getByRole("button", { name: "Yes, remove" }).click();
-  await expect(page.getByRole("button", { name: "Edit @str" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Edit @str 4" })).toHaveCount(0);
 
   const notice = page.getByRole("status").filter({ hasText: "Removed @str." });
   await notice.getByRole("button", { name: "Undo" }).click();
-  await expect(page.getByRole("button", { name: "Edit @str" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Edit @str 4" })).toBeVisible();
 });

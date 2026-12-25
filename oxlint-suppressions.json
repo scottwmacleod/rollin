@@ -4,7 +4,7 @@
       "count": 1
     },
     "no-await-in-loop": {
-      "count": 9
+      "count": 8
     },
     "no-continue": {
       "count": 4
@@ -82,7 +82,7 @@
       "count": 7
     },
     "require-unicode-regexp": {
-      "count": 18
+      "count": 7
     },
     "typescript/no-unsafe-assignment": {
       "count": 2
@@ -131,9 +131,6 @@
     }
   },
   "apps/web/e2e/layout.spec.ts": {
-    "no-await-in-loop": {
-      "count": 2
-    },
     "no-continue": {
       "count": 2
     },
@@ -242,7 +239,7 @@
       "count": 1
     },
     "require-unicode-regexp": {
-      "count": 4
+      "count": 2
     },
     "unicorn/no-await-expression-member": {
       "count": 1
@@ -273,7 +270,7 @@
       "count": 1
     },
     "require-unicode-regexp": {
-      "count": 15
+      "count": 9
     },
     "typescript/consistent-type-imports": {
       "count": 2
@@ -607,9 +604,6 @@
   "apps/web/src/PresetChips.tsx": {
     "typescript/explicit-module-boundary-types": {
       "count": 1
-    },
-    "typescript/no-confusing-void-expression": {
-      "count": 1
     }
   },
   "apps/web/src/PresetDialog.tsx": {
@@ -647,17 +641,9 @@
       "count": 2
     }
   },
-  "apps/web/src/PresetSidebar.tsx": {
-    "typescript/explicit-module-boundary-types": {
-      "count": 1
-    },
-    "typescript/no-confusing-void-expression": {
-      "count": 2
-    }
-  },
   "apps/web/src/Result.tsx": {
     "import/consistent-type-specifier-style": {
-      "count": 4
+      "count": 3
     },
     "no-nested-ternary": {
       "count": 1
@@ -677,10 +663,7 @@
   },
   "apps/web/src/RollLog.tsx": {
     "import/consistent-type-specifier-style": {
-      "count": 4
-    },
-    "react/no-multi-comp": {
-      "count": 1
+      "count": 3
     },
     "react/set-state-in-effect": {
       "count": 1

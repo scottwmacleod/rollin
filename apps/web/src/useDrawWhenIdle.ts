@@ -13,7 +13,7 @@ function newest(rows: Element[], lines: number): Element[] {
   let from = rows.length;
   while (from > 0 && taken < lines) {
     from -= 1;
-    taken += (rows[from]?.childElementCount ?? 0) - 1;
+    taken += rows[from]?.childElementCount ?? 0;
   }
   return rows.slice(from);
 }
@@ -36,7 +36,6 @@ function drawWhenIdle(rows: Element[]): () => void {
 export function useDrawWhenIdle(log: RefObject<HTMLElement | null>, entries: Entry[]): void {
   useEffect(() => {
     if (!log.current || !canDrawWhenIdle || entries.length === 0) return drawWhenIdle([]);
-    log.current.querySelector(".roll-arrive")?.toggleAttribute("data-drawn", true);
     if (!log.current.querySelector(".log-row:not([data-drawn])")) return drawWhenIdle([]);
     const rows = newest([...log.current.querySelectorAll(".log-row")], MOST_LINES);
     return drawWhenIdle(rows.filter((row) => !row.matches("[data-drawn]")));

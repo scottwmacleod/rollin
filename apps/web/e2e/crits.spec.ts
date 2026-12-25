@@ -1,8 +1,8 @@
 import { expect, type Page, test } from "@playwright/test";
 
 import { expectClean } from "./axe";
-import { newCharacter, rollOnce, script } from "./helpers";
-import { log } from "./layout";
+import { newCharacter, pressInPanel, rollOnce, script } from "./helpers";
+import { log, said } from "./layout";
 
 test.describe("D&D 5e checks and crits", () => {
   test("a natural 20 attack doubles the damage dice that follow, and a natural 1 leaves them alone", async ({
@@ -18,8 +18,8 @@ test.describe("D&D 5e checks and crits", () => {
     await expect(result).toContainText("Critical hit");
     await expect(result).toContainText("Dice doubled");
     await expect(result).toContainText("6 5 + 3");
-    await expect(result).toContainText("total 25");
-    await expect(result).toContainText("total 14");
+    await expect(said(page, "total 25")).toHaveCount(1);
+    await expect(said(page, "total 14")).toHaveCount(1);
     await expect(page.getByRole("status")).toHaveText(
       "Rolled d20+5, 1d8+3: total 25, critical hit, total 14, damage dice doubled",
     );
@@ -38,7 +38,7 @@ test.describe("D&D 5e checks and crits", () => {
     await page.goto("/");
     await newCharacter(page, "aria", "dnd5e");
     await rollOnce(page, "d20+5");
-    await expect(log(page)).toContainText("total 25");
+    await expect(said(page, "total 25")).toHaveCount(1);
     await expect(log(page)).not.toContainText("Critical");
     await expect(log(page)).toContainText("Natural 20");
     await expect(page.getByRole("status")).toHaveText("Rolled d20+5: total 25, natural 20");
@@ -48,16 +48,16 @@ test.describe("D&D 5e checks and crits", () => {
     await script(page, [20, 20], [8, 6]);
     await page.goto("/");
     await rollOnce(page, "d20+5, 1d8+3");
-    await expect(log(page)).toContainText("total 25");
-    await expect(log(page)).toContainText("total 9");
+    await expect(said(page, "total 25")).toHaveCount(1);
+    await expect(said(page, "total 9")).toHaveCount(1);
     await expect(log(page)).not.toContainText("Critical");
     await expect(log(page)).not.toContainText("Dice doubled");
   });
 
   test("a crit range outside 2 to 20 is refused", async ({ page }) => {
     await page.goto("/");
-    await page.getByRole("button", { name: "New character" }).click();
-    const dialog = page.getByRole("dialog");
+    await pressInPanel(page, "New character");
+    const dialog = page.getByRole("dialog", { name: "New character" });
     await dialog.getByLabel("Name").fill("aria");
     await expect(dialog).toContainText("Pick a game system to apply its crit rules.");
     await expect(dialog).not.toContainText("Under D&D 5e");
@@ -125,8 +125,8 @@ test.describe("Pathfinder 2e crits", () => {
   test("damage shows its critical hit total beside the normal one", async ({ page }) => {
     await script(page, [20, 20], [8, 5]);
     await page.goto("/");
-    await page.getByRole("button", { name: "New character" }).click();
-    const dialog = page.getByRole("dialog");
+    await pressInPanel(page, "New character");
+    const dialog = page.getByRole("dialog", { name: "New character" });
     await dialog.getByLabel("Name").fill("valeros");
     await dialog.getByLabel("Game system").selectOption("pf2e");
     await expect(dialog.getByLabel("Crit range")).toBeHidden();

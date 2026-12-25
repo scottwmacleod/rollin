@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 import { roll } from "@rollin/engine";
 
-import { log } from "./layout";
+import { expectNoPageScroll, log } from "./layout";
 import { openSeeded } from "./seed";
 
 const COUNT = 500;
@@ -127,7 +127,7 @@ test("a browser that can't draw while idle, like Safari, draws every row and rol
   });
   await openLog(page, "d20", COUNT);
   expect(await page.evaluate("'requestIdleCallback' in window")).toBe(false);
-  expect(await page.evaluate(drawnRows)).toBe(COUNT);
+  expect(await page.evaluate(drawnRows)).toBe(COUNT - 1);
   await page.getByLabel("Formula").fill("d6");
   await page.getByLabel("Formula").press("Enter");
   await expect(rows(page).last()).toContainText("d6");
@@ -200,7 +200,7 @@ test("a log of big repeats stops drawing unasked at 1,000 lines", async ({ page 
   await expect(newer(page)).toHaveCount(0);
 });
 
-test("a new roll on a full log lands at the bottom, free to animate past its row", async ({
+test("a new roll on a full log takes the big spot, and the one before it joins the feed", async ({
   page,
 }) => {
   await holdIdleWork(page);
@@ -210,8 +210,10 @@ test("a new roll on a full log lands at the bottom, free to animate past its row
   await expect(rows(page).last()).toContainText("d6");
   await expect(rows(page)).toHaveCount(COUNT);
   await expect(rows(page).last().locator(".log-row")).toHaveCount(0);
-  await expect(rows(page).last().locator(".roll-arrive")).toHaveAttribute("data-drawn");
+  await expect(rows(page).last().locator(".roll-arrive")).toBeVisible();
   await expect(rows(page).last()).toBeInViewport({ ratio: 1 });
+  await expect(row(page, COUNT - 1).locator(".log-row")).toBeInViewport({ ratio: 1 });
+  expect(await page.evaluate(belowView)).toBeLessThanOrEqual(1);
 });
 
 test("the fade at the log's edges doesn't reach its rows, so scrolling never restyles them", async ({
@@ -219,7 +221,7 @@ test("the fade at the log's edges doesn't reach its rows, so scrolling never res
 }) => {
   await openLog(page, "d20", COUNT);
   await log(page).evaluate((el) => {
-    el.closest("[data-roll-scroll]")?.scrollBy({ top: -300, behavior: "instant" });
+    el.querySelector("[data-roll-scroll]")?.scrollBy({ top: -300, behavior: "instant" });
   });
   const scroller = page.locator("[data-roll-scroll]");
   await expect(scroller).toHaveAttribute("data-edge-bottom");
@@ -230,19 +232,16 @@ test("the fade at the log's edges doesn't reach its rows, so scrolling never res
 test.describe("a roll too long for the screen", () => {
   test.use({ viewport: { width: 400, height: 800 } });
 
-  test("can be read by scrolling across", async ({ page }) => {
+  test("wraps, so all of it can be read", async ({ page }) => {
     await openLog(page, Array.from({ length: 13 }, () => "1d20").join("+"), 3);
     await page.getByLabel("Formula").fill("d6");
     await page.getByLabel("Formula").press("Enter");
-    const shown = await row(page, 2).evaluate((el) => {
-      const scroller = el.closest("[data-roll-scroll]");
-      scroller?.scrollTo({ left: 9999 });
-      const right = Math.max(
-        ...[...el.querySelectorAll("span")].map((s) => s.getBoundingClientRect().right),
+    const pastTheEdge = await row(page, 2)
+      .locator("span")
+      .evaluateAll(
+        (spans) => spans.filter((s) => s.getBoundingClientRect().right > innerWidth).length,
       );
-      return [scroller?.scrollLeft, right <= innerWidth];
-    });
-    expect(shown[0]).toBeGreaterThan(0);
-    expect(shown[1]).toBe(true);
+    expect(pastTheEdge).toBe(0);
+    await expectNoPageScroll(page);
   });
 });

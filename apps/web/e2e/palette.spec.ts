@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 
 import { expectClean } from "./axe";
 import { script } from "./helpers";
-import { log } from "./layout";
+import { log, said } from "./layout";
 
 test("a whole session runs from the keyboard, with the palette and completion", async ({
   page,
@@ -29,7 +29,7 @@ test("a whole session runs from the keyboard, with the palette and completion", 
   await dialog.getByLabel("Name").fill("mira");
   await page.keyboard.press("Enter");
   await expect(dialog).toBeHidden();
-  await expect(page.getByRole("button", { name: /^mira/ })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("button", { name: "Character: mira" })).toBeVisible();
 
   await page.keyboard.press("Control+k");
   await search.fill(">new var");
@@ -64,17 +64,14 @@ test("a whole session runs from the keyboard, with the palette and completion", 
   await page.keyboard.press("Control+k");
   await search.fill("attack");
   await page.keyboard.press("Enter");
-  await expect(log(page)).toContainText("attack · d20+@str");
-  await expect(log(page)).toContainText("total 13");
+  await expect(log(page)).toContainText("attack d20+@str");
+  await expect(said(page, "total 13")).toHaveCount(1);
   await expect(formula).toBeFocused();
 
   await page.keyboard.press("Control+k");
   await search.fill("@def");
   await page.keyboard.press("Enter");
-  await expect(page.getByRole("button", { name: /^default/ })).toHaveAttribute(
-    "aria-pressed",
-    "true",
-  );
+  await expect(page.getByRole("button", { name: "Character: default" })).toBeVisible();
 
   await page.keyboard.press("Control+k");
   await search.fill("settings");

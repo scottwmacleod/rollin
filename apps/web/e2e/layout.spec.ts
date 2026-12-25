@@ -1,7 +1,8 @@
 import { expect, test } from "@playwright/test";
+import type { Page } from "@playwright/test";
 
 import { expectClean } from "./axe";
-import { rollOnce, script, stored } from "./helpers";
+import { openPanel, presetRow, rollOnce, script, stored } from "./helpers";
 import {
   expectNewestAboveFormulaBar,
   expectNoPageScroll,
@@ -13,6 +14,13 @@ import {
 } from "./layout";
 import { openSeeded } from "./seed";
 
+async function expectCleanInBothThemes(page: Page): Promise<void> {
+  await page.emulateMedia({ colorScheme: "light" });
+  await expectClean(page);
+  await page.emulateMedia({ colorScheme: "dark" });
+  await expectClean(page);
+}
+
 test("a long log keeps the newest roll above the formula bar, and Jump to newest brings it back", async ({
   page,
 }) => {
@@ -20,7 +28,7 @@ test("a long log keeps the newest roll above the formula bar, and Jump to newest
   await rollMany(page, 40);
   const jump = page.getByRole("button", { name: "Jump to newest" });
   const scroller = page.locator("[data-roll-scroll]");
-  const sidebar = page.getByRole("complementary", { name: "Characters" });
+  const header = page.locator("header");
   const scrollToTop = async () => {
     await scroller.evaluate((el) => {
       el.scrollTop = 0;
@@ -32,18 +40,20 @@ test("a long log keeps the newest roll above the formula bar, and Jump to newest
   await expect(jump).toHaveCount(0);
   await expect(scroller).toHaveAttribute("data-edge-top", "");
   await expect(scroller).not.toHaveAttribute("data-edge-bottom", "");
-  expect((await log(page).boundingBox())?.width).toBeLessThanOrEqual(640);
+  expect((await scroller.boundingBox())?.width).toBeLessThanOrEqual(420);
 
-  const before = await sidebar.boundingBox();
+  const before = await header.boundingBox();
   await scrollToTop();
   await expect(jump).toBeVisible();
   expect(await scroller.evaluate((el) => el.scrollTop)).toBe(0);
   await expect(scroller).not.toHaveAttribute("data-edge-top", "");
   await expect(scroller).toHaveAttribute("data-edge-bottom", "");
-  expect((await sidebar.boundingBox())?.y).toBe(before?.y);
+  expect((await header.boundingBox())?.y).toBe(before?.y);
   await expectNoPageScroll(page);
 
-  expect(await rightEdge(jump)).toBeLessThan(await leftEdge(page.locator("[data-total]").first()));
+  expect(await rightEdge(jump)).toBeLessThan(
+    await leftEdge(scroller.locator("[data-total]").first()),
+  );
 
   await jump.click();
   await expect(jump).toHaveCount(0);
@@ -54,34 +64,37 @@ test("a long log keeps the newest roll above the formula bar, and Jump to newest
   await expectNewestAboveFormulaBar(page, "d20+41");
 });
 
-test("the sidebar scrolls on its own when its lists are long, fading only the edge with more beyond it", async ({
+test("a long list of presets scrolls inside its row and inside the panel, never the page", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 600 });
   await openWithPresets(page, 30);
   await expect(page.getByRole("button", { name: "preset30 1d20+30" })).toBeAttached();
   await expectNoPageScroll(page);
-  const column = page.locator("[data-sidebar]");
-  const scrolls = await column.evaluate((el) => el.scrollHeight > el.clientHeight);
-  expect(scrolls).toBe(true);
-  await expect(column).toHaveAttribute("data-edge-bottom", "");
-  await column.evaluate((el) => {
-    el.scrollTop = el.scrollHeight;
-  });
-  await expect(column).not.toHaveAttribute("data-edge-bottom", "");
-  await expect(column).toHaveAttribute("data-edge-top", "");
-  await expect(page.getByRole("button", { name: "preset30 1d20+30" })).toBeInViewport();
+  const inRow = presetRow(page).getByRole("button", { name: "preset30 1d20+30" });
+  await expect(inRow).not.toBeInViewport();
+  await inRow.scrollIntoViewIfNeeded();
+  await expect(inRow).toBeInViewport({ ratio: 1 });
+  await expectNoPageScroll(page);
   await expect(page.getByRole("button", { name: "Settings" })).toBeInViewport();
   await expect(page.getByLabel("Formula")).toBeInViewport();
+
+  const panel = await openPanel(page);
+  const inPanel = panel.getByRole("button", { name: "preset30 1d20+30" });
+  await expect(inPanel).not.toBeInViewport();
+  await inPanel.scrollIntoViewIfNeeded();
+  await expect(inPanel).toBeInViewport({ ratio: 1 });
+  await expectNoPageScroll(page);
 });
 
 test("an empty variables or presets section takes one line", async ({ page }) => {
   await page.goto("/");
-  const presets = page.getByRole("complementary", { name: "Presets" });
+  const panel = await openPanel(page);
+  const presets = panel.getByRole("complementary", { name: "Presets" });
   await expect(presets).toContainText("No presets yet");
   const box = await presets.boundingBox();
   expect(box?.height).toBeLessThan(60);
-  const variables = page.getByRole("complementary", { name: /^Variables/ });
+  const variables = panel.getByRole("complementary", { name: /^Variables/ });
   expect((await variables.boundingBox())?.height).toBeLessThan(60);
 });
 
@@ -153,10 +166,10 @@ test("shortcut hints read Ctrl on Windows and Linux, and the shortcuts work", as
   await expect(page.getByRole("dialog")).toBeVisible();
 });
 
-test("a critical hit fills its total with the accent and keeps its label, in both themes", async ({
+test("a critical hit fills the big roll with the accent, then its total in the feed, in both themes", async ({
   page,
 }) => {
-  await script(page, [20, 20]);
+  await script(page, [20, 20], [20, 1]);
   await openSeeded(
     page,
     {
@@ -171,11 +184,14 @@ test("a critical hit fills its total with the accent and keeps its label, in bot
   await rollOnce(page, "d20+5 atk");
   const roll = log(page).locator('[data-crit="hit"]');
   await expect(roll).toContainText("Critical hit");
+  await expect(page.locator("[data-mood]")).toHaveAttribute("data-mood", "hit");
+  await expectCleanInBothThemes(page);
+
+  await rollOnce(page, "d20+5 atk");
+  await expect(roll).toContainText("Critical hit");
   await expect(roll.locator("[data-total]")).toHaveClass(/piece-hit/u);
-  for (const scheme of ["light", "dark"] as const) {
-    await page.emulateMedia({ colorScheme: scheme });
-    await expectClean(page);
-  }
+  await expect(page.locator("[data-mood]")).toHaveAttribute("data-mood", "miss");
+  await expectCleanInBothThemes(page);
 });
 
 test("resizing to a narrow window keeps the formula and the log", async ({ page }) => {
@@ -185,17 +201,16 @@ test("resizing to a narrow window keeps the formula and the log", async ({ page 
   await page.setViewportSize({ width: 600, height: 800 });
   await expect(page.getByLabel("Formula")).toHaveValue("2d6+4");
   await expect(log(page)).toContainText("d20+5");
-  await expect(page.getByRole("complementary", { name: "Presets" })).toHaveCount(0);
   await page.setViewportSize({ width: 1280, height: 800 });
   await expect(page.getByLabel("Formula")).toHaveValue("2d6+4");
-  await expect(page.getByRole("complementary", { name: "Presets" })).toBeVisible();
+  await expect(log(page).getByRole("treeitem")).toHaveCount(5);
 });
 
 function noPanelShift(when: string, sample: boolean): void {
-  test(`the side panels don't shift while the page loads${when}`, async ({ page }) => {
+  test(`nothing on the page shifts while it loads${when}`, async ({ page }) => {
     await page.addInitScript((on) => Object.assign(globalThis, { rollinTestSample: on }), sample);
     await page.goto("/");
-    await expect(page.getByRole("button", { name: "New character" })).toBeEnabled();
+    await expect(page.getByRole("button", { name: /^Character:/u })).toBeEnabled();
     const shifts = await page.evaluate(
       () =>
         new Promise<string[]>((resolve) => {
@@ -210,7 +225,7 @@ function noPanelShift(when: string, sample: boolean): void {
               const inPanel = entry.sources.filter(
                 (s) =>
                   s.node instanceof Element &&
-                  s.node.closest("aside") &&
+                  s.node.closest("header, [data-shortcuts], form, [data-roll-area]") &&
                   Math.abs(s.currentRect.y - s.previousRect.y) > 4,
               );
               if (inPanel.length === 0) continue;

@@ -39,6 +39,7 @@ import { type PaletteRow, paletteRows } from "./palette";
 import { preloadPalette } from "./preloadPalette";
 import { PresetChips } from "./PresetChips";
 import { PresetDialog } from "./PresetDialog";
+import { PresetPanel } from "./PresetPanel";
 import {
   effectivePresets,
   type PresetRef,
@@ -46,7 +47,6 @@ import {
   presetRemoved,
   presetSaved,
 } from "./presets";
-import { PresetSidebar } from "./PresetSidebar";
 import { useUpdate } from "./pwa";
 import { spoken } from "./Result";
 import type { Rolled } from "./RollLog";
@@ -66,9 +66,8 @@ import {
 } from "./ui";
 import type { Undo } from "./undo";
 import { changeUndoably, UNDO_WINDOW_MS } from "./undo";
-import { SMALL, TOUCH, useMedia, WIDE } from "./useMedia";
+import { SIDEWAYS_PHONE, SMALL, TOUCH, useMedia, WIDE } from "./useMedia";
 import { useSavedData } from "./useSavedData";
-import { useScrollEdges } from "./useScrollEdges";
 import { VariableDialog } from "./VariableDialog";
 
 export function App() {
@@ -88,13 +87,16 @@ export function App() {
   const input = useRef<HTMLTextAreaElement>(null);
   const formulaBar = useRef<FormulaBarHandle>(null);
   const log = useRef<HTMLDivElement>(null);
-  const sidebar = useRef<HTMLDivElement>(null);
   const update = useUpdate();
   const wide = useMedia(WIDE);
-  useScrollEdges(sidebar, wide);
   const touch = useMedia(TOUCH);
   const small = useMedia(SMALL);
-  const keypadOn = settings.keypad === "on" || (settings.keypad === "auto" && touch);
+  const sideways = useMedia(SIDEWAYS_PHONE);
+  const [sidewaysKeypad, setSidewaysKeypad] = useState(false);
+  if (sidewaysKeypad && !sideways) setSidewaysKeypad(false);
+  const keypadOn = sideways
+    ? sidewaysKeypad
+    : settings.keypad === "on" || (settings.keypad === "auto" && touch);
   const acting = roster === null ? null : activeCharacter(roster);
   const shownFailure =
     failure !== null && (failure.character === null || failure.character === acting?.name)
@@ -368,7 +370,7 @@ export function App() {
           onNewVariable={() => open({ type: "variable", mode: { kind: "new" } })}
           onEditVariable={(name) => open({ type: "variable", mode: { kind: "edit", name } })}
         />
-        <PresetSidebar
+        <PresetPanel
           presets={available}
           onRoll={(name) => {
             close("side");
@@ -385,22 +387,25 @@ export function App() {
     () => (
       <PresetChips
         presets={available}
+        active={acting}
         onRoll={(name) => {
           rollLine(name);
         }}
+        onNew={newPreset}
+        onEditVariable={(name) => open({ type: "variable", mode: { kind: "edit", name } })}
       />
     ),
-    [available, rollLine],
+    [available, acting, rollLine, newPreset, open],
   );
   const saveInMenu = !wide && (keypadOn || touch || small);
 
   return (
     <main className="flex h-dvh flex-col overflow-hidden">
-      <header className="mx-auto flex w-full max-w-5xl shrink-0 items-center gap-space-2 px-space-4 py-space-1 md:py-space-4">
+      <header className="mx-auto flex w-full shrink-0 items-center gap-space-2 px-space-4 py-space-1 md:px-space-5 md:py-space-2">
         <span className="shrink-0">
           <svg
             data-wordmark
-            className="h-5 w-auto text-ink md:h-10"
+            className="h-5 w-auto text-ink md:h-6"
             viewBox="70 -714 2479 728"
             width={174}
             height={51}
@@ -423,51 +428,47 @@ export function App() {
         </span>
         <h1 className="sr-only">rollin</h1>
         <div className="ml-auto flex min-w-0 items-center gap-space-1 md:gap-space-2">
-          {!wide && (
-            <Dialog
-              open={overlay.type === "side"}
-              onOpenChange={(next) => {
-                toggle(next, "side");
-              }}
+          <Dialog
+            open={overlay.type === "side"}
+            onOpenChange={(next) => {
+              toggle(next, "side");
+            }}
+          >
+            <DialogTrigger
+              aria-label={
+                acting === null ? "Characters and presets" : `Character: ${characterTitle(acting)}`
+              }
+              render={<Button type="button" variant="outline" size="sm" />}
+              className="min-w-0 max-w-40 md:max-w-64"
             >
-              <DialogTrigger
-                aria-label={
-                  acting === null
-                    ? "Characters and presets"
-                    : `Character: ${characterTitle(acting)}`
-                }
-                render={<Button type="button" variant="outline" size="sm" />}
-                className="min-w-0 max-w-40"
-              >
-                <span className="truncate">
-                  {acting === null ? "Characters" : characterTitle(acting)}
-                </span>
-                <span className="text-ink-muted">
-                  <Icon size={12}>
-                    <path d="M4 6 8 10 12 6" />
-                  </Icon>
-                </span>
-              </DialogTrigger>
-              <DialogBackdrop className="scrim fixed inset-0 bg-ground/60" />
-              <DialogContent
-                {...swipe}
-                className="slide-over touch-pan-y fixed inset-y-0 left-0 flex w-slide-over flex-col gap-space-4 overflow-y-auto border-r border-line bg-ground p-space-4 text-ink"
-              >
-                <div className="flex items-center justify-between gap-space-2">
-                  <DialogTitle className="m-0 text-base font-semibold">
-                    Characters and presets
-                  </DialogTitle>
-                  <DialogClose render={<Button type="button" variant="ghost" size="sm" />}>
-                    Close
-                  </DialogClose>
-                </div>
-                <DialogDescription className="sr-only">
-                  Switch character, edit variables, and roll saved presets.
-                </DialogDescription>
-                {panels}
-              </DialogContent>
-            </Dialog>
-          )}
+              <span className="truncate">
+                {acting === null ? "Characters" : characterTitle(acting)}
+              </span>
+              <span className="text-ink-muted">
+                <Icon size={12}>
+                  <path d="M4 6 8 10 12 6" />
+                </Icon>
+              </span>
+            </DialogTrigger>
+            <DialogBackdrop className="scrim fixed inset-0 bg-ground/60" />
+            <DialogContent
+              {...swipe}
+              className="slide-over touch-pan-y fixed inset-y-0 left-0 flex w-slide-over flex-col gap-space-4 overflow-y-auto border-r border-line bg-ground p-space-4 text-ink"
+            >
+              <div className="flex items-center justify-between gap-space-2">
+                <DialogTitle className="m-0 text-base font-semibold">
+                  Characters and presets
+                </DialogTitle>
+                <DialogClose render={<Button type="button" variant="ghost" size="sm" />}>
+                  Close
+                </DialogClose>
+              </div>
+              <DialogDescription className="sr-only">
+                Switch character, edit variables, and roll saved presets.
+              </DialogDescription>
+              {panels}
+            </DialogContent>
+          </Dialog>
           <CommandPalette
             rows={rows}
             open={overlay.type === "palette"}
@@ -503,7 +504,7 @@ export function App() {
       {update.available && (
         <div
           role="status"
-          className="mx-auto mb-space-2 flex w-full max-w-5xl shrink-0 flex-wrap items-center gap-space-3 rounded-surface border border-line bg-ground px-space-3 py-space-2 text-sm"
+          className="mx-auto mb-space-2 flex w-full shrink-0 flex-wrap items-center gap-space-3 rounded-surface border border-line bg-ground px-space-3 py-space-2 text-sm"
         >
           <span>A new version of rollin is ready.</span>
           <Button type="button" onClick={update.reload} variant="primary" size="sm">
@@ -515,7 +516,7 @@ export function App() {
       {backupDue && (
         <div
           role="status"
-          className="mx-auto mb-space-2 flex w-full max-w-5xl shrink-0 flex-wrap items-center gap-space-3 rounded-surface border border-line bg-ground px-space-3 py-space-2 text-sm"
+          className="mx-auto mb-space-2 flex w-full shrink-0 flex-wrap items-center gap-space-3 rounded-surface border border-line bg-ground px-space-3 py-space-2 text-sm"
         >
           <span>Your characters and presets live only in this browser. Save a backup file?</span>
           <Button type="button" onClick={() => void exportNow()} variant="primary" size="sm">
@@ -530,7 +531,7 @@ export function App() {
       {undo !== null && (
         <div
           role="status"
-          className="mx-auto mb-space-2 flex w-full max-w-5xl shrink-0 flex-wrap items-center gap-space-3 rounded-surface border border-line bg-ground px-space-3 py-space-2 text-sm"
+          className="mx-auto mb-space-2 flex w-full shrink-0 flex-wrap items-center gap-space-3 rounded-surface border border-line bg-ground px-space-3 py-space-2 text-sm"
         >
           <span>{undo.message}</span>
           <Button type="button" onClick={runUndo} variant="primary" size="sm">
@@ -539,23 +540,13 @@ export function App() {
         </div>
       )}
 
-      <div className="mx-auto flex min-h-0 w-full max-w-5xl flex-1 gap-space-6 px-space-4">
-        {wide && (
-          <div
-            data-sidebar=""
-            ref={sidebar}
-            className={`scroll-fade flex w-64 shrink-0 flex-col gap-space-5 overflow-y-auto pr-space-1 pb-space-4 ${roster === null ? "invisible" : ""}`}
-          >
-            {panels}
-          </div>
-        )}
+      <div className="mx-auto flex min-h-0 w-full flex-1 px-space-3 md:px-space-5">
         <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-space-2">
           <RollLog
             entries={entries}
             treeRef={log}
             rolled={rolled}
             compact={saveInMenu}
-            presets={wide ? "sidebar" : "menu"}
             onEscape={() => input.current?.focus()}
             onExample={(text) => {
               rollLine(text, "input");
@@ -606,7 +597,9 @@ export function App() {
         </div>
       </div>
 
-      {!wide && <div className="mx-auto w-full max-w-5xl shrink-0 px-space-4">{chips}</div>}
+      {!(sideways && keypadOn) && (
+        <div className="mx-auto w-full shrink-0 px-space-3 md:px-space-5">{chips}</div>
+      )}
 
       <FormulaBar
         ref={formulaBar}
@@ -614,7 +607,6 @@ export function App() {
         context={boxContext}
         failure={shownFailure}
         retry={failure !== null && failure.character === null && available !== null}
-        presets={wide ? "sidebar" : "menu"}
         startFocused={!touch}
         keypad={keypadOn}
         saveInMenu={saveInMenu}
@@ -623,9 +615,21 @@ export function App() {
         onType={() => {
           setFailure(null);
         }}
-        onRoll={rollLine}
+        onRoll={(text, from) => {
+          const inKeypad = Boolean(document.activeElement?.closest('[role="group"]'));
+          if (sidewaysKeypad) {
+            setSidewaysKeypad(false);
+            if (inKeypad) setFocusTo({ target: formulaBar.current?.keypadButton() ?? null });
+          }
+          return rollLine(text, from);
+        }}
         onLeave={focusLog}
-        onKeypad={() => changeSettings({ ...settings, keypad: keypadOn ? "off" : "on" })}
+        onKeypad={() => {
+          if (sideways) {
+            setSidewaysKeypad(!keypadOn);
+            setFailure(null);
+          } else changeSettings({ ...settings, keypad: keypadOn ? "off" : "on" });
+        }}
         onSave={newPreset}
         onClear={startClear}
       />

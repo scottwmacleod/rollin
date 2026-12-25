@@ -15,7 +15,6 @@ import type { RollSource } from "./analytics";
 import type { BoxContext, BoxEvent, FormulaBox } from "./formulaBox";
 import { EMPTY_BOX, stepBox, suggestions } from "./formulaBox";
 import { CompletionList } from "./FormulaCompletion";
-import type { PresetPlace } from "./hints";
 import { Keypad } from "./Keypad";
 import { MoreIcon } from "./MoreIcon";
 import { ErrorBody } from "./Result";
@@ -34,6 +33,7 @@ import {
 export interface FormulaBarHandle {
   text: () => string;
   fill: (text: string) => void;
+  keypadButton: () => HTMLElement | null;
 }
 
 export function FormulaBar({
@@ -42,7 +42,6 @@ export function FormulaBar({
   context,
   failure,
   retry,
-  presets,
   startFocused,
   keypad,
   saveInMenu,
@@ -60,7 +59,6 @@ export function FormulaBar({
   context: BoxContext;
   failure: ErrorReport | null;
   retry: boolean;
-  presets: PresetPlace;
   startFocused: boolean;
   keypad: boolean;
   saveInMenu: boolean;
@@ -74,6 +72,7 @@ export function FormulaBar({
   onClear: () => void;
 }): ReactElement {
   const [box, setBox] = useState<FormulaBox>(EMPTY_BOX);
+  const keypadButton = useRef<HTMLButtonElement>(null);
   const latestBox = useRef<FormulaBox>(EMPTY_BOX);
   const [caretTo, setCaretTo] = useState<{ at: number } | null>(null);
   const changeBox = useCallback((next: FormulaBox) => {
@@ -129,6 +128,7 @@ export function FormulaBar({
   }, [retry]);
   useImperativeHandle(ref, () => ({
     text: () => latestBox.current.text,
+    keypadButton: () => keypadButton.current,
     fill: (text) => {
       send({ type: "type", text });
       setCaretTo({ at: text.length });
@@ -156,10 +156,10 @@ export function FormulaBar({
 
   return (
     <form onSubmit={submit} className="shrink-0 border-t border-line bg-ground">
-      <div className="mx-auto flex w-full max-w-5xl flex-col gap-space-2 px-space-4 py-space-1 md:py-space-3">
+      <div className="mx-auto flex w-full flex-col gap-space-2 px-space-3 py-space-1 md:px-space-5 md:py-space-3">
         {failure !== null && (
           <div id="formula-error">
-            <ErrorBody error={failure} presets={presets} />
+            <ErrorBody error={failure} />
           </div>
         )}
         <div className="flex items-end gap-space-1 md:gap-space-2">
@@ -201,12 +201,13 @@ export function FormulaBar({
           </Field>
           <Button
             type="button"
+            ref={keypadButton}
             aria-label="Keypad"
             aria-pressed={keypad}
             onClick={onKeypad}
             variant="outline"
             size="icon-lg"
-            className="aria-pressed:border-signal-ink aria-pressed:bg-signal-ink/10 aria-pressed:text-signal-ink"
+            className="aria-pressed:border-ink aria-pressed:bg-ink/10"
           >
             <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false">
               {[3, 8, 13].flatMap((x) =>

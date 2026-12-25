@@ -1,9 +1,13 @@
 import { expect } from "@playwright/test";
 import type { Locator, Page } from "@playwright/test";
 
+import { presetRow } from "./helpers";
 import { numberedPresets, openSeeded } from "./seed";
 
 export const log = (page: Page) => page.getByRole("tree", { name: "Roll log" });
+
+export const said = (page: Page, words: RegExp | string): Locator =>
+  log(page).getByRole("treeitem", { name: words });
 
 export async function rollMany(page: Page, count: number) {
   const field = page.getByLabel("Formula");
@@ -71,4 +75,11 @@ export async function overlappingButtons(group: Locator): Promise<number> {
         .some((b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom),
     ).length;
   });
+}
+
+export async function gapUnderLog(page: Page): Promise<number> {
+  const entry = await log(page).getByRole("treeitem").last().boundingBox();
+  const chips = await presetRow(page).getByRole("button").first().boundingBox();
+  if (!entry || !chips) return Number.POSITIVE_INFINITY;
+  return Math.abs(chips.y - (entry.y + entry.height));
 }
