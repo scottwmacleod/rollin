@@ -1,6 +1,14 @@
 import type { ErrorReport } from "@rollin/engine";
 import { roll } from "@rollin/engine";
-import { type KeyboardEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  type KeyboardEvent,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 
 import { captureRoll, type RollSource } from "./analytics";
 import { downloadBackup } from "./backup";
@@ -54,6 +62,7 @@ import {
   DialogDescription,
   DialogTitle,
   DialogTrigger,
+  readyPopups,
 } from "./ui";
 import type { Undo } from "./undo";
 import { changeUndoably, UNDO_WINDOW_MS } from "./undo";
@@ -159,6 +168,7 @@ export function App() {
     if (before.open.type === which) setFocusTo({ target: focusBack(before, input.current) });
   }
 
+  useLayoutEffect(readyPopups, []);
   useEffect(preloadPalette, []);
   useEffect(() => trackModality(document, document.documentElement), []);
 
