@@ -156,7 +156,7 @@ test("Clear is in the More menu on a phone, and asks first", async ({ page }) =>
 test("after a roll the keypad starts a new formula, but a failed roll stays open to fix", async ({
   page,
 }) => {
-  await script(page, [6, 4], [6, 2], [6, 5], [6, 3]);
+  await script(page, [6, 4], [6, 2], [6, 5], [6, 3], [6, 1], [6, 2]);
   await page.goto("/");
   const pad = page.getByRole("group", { name: "Dice keypad" });
   const formula = page.getByLabel("Formula");
@@ -186,7 +186,7 @@ test("after a roll the keypad starts a new formula, but a failed roll stays open
   await expect(page.locator("#formula-error")).toHaveCount(0);
 
   await pad.getByRole("button", { name: "Roll", exact: true }).tap();
-  await expect(log(page)).toContainText("total 6");
+  await expect(log(page)).toContainText("total 4");
   await pad.getByRole("button", { name: "3", exact: true }).tap();
   await expect(formula).toHaveValue("3");
 });
