@@ -164,11 +164,22 @@ describe("running the checks", () => {
 
   it("keeps lint allowances when a file can't be formatted", () => {
     write("oxlint-suppressions.json", "{}");
+    mkdirSync(path.join(repo, "node_modules"));
     usePinnedBun('echo "$@" >> .git/calls');
     const pkg = readFileSync(path.join(repo, "package.json"), "utf8");
     write("package.json", pkg.replace('"scripts":{', '"scripts":{"format:all":"false",'));
     expect(withPinnedBun("run", "lint").status).toBe(0);
     expect(readFileSync(path.join(repo, ".git/calls"), "utf8")).not.toContain("prune");
+  });
+
+  it("keeps lint allowances until packages are installed", () => {
+    write("oxlint-suppressions.json", "{}");
+    usePinnedBun('echo "$@" >> .git/calls');
+    expect(withPinnedBun("run", "lint").status).toBe(0);
+    expect(readFileSync(path.join(repo, ".git/calls"), "utf8")).not.toContain("prune");
+    mkdirSync(path.join(repo, "node_modules"));
+    expect(withPinnedBun("run", "lint").status).toBe(0);
+    expect(readFileSync(path.join(repo, ".git/calls"), "utf8")).toContain("prune");
   });
 
   it("refuses options it would otherwise drop", () => {
