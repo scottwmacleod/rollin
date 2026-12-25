@@ -1,5 +1,6 @@
 import type { Character, Roster } from "./characters";
 import { characterTitle, sortedCharacters, sortedVars } from "./characters";
+import { countRender } from "./countRender";
 import { EditButton } from "./EditButton";
 import { Button } from "./ui";
 
@@ -20,6 +21,7 @@ export function CharacterPanel({
   onNewVariable: () => void;
   onEditVariable: (name: string) => void;
 }) {
+  countRender("characters");
   const list = roster === null ? [] : sortedCharacters(roster);
   const vars = active === null ? [] : sortedVars(active);
   return (

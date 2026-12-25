@@ -8,6 +8,8 @@ Recorded on 2026-11-21 from the code comments they replace. The e2e specs in `ap
 
 **Keypad.** A die after a number joins it (`2` then d6 is `2d6`). A die after nothing, an operator or another die starts a new term (`d6`, then d8, is `d6+d8`), so taps always make a formula the engine accepts. Like a calculator, once a formula has been rolled, a digit or die starts a new formula and an operator carries on from the old one. Under the Auto setting the keypad shows on touch screens, whatever their width. The formula box takes focus on load except on a touch screen, where focus would raise the system keyboard over the keypad.
 
+**Typing redraws only the formula bar.** The formula text lives in `FormulaBar.tsx`, so a key press, caret move or keypad tap never redraws the characters, presets or log, however many are saved. `App.tsx` asks the bar for the text when it needs it, such as to start a new preset. The characters and presets are redrawn only when their own data changes, not on a roll or when a dialog opens. `apps/web/e2e/renders.spec.ts` counts the redraws (2026-12-25).
+
 **Command palette.** Plain typing searches presets, commands and characters; `@` searches only characters and `>` only commands. Characters and edit rows appear only once something is typed, so the first view stays short.
 
 **Focus.** When a dialog closes, focus goes back to what opened it, or to the formula box if that's gone (a renamed or deleted preset's Edit button). A form dialog closes on Esc, not on a press outside it (#346, Modern Web Guidance `dialog`). Buttons, links and inputs draw a focus ring; roll log rows draw their own highlight instead.

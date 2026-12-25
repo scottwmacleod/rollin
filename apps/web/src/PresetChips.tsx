@@ -1,3 +1,4 @@
+import { countRender } from "./countRender";
 import type { PresetEntry } from "./presets";
 import { Button, Hint } from "./ui";
 
@@ -8,6 +9,7 @@ export function PresetChips({
   presets: PresetEntry[] | null;
   onRoll: (name: string) => void;
 }) {
+  countRender("presets");
   if (presets === null || presets.length === 0) return null;
   return (
     <ul
