@@ -182,5 +182,6 @@ test("a new roll on a full log lands at the bottom, free to animate past its row
   await expect(rows(page).last()).toContainText("d6");
   await expect(rows(page)).toHaveCount(COUNT);
   await expect(rows(page).last().locator(".log-row")).toHaveCount(0);
+  await expect(rows(page).last().locator(".roll-arrive")).toHaveAttribute("data-drawn");
   await expect(rows(page).last()).toBeInViewport({ ratio: 1 });
 });
