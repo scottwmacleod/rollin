@@ -76,7 +76,8 @@ test("preset chips roll in one click, and scroll sideways without the page doing
   await openWithPresets(page, 20);
   const chips = page.getByRole("list", { name: "Preset shortcuts" });
   await expect(chips).toBeVisible();
-  expect(await chips.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true);
+  const row = page.locator("[data-shortcuts]");
+  expect(await row.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true);
   await expectNoPageScroll(page);
   await chips.getByRole("button", { name: "preset01" }).click();
   await expect(log(page)).toContainText("preset01 1d20+1");

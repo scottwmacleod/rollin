@@ -39,7 +39,7 @@ export function PresetChips({
               }}
               className="shortcut press focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal-ink border-ink-muted/75 bg-ground hover:bg-ink/5"
             >
-              <span className="text-sm font-semibold text-ink">{name} </span>
+              <span className="max-w-full truncate text-sm font-semibold text-ink">{name} </span>
               <span className="max-w-full truncate font-mono text-xs text-ink-muted">
                 {formula}
               </span>

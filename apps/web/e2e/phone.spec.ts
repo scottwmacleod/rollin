@@ -443,6 +443,30 @@ test("the keypad's keys never overlap on the smallest phone", async ({ page }) =
   expect(await rightEdge(pad.getByRole("button", { name: "d100" }))).toBeLessThanOrEqual(308);
 });
 
+function shortcutsStayApart(phone: string, width: number, height: number): void {
+  test(`presets, New preset and variables never overlap on ${phone}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    const presets = {
+      "a-really-long-preset-name-here": "2d6+1d8+@dex",
+      "fire-bolt": "d20+@dex",
+      "sneak-attack": "2d6",
+    };
+    const aria = { name: "aria", title: "Aria", vars: { dex: 2, prof: 3, str: 4 }, presets };
+    await openSeeded(page, { characters: { active: "aria", characters: [aria] } }, "fire-bolt");
+    const row = page.locator("[data-shortcuts]");
+    await expect(row.getByRole("button")).toHaveCount(7);
+    expect(await overlappingButtons(row)).toBe(0);
+    await expect(row.getByText("2d6+1d8+@dex")).toBeInViewport({ ratio: 1 });
+  });
+}
+
+test.describe("the shortcut row", () => {
+  shortcutsStayApart("the smallest phone", 320, 568);
+  shortcutsStayApart("a short phone", 390, 664);
+  shortcutsStayApart("a sideways phone", 734, 343);
+  shortcutsStayApart("a large sideways phone", 932, 430);
+});
+
 test("Jump to newest clears a four-digit total on the smallest phone", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 });
   await page.goto("/");
@@ -475,9 +499,10 @@ test("the big roll sits just above the preset buttons, however short the log", a
 });
 
 async function hiddenPartOfBigRoll(page: Page): Promise<number[]> {
-  const hidden = await page
-    .locator("[data-rolls] .scroll-fade")
-    .evaluate((el) => [el.scrollHeight - el.clientHeight, el.scrollWidth - el.clientWidth]);
+  const hidden = await page.locator("[data-rolls] .scroll-fade").evaluate(async (el) => {
+    await Promise.all(el.getAnimations({ subtree: true }).map(async (a) => a.finished));
+    return [el.scrollHeight - el.clientHeight, el.scrollWidth - el.clientWidth];
+  });
   return hidden;
 }
 
