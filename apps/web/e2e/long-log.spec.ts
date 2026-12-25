@@ -2,7 +2,7 @@ import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 import { roll } from "@rollin/engine";
 
-import { axe } from "./axe";
+import { expectClean } from "./axe";
 import { log } from "./layout";
 
 const COUNT = 500;
@@ -130,9 +130,7 @@ test("the keyboard reaches the oldest roll before it has been drawn", async ({ p
   await formula.press("Shift+Tab");
   const drawn = await rows(page).count();
   expect(drawn).toBeLessThan(100);
-  const checker = await axe(page);
-  const results = await checker.analyze();
-  expect(results.violations).toEqual([]);
+  await expectClean(page);
   await rows(page).first().focus();
   await page.keyboard.press("ArrowUp");
   await expect(row(page, COUNT - drawn)).toBeFocused();
