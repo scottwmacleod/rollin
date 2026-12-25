@@ -547,6 +547,7 @@ export function App() {
         <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-space-2">
           <RollLog
             entries={entries}
+            loaded={roster !== null}
             treeRef={log}
             rolled={rolled}
             compact={saveInMenu}

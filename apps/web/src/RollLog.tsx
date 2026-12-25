@@ -24,7 +24,7 @@ import {
   TreeItem,
   TreeItemLabel,
 } from "./ui";
-import { canDrawWhenIdle, useDrawWhenIdle } from "./useDrawWhenIdle";
+import { canDrawWhenIdle, useFeedRows } from "./useNewestFirst";
 import type { Rolled } from "./usePickedRoll";
 import { entryValue, usePickedRoll } from "./usePickedRoll";
 import { useScrollEdges } from "./useScrollEdges";
@@ -39,6 +39,7 @@ function toBottom(el: HTMLElement | null) {
 
 export function RollLog({
   entries,
+  loaded,
   treeRef,
   rolled,
   onEscape,
@@ -48,6 +49,7 @@ export function RollLog({
   compact,
 }: {
   entries: Entry[];
+  loaded: boolean;
   treeRef: Ref<HTMLDivElement>;
   rolled: Rolled | null;
   onEscape: () => void;
@@ -63,10 +65,10 @@ export function RollLog({
   const count = entries.length;
   const started = count > 0;
   useScrollEdges(scroller, started);
-  useDrawWhenIdle(content, entries);
+  const [shown, addOlderFor] = useFeedRows(scroller, content, { entries, loaded });
   const newest = entries.at(-1);
   const { older, arriving, pick, unpick } = usePickedRoll(entries, rolled);
-  const listed = older ? entries : entries.slice(0, -1);
+  const listed = older ? shown : shown.slice(0, -1);
   const returning = useRef(false);
 
   function pickUnlessSelecting(value: string) {
@@ -146,13 +148,15 @@ export function RollLog({
         )}
       </div>
       {newest === undefined ? (
-        <div className="roll-log-empty">
+        <div className={`roll-log-empty ${loaded ? "" : "invisible"}`}>
           <EmptyLog onExample={onExample} />
         </div>
       ) : (
         <Tree
           ref={treeRef}
           aria-label="Roll log"
+          aria-busy={shown.length < count}
+          onKeyDownCapture={addOlderFor}
           value={older ? entryValue(older) : null}
           onAction={pickUnlessSelecting}
           onKeyDown={onKeyDown}
