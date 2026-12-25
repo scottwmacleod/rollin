@@ -36,6 +36,7 @@ export function useDrawWhenIdle(log: RefObject<HTMLElement | null>, entries: Ent
     const canWait = entries.length > 0 && "requestIdleCallback" in globalThis;
     if (!log.current || !canWait) return drawWhenIdle([]);
     log.current.querySelector(".roll-arrive")?.toggleAttribute("data-drawn", true);
+    if (!log.current.querySelector(".log-row:not([data-drawn])")) return drawWhenIdle([]);
     const rows = newest([...log.current.querySelectorAll(".log-row")], MOST_LINES);
     return drawWhenIdle(rows.filter((row) => !row.matches("[data-drawn]")));
   }, [log, entries]);
