@@ -123,14 +123,17 @@ function runSteps(name, steps, env) {
     failed += 1;
     const output = step.startsWith("bun lint") ? newFindings(stdout) : stdout;
     const lines = output.trimEnd().split("\n");
-    if (lines.length > SHOWN_LINES) {
+    const shown = lines.slice(-SHOWN_LINES).map((line) => line.slice(0, 400));
+    if (process.env.SM_INSIDE_A_STEP) {
+      console.log(output.trimEnd());
+    } else if (shown.join("\n") === output.trimEnd()) {
+      console.log(shown.join("\n"));
+    } else {
       const full = join(mkdtempSync(join(tmpdir(), "sm-output-")), "full.txt");
       writeFileSync(full, output);
-      console.log(`(${lines.length - SHOWN_LINES} earlier line(s) left out. The full output is in ${full})`);
+      const failedTests = lines.slice(0, -SHOWN_LINES).filter((line) => line.startsWith("(fail)"));
+      console.log([`(Shortened. The full output is in ${full})`, ...failedTests, ...shown].join("\n"));
     }
-    const failedTests = lines.slice(0, -SHOWN_LINES).filter((line) => line.startsWith("(fail)"));
-    if (failedTests.length > 0) console.log(failedTests.join("\n"));
-    console.log(lines.slice(-SHOWN_LINES).map((line) => line.slice(0, 400)).join("\n"));
     if (NEEDED_BY_THE_REST.test(step)) break;
   }
   if (name === "check") console.log(failed === 0 ? "Everything passed." : `${failed} step(s) failed.`);
@@ -140,7 +143,7 @@ function runSteps(name, steps, env) {
 function runScript(name, steps = scripts[`${name}:all`].split(" && ")) {
   const remembers = !process.env.CI && name === "check";
   const folder = pinnedBunFolder();
-  const env = { ...process.env, PATH: [folder, resolve("node_modules/.bin"), process.env.PATH].filter(Boolean).join(delimiter) };
+  const env = { ...process.env, SM_INSIDE_A_STEP: "1", PATH: [folder, resolve("node_modules/.bin"), process.env.PATH].filter(Boolean).join(delimiter) };
   if (!process.env.CI && !process.env.SM_PUSHING && given.length === 0 && ["check", "lint"].includes(name)) tidy(env);
   const before = remembers ? filesOnDisk() : "";
   const status = runSteps(name, steps, env);
