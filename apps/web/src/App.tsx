@@ -5,6 +5,7 @@ import {
   type KeyboardEvent,
   useCallback,
   useEffect,
+  useEffectEvent,
   useMemo,
   useRef,
   useState,
@@ -107,7 +108,9 @@ export function App() {
   const keypadOn = settings.keypad === "on" || (settings.keypad === "auto" && touch);
   const acting = roster === null ? null : activeCharacter(roster);
   const shownFailure =
-    failure !== null && failure.character === (acting?.name ?? null) ? failure.report : null;
+    failure !== null && (failure.character === null || failure.character === acting?.name)
+      ? failure.report
+      : null;
   const available = useMemo(
     () => (presets === null || acting === null ? null : effectivePresets(presets, acting.presets)),
     [presets, acting],
@@ -409,6 +412,14 @@ export function App() {
     }
     if (effect?.type === "log" && keyboard) focusLog(keyboard);
   }
+  const failedBeforeLoad = failure !== null && failure.character === null;
+  const loaded = available !== null;
+  const rollAgain = useEffectEvent(() => {
+    send({ type: "submit" });
+  });
+  useEffect(() => {
+    if (failedBeforeLoad && loaded) rollAgain();
+  }, [failedBeforeLoad, loaded]);
   function typeFormula(text: string) {
     send({ type: "type", text });
   }
