@@ -1,7 +1,7 @@
 import { roll } from "@rollin/engine";
 import { describe, expect, it } from "vitest";
 
-import { allDrawn, drawnAfter, newestDrawn, olderDrawn } from "./drawnLog";
+import { allDrawn, drawnAfter, drawsUnasked, newestDrawn, olderDrawn } from "./drawnLog";
 import type { Entry } from "./Result";
 
 function logOf(count: number, formula = "d6", first = 1): Entry[] {
@@ -36,6 +36,14 @@ describe("how much of the roll log is drawn", () => {
     const heavy = newestDrawn(logOf(500, "100x d6"));
     expect(heavy.from).toBe(499);
     expect(olderDrawn(heavy).from).toBe(498);
+  });
+
+  it("draws a usual log unasked, and stops at 1000 lines of a heavy one", () => {
+    const log = logOf(500, "d20, d6");
+    expect(drawsUnasked({ entries: log, from: 1 })).toBe(true);
+    const heavy = logOf(500, "100x d6");
+    expect(drawsUnasked({ entries: heavy, from: 491 })).toBe(true);
+    expect(drawsUnasked({ entries: heavy, from: 490 })).toBe(false);
   });
 
   it("keeps the same oldest row when a roll is added", () => {

@@ -1,7 +1,7 @@
 import { useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { KeyboardEvent, Ref, RefObject } from "react";
 
-import { allDrawn, drawnAfter, newestDrawn, olderDrawn, rowValue } from "./drawnLog";
+import { allDrawn, drawnAfter, drawsUnasked, newestDrawn, olderDrawn, rowValue } from "./drawnLog";
 import type { Entry } from "./Result";
 import { createTreeController } from "./ui";
 
@@ -93,10 +93,18 @@ export function useDrawnLog(
   }, [filling]);
 
   useEffect(() => {
+    const el = scroller.current;
     let stop: (() => void) | null = null;
     function step() {
-      const atTop = scroller.current?.scrollTop === 0;
-      const rest = atTop ? 0 : movedAt.current + SCROLL_REST_MS - performance.now();
+      if (!el) return;
+      if (el.scrollTop > el.clientHeight && !drawsUnasked(shown)) {
+        el.addEventListener("scroll", step, { once: true, passive: true });
+        stop = () => {
+          el.removeEventListener("scroll", step);
+        };
+        return;
+      }
+      const rest = el.scrollTop === 0 ? 0 : movedAt.current + SCROLL_REST_MS - performance.now();
       if (!touching.current && rest <= 0) {
         setDrawn(olderDrawn);
         return;

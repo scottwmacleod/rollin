@@ -2,6 +2,7 @@ import type { Entry } from "./Result";
 
 const FIRST_LINES = 40;
 const STEP_LINES = 30;
+const UNASKED_LINES = 1000;
 
 export function rowValue(entry: Entry): string {
   return `entry-${entry.id}`;
@@ -29,6 +30,10 @@ export interface DrawnLog {
 
 export function newestDrawn(entries: Entry[]): DrawnLog {
   return { entries, from: reachBack(entries, entries.length, FIRST_LINES) };
+}
+
+export function drawsUnasked({ entries, from }: DrawnLog): boolean {
+  return from > reachBack(entries, entries.length, UNASKED_LINES);
 }
 
 export function olderDrawn({ entries, from }: DrawnLog): DrawnLog {

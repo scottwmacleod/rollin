@@ -11,8 +11,8 @@ const rows = (page: Page) => log(page).getByRole("treeitem");
 const row = (page: Page, n: number) =>
   rows(page).filter({ hasText: new RegExp(`^roll ${n} `, "u") });
 
-async function seedLog(page: Page) {
-  const report = roll("d20", () => 9);
+async function seedLog(page: Page, formula = "d20") {
+  const report = roll(formula, () => 1);
   const entries = Array.from({ length: COUNT }, (_, i) => ({
     id: i + 1,
     input: `roll ${i + 1}`,
@@ -106,6 +106,19 @@ test("rows added above never move what is being read", async ({ page }) => {
   await drawMore(page);
   await drawMore(page);
   expect(Math.abs((await topOf(target)) - before)).toBeLessThanOrEqual(1);
+});
+
+test("a log of big repeats draws its older rolls as they are scrolled to", async ({ page }) => {
+  await seedLog(page, "100x d6");
+  await page.reload();
+  await expect(rows(page)).toHaveCount(10);
+  await expect(row(page, COUNT)).toBeInViewport();
+  const oldest = row(page, COUNT - 9);
+  await oldest.evaluate((el) => {
+    el.scrollIntoView({ block: "start" });
+  });
+  await expect(rows(page)).toHaveCount(11);
+  await expect(oldest).toBeInViewport();
 });
 
 test("the keyboard reaches the oldest roll before it has been drawn", async ({ page }) => {
