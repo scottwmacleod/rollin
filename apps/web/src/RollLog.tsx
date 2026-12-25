@@ -8,6 +8,7 @@ import {
   useState,
 } from "react";
 
+import { rowValue } from "./drawnLog";
 import type { PresetPlace } from "./hints";
 import { MoreIcon } from "./MoreIcon";
 import { type Entry, ErrorBody, RollLine } from "./Result";
@@ -23,6 +24,8 @@ import {
   TreeItem,
   TreeItemLabel,
 } from "./ui";
+import type { RollLogHandle } from "./useDrawnLog";
+import { useDrawnLog } from "./useDrawnLog";
 import { useScrollEdges } from "./useScrollEdges";
 
 const RENDER_COUNT = "__rollinLogRenders";
@@ -45,7 +48,7 @@ function EntryRow({
   countLogRender();
   const { report } = entry;
   return (
-    <TreeItem value={`entry-${entry.id}`}>
+    <TreeItem value={rowValue(entry)}>
       <TreeItemLabel className="block py-space-3 outline-none data-[highlighted]:outline-2 data-[highlighted]:outline-offset-2">
         <span
           className={`block${fresh ? " roll-arrive -mx-space-2 rounded-control bg-signal-ink/10 px-space-2 py-space-1" : ""}`}
@@ -121,7 +124,7 @@ function toBottom(el: HTMLElement | null) {
 
 export function RollLog({
   entries,
-  treeRef,
+  handle,
   rolled,
   onEscape,
   onExample,
@@ -131,7 +134,7 @@ export function RollLog({
   presets,
 }: {
   entries: Entry[];
-  treeRef: Ref<HTMLDivElement>;
+  handle: Ref<RollLogHandle>;
   rolled: Rolled | null;
   onEscape: () => void;
   onExample: (formula: string) => void;
@@ -145,6 +148,7 @@ export function RollLog({
   const stuck = useRef(true);
   const [away, setAway] = useState(false);
   useScrollEdges(scroller);
+  const { from, grewAbove, controller, reachUp } = useDrawnLog(entries, scroller, handle);
   const count = entries.length;
 
   function onScroll() {
@@ -160,7 +164,8 @@ export function RollLog({
     const inner = content.current;
     if (!el || !inner) return;
     const follow = () => {
-      if (stuck.current) toBottom(el);
+      const settled = grewAbove();
+      if (stuck.current && !settled) toBottom(el);
     };
     const observer = new ResizeObserver(follow);
     observer.observe(el);
@@ -211,6 +216,7 @@ export function RollLog({
         ref={scroller}
         onScroll={onScroll}
         data-roll-scroll=""
+        data-filling={from > 0 ? "" : undefined}
         className="scroll-fade min-h-0 flex-1 overflow-y-auto"
       >
         <div ref={content} className="px-space-1 pt-space-1">
@@ -218,12 +224,13 @@ export function RollLog({
             emptyLog(onExample)
           ) : (
             <Tree
-              ref={treeRef}
+              controller={controller}
               aria-label="Roll log"
+              onKeyDownCapture={reachUp}
               onKeyDown={onKeyDown}
               className="flex max-w-160 flex-col divide-y divide-dashed divide-line"
             >
-              {entries.map((entry) => (
+              {entries.slice(from).map((entry) => (
                 <EntryItem
                   key={entry.id}
                   entry={entry}

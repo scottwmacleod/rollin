@@ -233,6 +233,9 @@ button,
 .scroll-fade[data-edge-bottom] {
   --fade-bottom: 16px;
 }
+[data-filling] {
+  overflow-anchor: none;
+}
 
 @keyframes loading-blink {
   50% {

@@ -454,9 +454,6 @@
     "typescript/no-deprecated": {
       "count": 1
     },
-    "unicorn/prefer-at": {
-      "count": 1
-    },
     "unicorn/switch-case-braces": {
       "count": 12
     }
