@@ -54,6 +54,10 @@ function holdsSelection(el: Element) {
   return el.contains(document.getSelection()?.anchorNode ?? null);
 }
 
+function fadeSize(el: Element) {
+  return getComputedStyle(el).getPropertyValue("--fade-bottom");
+}
+
 function belowView() {
   const el = document.querySelector("[data-roll-scroll]");
   return el ? Math.round(el.scrollHeight - el.scrollTop - el.clientHeight) : Number.NaN;
@@ -200,4 +204,17 @@ test("a new roll on a full log lands at the bottom, free to animate past its row
   await expect(rows(page).last().locator(".log-row")).toHaveCount(0);
   await expect(rows(page).last().locator(".roll-arrive")).toHaveAttribute("data-drawn");
   await expect(rows(page).last()).toBeInViewport({ ratio: 1 });
+});
+
+test("the fade at the log's edges doesn't reach its rows, so scrolling never restyles them", async ({
+  page,
+}) => {
+  await openLog(page, "d20", COUNT);
+  await log(page).evaluate((el) => {
+    el.closest("[data-roll-scroll]")?.scrollBy({ top: -300, behavior: "instant" });
+  });
+  const scroller = page.locator("[data-roll-scroll]");
+  await expect(scroller).toHaveAttribute("data-edge-bottom");
+  expect(await scroller.evaluate(fadeSize)).toBe("16px");
+  expect(await row(page, 1).evaluate(fadeSize)).toBe("0px");
 });
