@@ -249,7 +249,7 @@ export function RollLog({
         </div>
       </div>
       {away && count > 0 && (
-        <div className="pointer-events-none absolute inset-x-0 bottom-space-3 flex max-w-160 justify-center">
+        <div className="pointer-events-none absolute inset-x-0 bottom-space-3 flex max-w-160 justify-center max-[359px]:justify-start">
           <Button
             type="button"
             onClick={() => {

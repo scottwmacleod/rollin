@@ -207,7 +207,7 @@ export function PresetDialog({
             <div
               role="group"
               aria-label="Confirm delete"
-              className="flex items-center gap-space-3 text-sm"
+              className="flex flex-wrap items-center gap-space-3 text-sm"
             >
               <span>Delete {editing}?</span>
               <Button

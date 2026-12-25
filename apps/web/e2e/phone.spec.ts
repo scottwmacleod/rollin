@@ -7,6 +7,7 @@ import {
   expectDialogFits,
   expectNewestAboveFormulaBar,
   expectNoPageScroll,
+  leftEdge,
   log,
   openWithPresets,
   overlappingButtons,
@@ -38,7 +39,7 @@ async function expectEveryDialogFits(page: Page): Promise<void> {
             title: "Aria",
             system: "dnd5e",
             vars: { dex: 2, str: 3 },
-            presets: { attack: "d20+@str", stealth: "d20+@dex" },
+            presets: { attack: "d20+@str", stealth: "d20+@dex", investigation: "d20" },
           },
         ],
       },
@@ -61,6 +62,12 @@ async function expectEveryDialogFits(page: Page): Promise<void> {
   await dialog.getByRole("button", { name: "Edit attack" }).tap();
   await dialog.getByLabel("Name").fill("stealth");
   await expectDialogFits(page, "Replace");
+  await dialog.getByRole("button", { name: "Cancel" }).tap();
+
+  await page.getByRole("button", { name: "Character: Aria" }).tap();
+  await dialog.getByRole("button", { name: "Edit investigation" }).tap();
+  await dialog.getByRole("button", { name: "Delete" }).tap();
+  await expectDialogFits(page, "Keep it");
 }
 
 test("the keypad builds a formula by tapping and rolls it", async ({ page }) => {
@@ -419,4 +426,19 @@ test("the keypad's keys never overlap on the smallest phone", async ({ page }) =
   await expect(pad).toBeVisible();
   expect(await overlappingButtons(pad)).toBe(0);
   expect(await rightEdge(pad.getByRole("button", { name: "d100" }))).toBeLessThanOrEqual(304);
+});
+
+test("Jump to newest clears a four-digit total on the smallest phone", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto("/");
+  await rollOnce(page, "d4+1000");
+  await rollMany(page, 6);
+  await page.locator("[data-roll-scroll]").evaluate((el) => {
+    el.scrollTop = 0;
+  });
+  const jump = page.getByRole("button", { name: "Jump to newest" });
+  await expect(jump).toBeVisible();
+  expect(await rightEdge(jump)).toBeLessThan(
+    await leftEdge(log(page).locator("[data-total]").first()),
+  );
 });
