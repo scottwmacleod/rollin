@@ -3,7 +3,7 @@ import { type RefObject, useEffect } from "react";
 export function useScrollEdges(ref: RefObject<HTMLElement | null>, mounted = true) {
   useEffect(() => {
     const el = ref.current;
-    if (!el) return;
+    if (!mounted || !el) return;
     const update = () => {
       const past = el.scrollHeight - el.scrollTop - el.clientHeight;
       el.toggleAttribute("data-edge-top", el.scrollTop > 1);

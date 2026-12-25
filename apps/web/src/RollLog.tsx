@@ -4,7 +4,6 @@ import {
   memo,
   type Ref,
   useEffect,
-  useLayoutEffect,
   useRef,
   useState,
 } from "react";
@@ -111,10 +110,18 @@ function emptyLog(onExample: (formula: string) => void) {
 
 const NEAR_BOTTOM = 48;
 
+export interface Rolled {
+  id: number | null;
+}
+
+function toBottom(el: HTMLElement | null) {
+  if (el) el.scrollTo({ top: el.scrollHeight, behavior: "instant" });
+}
+
 export function RollLog({
   entries,
   treeRef,
-  rollCount,
+  rolled,
   onEscape,
   onExample,
   onClear,
@@ -124,7 +131,7 @@ export function RollLog({
 }: {
   entries: Entry[];
   treeRef: Ref<HTMLDivElement>;
-  rollCount: number;
+  rolled: Rolled | null;
   onEscape: () => void;
   onExample: (formula: string) => void;
   onClear: () => void;
@@ -138,13 +145,6 @@ export function RollLog({
   const [away, setAway] = useState(false);
   useScrollEdges(scroller);
   const count = entries.length;
-  const [freshId, setFreshId] = useState<number | null>(null);
-  const latestId = entries[entries.length - 1]?.id;
-
-  function toBottom() {
-    const el = scroller.current;
-    if (el) el.scrollTo({ top: el.scrollHeight, behavior: "instant" });
-  }
 
   function onScroll() {
     const el = scroller.current;
@@ -159,7 +159,7 @@ export function RollLog({
     const inner = content.current;
     if (!el || !inner) return;
     const follow = () => {
-      if (stuck.current) toBottom();
+      if (stuck.current) toBottom(el);
     };
     const observer = new ResizeObserver(follow);
     observer.observe(el);
@@ -167,16 +167,12 @@ export function RollLog({
     return () => observer.disconnect();
   }, []);
 
-  useLayoutEffect(() => {
-    if (rollCount > 0) setFreshId(latestId ?? null);
-  }, [rollCount]);
-
   useEffect(() => {
-    if (rollCount === 0) return;
+    if (rolled === null) return;
     stuck.current = true;
     setAway(false);
-    toBottom();
-  }, [rollCount]);
+    toBottom(scroller.current);
+  }, [rolled]);
 
   function onKeyDown(event: KeyboardEvent) {
     if (event.key === "Escape") {
@@ -246,7 +242,7 @@ export function RollLog({
                 <EntryItem
                   key={entry.id}
                   entry={entry}
-                  fresh={entry.id === freshId}
+                  fresh={entry.id === rolled?.id}
                   presets={presets}
                 />
               ))}
@@ -260,7 +256,7 @@ export function RollLog({
           onClick={() => {
             stuck.current = true;
             setAway(false);
-            toBottom();
+            toBottom(scroller.current);
           }}
           variant="outline"
           size="sm"

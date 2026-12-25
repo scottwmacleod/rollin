@@ -24,11 +24,15 @@ const script = (page: Page, dice: [number, number][]) =>
   );
 
 test.describe("D&D 5e checks and crits", () => {
-  test("a natural 20 attack doubles the damage dice that follow", async ({ page }) => {
+  test("a natural 20 attack doubles the damage dice that follow, and a natural 1 leaves them alone", async ({
+    page,
+  }) => {
     await script(page, [
       [20, 20],
       [8, 6],
       [8, 5],
+      [20, 1],
+      [8, 4],
     ]);
     await page.goto("/");
     await newCharacter(page, "aria", "dnd5e");
@@ -46,22 +50,15 @@ test.describe("D&D 5e checks and crits", () => {
       "Rolled d20+5, 1d8+3: total 25, critical hit, total 14, damage dice doubled",
     );
 
-    const results = await (await axe(page)).analyze();
-    expect(results.violations).toEqual([]);
-  });
-
-  test("a natural 1 is a critical miss and leaves the damage alone", async ({ page }) => {
-    await script(page, [
-      [20, 1],
-      [8, 4],
-    ]);
-    await page.goto("/");
-    await newCharacter(page, "aria", "dnd5e");
     await page.getByLabel("Formula").fill("d20+5, 1d8+3");
     await page.getByLabel("Formula").press("Enter");
-    await expect(log(page)).toContainText("Critical miss");
-    await expect(log(page)).not.toContainText("Dice doubled");
+    const miss = result.getByRole("treeitem").nth(1);
+    await expect(miss).toContainText("Critical miss");
+    await expect(miss).not.toContainText("Dice doubled");
     await expect(page.getByRole("status")).toContainText("critical miss");
+
+    const results = await (await axe(page)).analyze();
+    expect(results.violations).toEqual([]);
   });
 
   test("a natural 20 on a check with no damage is not a critical hit", async ({ page }) => {
@@ -177,5 +174,38 @@ test.describe("the natural 20 moment", () => {
     await page.getByLabel("Formula").press("Enter");
     await expect(page.locator("[data-total][data-moment]")).toHaveCount(1);
     expect(await momentsOn(page)).toStrictEqual([[]]);
+  });
+});
+
+test.describe("Pathfinder 2e crits", () => {
+  test("damage shows its critical hit total beside the normal one", async ({ page }) => {
+    await script(page, [
+      [20, 20],
+      [8, 5],
+    ]);
+    await page.goto("/");
+    await page.getByRole("button", { name: "New character" }).click();
+    const dialog = page.getByRole("dialog");
+    await dialog.getByLabel("Name").fill("valeros");
+    await dialog.getByLabel("Game system").selectOption("pf2e");
+    await expect(dialog.getByLabel("Crit range")).toBeHidden();
+    await dialog.getByRole("button", { name: "Create" }).click();
+    await expect(dialog).toBeHidden();
+
+    await page.getByLabel("Formula").fill("d20+7, 1d8+4");
+    await page.getByLabel("Formula").press("Enter");
+
+    const result = log(page);
+    await expect(result).not.toContainText("Critical hit");
+    await expect(result).not.toContainText("Dice doubled");
+    await expect(result.locator("[data-crit-total]")).toHaveCount(1);
+    await expect(result.locator("[data-crit-total]")).toHaveText("crit 18");
+    await expect(page.getByRole("status")).toHaveText(
+      "Rolled d20+7, 1d8+4: total 27, natural 20, total 9, crit 18",
+    );
+
+    const checker = await axe(page);
+    const results = await checker.analyze();
+    expect(results.violations).toEqual([]);
   });
 });

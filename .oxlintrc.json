@@ -18,12 +18,7 @@
       }
     ],
     "react/no-array-index-key": "off",
-    "react-hooks/exhaustive-deps": "off",
-    "react/exhaustive-effect-dependencies": "off",
     "jsx-a11y/prefer-tag-over-role": "off",
-    "jsx-a11y/no-noninteractive-element-to-interactive-role": "off",
-    "jsx-a11y/interactive-supports-focus": "off",
-    "jsx-a11y/click-events-have-key-events": "off",
     "shadcn/no-unknown-classes": "error",
     "shadcn/no-raw-colors": "error",
     "shadcn/no-arbitrary-values": "error",
@@ -41,6 +36,14 @@
     ]
   },
   "overrides": [
+    {
+      "files": ["apps/web/src/FormulaCompletion.tsx"],
+      "rules": {
+        "jsx-a11y/no-noninteractive-element-to-interactive-role": "off",
+        "jsx-a11y/interactive-supports-focus": "off",
+        "jsx-a11y/click-events-have-key-events": "off"
+      }
+    },
     {
       "files": ["apps/web/e2e/**", "apps/web/playwright.config.ts"],
       "rules": {

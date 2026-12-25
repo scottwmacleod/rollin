@@ -86,6 +86,7 @@ export interface Roll {
   iteration?: number;
   crit?: "hit" | "miss";
   doubled?: boolean;
+  critTotal?: number;
 }
 
 export interface RollsReport {

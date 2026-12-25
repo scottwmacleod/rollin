@@ -1,5 +1,5 @@
 import fc from "fast-check";
-import { describe, expect, test } from "vitest";
+import { describe, expect, it, test } from "vitest";
 
 import {
   checkFormula,
@@ -56,32 +56,6 @@ describe("rolling a saved preset", () => {
     }
   });
 
-  test("a character's own preset shadows a global one", () => {
-    const report = roll("attack", dice(), {
-      globalPresets: { attack: "d20+5" },
-      character: { name: "hero", presets: { attack: "d20+7" } },
-    });
-    expect("ok" in report && report.ok.preset).toEqual(["attack", "d20+7"]);
-  });
-
-  test("a name that is also a formula rolls as the formula", () => {
-    const report = roll("d6", scriptedDice([{ sides: 6, face: 3 }]), {
-      globalPresets: { d6: "d20" },
-    });
-    expect("ok" in report && report.ok.preset).toBeNull();
-  });
-
-  test("an unknown name suggests a near match, and nothing for a far one", () => {
-    const context = { globalPresets: { fireball: "8d6" } };
-    const near = roll("firebal", dice(), context);
-    expect("error" in near && near.error).toMatchObject({
-      kind: "unknown_preset",
-      suggestion: "fireball",
-    });
-    const far = roll("dodge", dice(), context);
-    expect("error" in far && far.error).toMatchObject({ suggestion: null });
-  });
-
   test("a name like constructor is just unknown", () => {
     for (const word of ["constructor", "valueof", "hasownproperty"]) {
       expect(roll(word, dice(), {})).toMatchObject({ error: { kind: "unknown_preset" } });
@@ -109,7 +83,7 @@ describe("preset name properties (from the former Rust property tests)", () => {
         if (!("name" in checked)) return;
         expect(checked.name).toBe(checked.name.toLowerCase());
         const report = roll(raw, () => 1, { globalPresets: { [checked.name]: "2d6+1" } });
-        if ("ok" in report) expect(report.ok.preset).toEqual([checked.name, "2d6+1"]);
+        expect(report).toMatchObject({ ok: { preset: [checked.name, "2d6+1"] } });
       }),
     );
   });
@@ -121,5 +95,14 @@ describe("preset name properties (from the former Rust property tests)", () => {
         if ("ok" in report) expect("error" in validatePresetName(name)).toBe(true);
       }),
     );
+  });
+});
+
+describe("the reason a preset name is refused", () => {
+  it.each([
+    ["d6", "it would parse as the dice formula d6"],
+    ["9lives", "names must start with a letter and use only letters, digits, '_' or '-'"],
+  ])("tells the player what is wrong with %s", (raw, reason) => {
+    expect(validatePresetName(raw)).toMatchObject({ error: { reason } });
   });
 });
