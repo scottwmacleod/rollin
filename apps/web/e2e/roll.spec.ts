@@ -281,6 +281,45 @@ test("the roll log survives a reload, and Clear empties it for good", async ({ p
   await expect(page.getByText("Rolls will appear here.")).toBeVisible();
 });
 
+test("a roll made as the page reloads is kept, and saving waits until a roll is on screen", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await rollOnce(page, "d6+1");
+  await expectSavedRolls(page, 1);
+  await page.getByLabel("Formula").fill("d8+2");
+  const savedAsItShows = await page.evaluate(async () => {
+    const open = indexedDB.open("rollin");
+    await new Promise((resolve) => {
+      open.addEventListener("success", resolve);
+    });
+    document.querySelector("form")?.requestSubmit();
+    await new Promise((resolve) => {
+      requestAnimationFrame(resolve);
+    });
+    const read = open.result.transaction("kv").objectStore("kv").get("rollLog");
+    await new Promise((resolve) => {
+      read.addEventListener("success", resolve);
+    });
+    open.result.close();
+    const saved: unknown = read.result;
+    return saved;
+  });
+  expect(savedAsItShows).toHaveLength(1);
+  await expectSavedRolls(page, 2);
+
+  await page.getByLabel("Formula").fill("d10+3");
+  await Promise.all([
+    page.waitForEvent("load"),
+    page.evaluate(() => {
+      document.querySelector("form")?.requestSubmit();
+      location.reload();
+    }),
+  ]);
+  await expect(log(page)).toContainText("d8+2");
+  await expect(log(page)).toContainText("d10+3");
+});
+
 test("only a roll made now fades in, a tapped roll still fades under reduced motion, and a keyboard roll never fades", async ({
   page,
 }) => {

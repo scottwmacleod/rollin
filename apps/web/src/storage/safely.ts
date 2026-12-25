@@ -13,3 +13,42 @@ export async function quietly(write: Promise<void>, onFailure?: () => void): Pro
     onFailure?.();
   }
 }
+
+export interface LateTask {
+  soon: () => void;
+  now: () => void;
+  drop: () => void;
+}
+
+export function afterPaint(run: () => void): LateTask {
+  let stopWaiting: (() => void) | null = null;
+  const drop = () => {
+    stopWaiting?.();
+    stopWaiting = null;
+  };
+  const now = () => {
+    if (stopWaiting === null) return;
+    drop();
+    run();
+  };
+  const soon = () => {
+    if (stopWaiting !== null) return;
+    if (!("document" in globalThis) || document.visibilityState === "hidden") {
+      run();
+      return;
+    }
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const frame = requestAnimationFrame(() => {
+      timer = setTimeout(now, 0);
+    });
+    addEventListener("pagehide", now);
+    document.addEventListener("visibilitychange", now);
+    stopWaiting = () => {
+      cancelAnimationFrame(frame);
+      clearTimeout(timer);
+      removeEventListener("pagehide", now);
+      document.removeEventListener("visibilitychange", now);
+    };
+  };
+  return { soon, now, drop };
+}

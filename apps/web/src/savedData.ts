@@ -16,7 +16,7 @@ import {
   loadRoster,
 } from "./characters";
 import type { PresetData, PresetMap } from "./presets";
-import { dropsAPreset, loadPresets, PRESETS_KEY } from "./presets";
+import { changedParts, dropsAPreset, loadPresets, PRESETS_KEY } from "./presets";
 import { reminderClock } from "./reminderClock";
 import type { Entry } from "./Result";
 import { addEntry, cleanLog, loadLog, mergeLoaded, ROLL_LOG_KEY } from "./rollLog.ts";
@@ -24,7 +24,7 @@ import { isFirstVisit } from "./sample";
 import type { Settings } from "./settings";
 import { DEFAULT_SETTINGS, loadSettings, parseSettings, SETTINGS_KEY } from "./settings";
 import type { Storage } from "./storage";
-import { orElse, quietly } from "./storage/safely";
+import { afterPaint, orElse, quietly } from "./storage/safely";
 
 export interface SavedState {
   entries: Entry[];
@@ -54,13 +54,6 @@ export interface SavedData {
   addFrom: (incoming: Incoming, choices: Choices) => Promise<AddResult>;
 }
 
-function changedParts(before: PresetData, after: PresetData): Partial<SavedState> {
-  const parts: Partial<SavedState> = {};
-  if (after.globalPresets !== before.globalPresets) parts.presets = after.globalPresets;
-  if (after.roster !== before.roster) parts.roster = cleanRoster(after.roster);
-  return parts;
-}
-
 export function createSavedData(now = Date.now, firstVisit = DEFAULT_ROSTER): SavedData {
   let current: SavedState = {
     entries: [],
@@ -86,9 +79,14 @@ export function createSavedData(now = Date.now, firstVisit = DEFAULT_ROSTER): Sa
     update(() => ({ kept: false }));
   }
 
+  const logSave = afterPaint(() => {
+    if (storage) void quietly(storage.set(ROLL_LOG_KEY, current.entries), lost);
+  });
+
   function listen(opened: Storage): () => void {
     const stops = [
       opened.subscribe<unknown>(ROLL_LOG_KEY, (value) => {
+        logSave.now();
         update(() => ({ entries: cleanLog(value) }));
       }),
       opened.subscribe<unknown>(SETTINGS_KEY, (value) => {
@@ -232,10 +230,11 @@ export function createSavedData(now = Date.now, firstVisit = DEFAULT_ROSTER): Sa
     storage: () => storage,
     addRoll: (input, report) => {
       update((state) => ({ entries: addEntry(state.entries, input, report) }));
-      if (storage) void quietly(storage.set(ROLL_LOG_KEY, current.entries), lost);
+      if (storage) logSave.soon();
     },
 
     clearLog: () => {
+      logSave.drop();
       update(() => ({ entries: [] }));
       if (storage) void quietly(storage.delete(ROLL_LOG_KEY), lost);
     },
@@ -272,6 +271,7 @@ export function createSavedData(now = Date.now, firstVisit = DEFAULT_ROSTER): Sa
 
     markBackedUp,
     importBackup: async (backup) => {
+      logSave.now();
       await applyBackup(needStorage(), backup);
       const { data } = backup;
       update((state) => ({

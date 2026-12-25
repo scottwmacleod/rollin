@@ -186,6 +186,17 @@ test("the keyboard reaches both ends of a log of tall rows", async ({ page }) =>
   await expect(page.getByLabel("Formula")).toBeFocused();
 });
 
+test("every row but the focused one is drawn on its own, so a roll leaves the rest alone", async ({
+  page,
+}) => {
+  await openLog(page, "d20", 3);
+  await page.getByLabel("Formula").press("Escape");
+  await expect(row(page, 1)).toBeFocused();
+  await expect(row(page, 1)).toHaveCSS("contain", "none");
+  await expect(row(page, 2)).toHaveCSS("contain", "paint");
+  await expect(row(page, 3)).toHaveCSS("contain", "paint");
+});
+
 test("a log of big repeats stops drawing unasked at 1,000 lines", async ({ page }) => {
   await openLog(page, "100x d6", 14);
   await expect(page.locator(".log-row[data-drawn]")).toHaveCount(10);
@@ -217,4 +228,24 @@ test("the fade at the log's edges doesn't reach its rows, so scrolling never res
   await expect(scroller).toHaveAttribute("data-edge-bottom");
   expect(await scroller.evaluate(fadeSize)).toBe("16px");
   expect(await row(page, 1).evaluate(fadeSize)).toBe("0px");
+});
+
+test.describe("a roll too long for the screen", () => {
+  test.use({ viewport: { width: 400, height: 800 } });
+
+  test("can be read by scrolling across", async ({ page }) => {
+    await openLog(page, Array.from({ length: 13 }, () => "1d20").join("+"), 3);
+    await page.getByLabel("Formula").fill("d6");
+    await page.getByLabel("Formula").press("Enter");
+    const shown = await row(page, 2).evaluate((el) => {
+      const scroller = el.closest("[data-roll-scroll]");
+      scroller?.scrollTo({ left: 9999 });
+      const right = Math.max(
+        ...[...el.querySelectorAll("span")].map((s) => s.getBoundingClientRect().right),
+      );
+      return [scroller?.scrollLeft, right <= innerWidth];
+    });
+    expect(shown[0]).toBeGreaterThan(0);
+    expect(shown[1]).toBe(true);
+  });
 });
