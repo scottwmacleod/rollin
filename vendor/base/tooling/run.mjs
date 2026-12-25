@@ -103,11 +103,11 @@ function newFindings(output) {
 
 function tidy(env) {
   const before = filesOnDisk();
-  if (scripts["format:all"]) spawnSync("sh", ["-c", scripts["format:all"]], { env, stdio: "ignore" });
-  if (existsSync("oxlint-suppressions.json")) spawnSync("sh", ["-c", "bun lint --no-script --prune-suppressions"], { env, stdio: "ignore" });
+  const formatted = !scripts["format:all"] || spawnSync("sh", ["-c", scripts["format:all"]], { env, stdio: "ignore" }).status === 0;
+  if (formatted && existsSync("oxlint-suppressions.json")) spawnSync("sh", ["-c", "bun lint --no-script --prune-suppressions"], { env, stdio: "ignore" });
   const after = filesOnDisk();
   if (before === after || before === "" || after === "") return;
-  console.log(`tidied  ${git(["diff-tree", "-r", "--name-only", before, after]).split("\n").join(", ")}`);
+  console.log(`tidied  ${git(["diff-tree", "-r", "--name-only", before, after]).split("\n").join(", ")} (commit this before you push)`);
 }
 
 function runSteps(name, steps, env) {

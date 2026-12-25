@@ -162,6 +162,15 @@ describe("running the checks", () => {
     expect(existsSync(path.join(repo, ".git/tidied"))).toBe(true);
   });
 
+  it("keeps lint allowances when a file can't be formatted", () => {
+    write("oxlint-suppressions.json", "{}");
+    usePinnedBun('echo "$@" >> .git/calls');
+    const pkg = readFileSync(path.join(repo, "package.json"), "utf8");
+    write("package.json", pkg.replace('"scripts":{', '"scripts":{"format:all":"false",'));
+    expect(withPinnedBun("run", "lint").status).toBe(0);
+    expect(readFileSync(path.join(repo, ".git/calls"), "utf8")).not.toContain("prune");
+  });
+
   it("refuses options it would otherwise drop", () => {
     expect(run(repo, ["bun", "run", "check", "--fix"]).status).toBe(1);
   });
