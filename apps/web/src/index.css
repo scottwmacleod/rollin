@@ -456,6 +456,21 @@ button,
   font-weight: 600;
   line-height: 1;
 }
+@keyframes die-land {
+  from {
+    opacity: 0;
+    transform: scale(0.5) rotate(-50deg);
+  }
+}
+.roll-arrive .die {
+  animation: die-land 220ms var(--sm-ease-out) backwards;
+  animation-delay: min(calc(var(--die-order) * 18ms), 160ms);
+}
+@media (prefers-reduced-motion: reduce) {
+  .roll-arrive .die {
+    animation: none;
+  }
+}
 .die svg {
   position: absolute;
   inset: 0;
@@ -515,22 +530,6 @@ button,
 }
 .big-roll[data-mood="hit"] .die > svg path {
   stroke: var(--sm-ground);
-}
-
-@keyframes die-land {
-  from {
-    opacity: 0;
-    transform: scale(0.5) rotate(-50deg);
-  }
-}
-.roll-arrive .die {
-  animation: die-land 220ms var(--sm-ease-out) backwards;
-  animation-delay: min(calc(var(--die-order) * 18ms), 160ms);
-}
-@media (prefers-reduced-motion: reduce) {
-  .roll-arrive .die {
-    animation: none;
-  }
 }
 
 .shortcuts {
