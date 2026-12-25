@@ -176,7 +176,7 @@ d20+5  [20] + 5  →  25  CRITICAL HIT
 2d6  [1, 6, 4, 4]  →  15  (dice doubled)  # sneak
 ```
 
-Under `pf2e`, a critical hit doubles the whole damage total, and whether an attack crits depends on the DC, which rollin doesn't know. So no roll is judged a critical hit or miss, and nothing is rolled twice. Instead every damage roll (a roll with dice and no d20, or marked `dmg`) also shows its critical hit total, twice the normal one, beside it. Use whichever the GM calls. A natural 20 or 1 is still flagged.
+Under `pf2e`, a critical hit doubles the whole damage total, and whether an attack crits depends on the DC, which rollin doesn't know. So no roll is judged a critical hit or miss, and nothing is rolled twice. Instead every damage roll (a roll with dice and no d20, or marked `dmg`) also shows its critical hit total, twice the normal one, beside it. Use whichever the GM calls. A roll marked `crit` counts as damage and shows its crit total too; its dice are not doubled. A natural 20 or 1 is still flagged.
 
 ```
 d20+7, 1d8+4
