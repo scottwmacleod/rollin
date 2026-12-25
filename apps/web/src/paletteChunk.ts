@@ -1,6 +1,7 @@
 import { lazy } from "react";
 import type { ComponentType } from "react";
 
+import { captureException } from "../../../vendor/base/tooling/analytics/sm-posthog.js";
 import { PaletteNotLoaded } from "./PaletteNotLoaded";
 import type { PaletteResults } from "./PaletteResults";
 
@@ -14,7 +15,8 @@ export async function loadPalette(): Promise<{ default: Results }> {
     const chunk = await import("./PaletteResults");
     last.loaded = chunk.PaletteResults;
     return { default: chunk.PaletteResults };
-  } catch {
+  } catch (error) {
+    captureException(error);
     last.failed = true;
     return { default: PaletteNotLoaded };
   }
