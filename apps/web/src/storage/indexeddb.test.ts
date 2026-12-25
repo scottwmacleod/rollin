@@ -10,6 +10,10 @@ function stubOpen(fail: boolean) {
     oncomplete: null as Handler,
     onerror: null as Handler,
     onabort: null as Handler,
+    commits: 0,
+    commit: () => {
+      tx.commits += 1;
+    },
     objectStore: () => ({ put: () => {} }),
   };
   const db = { transaction: () => tx };
@@ -44,5 +48,15 @@ describe("openIndexedDbStorage", () => {
     const pending = storage.set("key", 1);
     tx.onabort?.();
     await expect(pending).rejects.toEqual(new Error("IndexedDB transaction aborted"));
+  });
+
+  it("commits a write at once, so closing the page doesn't throw it away", async () => {
+    expect.hasAssertions();
+    const tx = stubOpen(false);
+    const storage = await openIndexedDbStorage();
+    const pending = storage.set("key", 1);
+    expect(tx.commits).toBe(1);
+    tx.oncomplete?.();
+    await pending;
   });
 });

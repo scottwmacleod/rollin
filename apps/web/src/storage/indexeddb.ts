@@ -26,6 +26,7 @@ export async function openIndexedDbStorage(name = "rollin"): Promise<Storage> {
   const write = async (apply: (store: IDBObjectStore) => void) => {
     const tx = db.transaction(STORE, "readwrite");
     apply(tx.objectStore(STORE));
+    tx.commit();
     await done(tx);
   };
 
