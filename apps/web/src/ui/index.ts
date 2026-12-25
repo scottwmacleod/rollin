@@ -17,7 +17,7 @@ export {
   DialogTrigger,
 } from "@ui-sdk/react/dialog";
 export { Menu, MenuContent, MenuItem, MenuTrigger } from "@ui-sdk/react/menu";
-export { createTreeController, Tree, TreeItem, TreeItemLabel } from "@ui-sdk/react/tree";
+export { Tree, TreeItem, TreeItemLabel } from "@ui-sdk/react/tree";
 export { Button } from "./button";
 export { buttonVariants } from "./variants";
 export { Field, FieldError, FieldLabel } from "@ui-sdk/react/field";

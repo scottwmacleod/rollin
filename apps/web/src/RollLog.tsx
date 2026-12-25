@@ -8,7 +8,6 @@ import {
   useState,
 } from "react";
 
-import { rowValue } from "./drawnLog";
 import type { PresetPlace } from "./hints";
 import { MoreIcon } from "./MoreIcon";
 import { type Entry, ErrorBody, RollLine } from "./Result";
@@ -24,9 +23,14 @@ import {
   TreeItem,
   TreeItemLabel,
 } from "./ui";
-import type { RollLogHandle } from "./useDrawnLog";
-import { useDrawnLog } from "./useDrawnLog";
+import { useDrawWhenIdle } from "./useDrawWhenIdle";
 import { useScrollEdges } from "./useScrollEdges";
+
+declare module "react" {
+  interface CSSProperties {
+    "--log-row-rolls"?: number;
+  }
+}
 
 const RENDER_COUNT = "__rollinLogRenders";
 
@@ -48,10 +52,11 @@ function EntryRow({
   countLogRender();
   const { report } = entry;
   return (
-    <TreeItem value={rowValue(entry)}>
+    <TreeItem value={`entry-${entry.id}`}>
       <TreeItemLabel className="block py-space-3 outline-none data-[highlighted]:outline-2 data-[highlighted]:outline-offset-2">
         <span
-          className={`block${fresh ? " roll-arrive -mx-space-2 rounded-control bg-signal-ink/10 px-space-2 py-space-1" : ""}`}
+          style={{ "--log-row-rolls": "ok" in report ? report.ok.rolls.length : 1 }}
+          className={`block ${fresh ? "roll-arrive -mx-space-2 rounded-control bg-signal-ink/10 px-space-2 py-space-1" : "log-row"}`}
         >
           {"ok" in report && report.ok.preset !== null ? (
             <span className="block text-sm text-ink-muted">
@@ -124,7 +129,7 @@ function toBottom(el: HTMLElement | null) {
 
 export function RollLog({
   entries,
-  handle,
+  treeRef,
   rolled,
   onEscape,
   onExample,
@@ -134,7 +139,7 @@ export function RollLog({
   presets,
 }: {
   entries: Entry[];
-  handle: Ref<RollLogHandle>;
+  treeRef: Ref<HTMLDivElement>;
   rolled: Rolled | null;
   onEscape: () => void;
   onExample: (formula: string) => void;
@@ -148,7 +153,7 @@ export function RollLog({
   const stuck = useRef(true);
   const [away, setAway] = useState(false);
   useScrollEdges(scroller);
-  const { from, grewAbove, controller, reachUp } = useDrawnLog(entries, scroller, handle);
+  useDrawWhenIdle(content, entries);
   const count = entries.length;
 
   function onScroll() {
@@ -164,14 +169,13 @@ export function RollLog({
     const inner = content.current;
     if (!el || !inner) return;
     const follow = () => {
-      const settled = grewAbove(el);
-      if (stuck.current && !settled) toBottom(el);
+      if (stuck.current) toBottom(el);
     };
     const observer = new ResizeObserver(follow);
     observer.observe(el);
     observer.observe(inner);
     return () => observer.disconnect();
-  }, [grewAbove]);
+  }, []);
 
   useEffect(() => {
     if (rolled === null) return;
@@ -223,13 +227,12 @@ export function RollLog({
             emptyLog(onExample)
           ) : (
             <Tree
-              controller={controller}
+              ref={treeRef}
               aria-label="Roll log"
-              onKeyDownCapture={reachUp}
               onKeyDown={onKeyDown}
               className="flex max-w-160 flex-col divide-y divide-dashed divide-line"
             >
-              {entries.slice(from).map((entry) => (
+              {entries.map((entry) => (
                 <EntryItem
                   key={entry.id}
                   entry={entry}

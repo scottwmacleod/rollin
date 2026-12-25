@@ -15,29 +15,8 @@ export function isEntry(value: unknown): value is Entry {
   return isRecord(report.error) && typeof report.error.message === "string";
 }
 
-function sameData(a: unknown, b: unknown): boolean {
-  if (Object.is(a, b)) return true;
-  if (Array.isArray(a)) {
-    return Array.isArray(b) && a.length === b.length && a.every((v, i) => sameData(v, b[i]));
-  }
-  if (!isRecord(a) || !isRecord(b)) return false;
-  const keys = Object.keys(a);
-  return (
-    keys.length === Object.keys(b).length &&
-    keys.every((key) => key in b && sameData(a[key], b[key]))
-  );
-}
-
-function keepKnown(entries: Entry[], known: Entry[]): Entry[] {
-  const byId = new Map(known.map((entry) => [entry.id, entry]));
-  return entries.map((entry) => {
-    const old = byId.get(entry.id);
-    return old !== undefined && sameData(old, entry) ? old : entry;
-  });
-}
-
-export function cleanLog(value: unknown, known: Entry[] = []): Entry[] {
-  return Array.isArray(value) ? keepKnown(capLog(value.filter(isEntry)), known) : [];
+export function cleanLog(value: unknown): Entry[] {
+  return Array.isArray(value) ? capLog(value.filter(isEntry)) : [];
 }
 
 export function capLog(entries: Entry[]): Entry[] {

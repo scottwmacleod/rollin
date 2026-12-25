@@ -77,7 +77,6 @@ import {
 } from "./ui";
 import type { Undo } from "./undo";
 import { changeUndoably, UNDO_WINDOW_MS } from "./undo";
-import type { RollLogHandle } from "./useDrawnLog";
 import { SMALL, TOUCH, useMedia, WIDE } from "./useMedia";
 import { useSavedData } from "./useSavedData";
 import { useScrollEdges } from "./useScrollEdges";
@@ -101,7 +100,7 @@ export function App() {
   const [focusTo, setFocusTo] = useState<{ target: HTMLElement | null } | null>(null);
   const [caretTo, setCaretTo] = useState<{ at: number } | null>(null);
   const input = useRef<HTMLTextAreaElement>(null);
-  const log = useRef<RollLogHandle>(null);
+  const log = useRef<HTMLDivElement>(null);
   const sidebar = useRef<HTMLDivElement>(null);
   const update = useUpdate();
   const wide = useMedia(WIDE);
@@ -360,7 +359,11 @@ export function App() {
   }
 
   function focusLog(event: KeyboardEvent) {
-    if (log.current?.focus() === true) event.preventDefault();
+    const items = log.current?.querySelectorAll<HTMLElement>('[role="treeitem"]');
+    if (!items || items.length === 0) return;
+    event.preventDefault();
+    const current = log.current?.querySelector<HTMLElement>('[role="treeitem"][tabindex="0"]');
+    (current ?? items[items.length - 1])?.focus();
   }
   function send(event: BoxEvent, keyboard?: KeyboardEvent) {
     const result = stepBox(latestBox.current, event, boxContext);
@@ -597,7 +600,7 @@ export function App() {
         <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-space-2">
           <RollLog
             entries={entries}
-            handle={log}
+            treeRef={log}
             rolled={rolled}
             compact={saveInMenu}
             presets={wide ? "sidebar" : "menu"}
