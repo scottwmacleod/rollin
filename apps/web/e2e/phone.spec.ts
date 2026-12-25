@@ -32,7 +32,15 @@ async function expectEveryDialogFits(page: Page): Promise<void> {
     {
       characters: {
         active: "aria",
-        characters: [{ name: "aria", title: "Aria", system: "dnd5e", vars: {}, presets: {} }],
+        characters: [
+          {
+            name: "aria",
+            title: "Aria",
+            system: "dnd5e",
+            vars: { dex: 2, str: 3 },
+            presets: { attack: "d20+@str", stealth: "d20+@dex" },
+          },
+        ],
       },
     },
     "Aria",
@@ -41,6 +49,18 @@ async function expectEveryDialogFits(page: Page): Promise<void> {
   await dialog.getByRole("button", { name: "Edit Aria" }).tap();
   await expect(dialog.getByLabel("Crit range")).toBeAttached();
   await expectDialogFits(page, "Save");
+  await dialog.getByRole("button", { name: "Cancel" }).tap();
+
+  await page.getByRole("button", { name: "Character: Aria" }).tap();
+  await dialog.getByRole("button", { name: "Edit @str" }).tap();
+  await dialog.getByLabel("Name").fill("dex");
+  await expectDialogFits(page, "Replace");
+  await dialog.getByRole("button", { name: "Cancel" }).tap();
+
+  await page.getByRole("button", { name: "Character: Aria" }).tap();
+  await dialog.getByRole("button", { name: "Edit attack" }).tap();
+  await dialog.getByLabel("Name").fill("stealth");
+  await expectDialogFits(page, "Replace");
 }
 
 test("the keypad builds a formula by tapping and rolls it", async ({ page }) => {
