@@ -66,6 +66,12 @@ async function drawMore(page: Page) {
   await expect(rows(page)).not.toHaveCount(count);
 }
 
+async function drawAll(page: Page, afterEach: () => Promise<void>) {
+  await drawMore(page);
+  await afterEach();
+  if ((await rows(page).count()) < COUNT) await drawAll(page, afterEach);
+}
+
 async function topOf(target: Locator) {
   const top = await target.evaluate((el) => el.getBoundingClientRect().top);
   return top;
@@ -102,10 +108,9 @@ test("rows added above never move what is being read", async ({ page }) => {
   const drawn = await rows(page).count();
   expect(drawn).toBeLessThan(100);
 
-  await drawMore(page);
-  await drawMore(page);
-  await drawMore(page);
-  expect(Math.abs((await topOf(target)) - before)).toBeLessThanOrEqual(1);
+  await drawAll(page, async () => {
+    expect(Math.abs((await topOf(target)) - before)).toBeLessThanOrEqual(1);
+  });
 });
 
 test("a log of big repeats draws its older rolls as they are scrolled to", async ({ page }) => {

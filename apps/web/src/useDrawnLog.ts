@@ -75,6 +75,23 @@ export function useDrawnLog(
     ownHeight.current = el.scrollHeight;
   });
 
+  useLayoutEffect(() => {
+    const el = scroller.current;
+    let frame = 0;
+    if (filling) {
+      el?.toggleAttribute("data-filling", true);
+    } else {
+      frame = requestAnimationFrame(() => {
+        frame = requestAnimationFrame(() => {
+          el?.toggleAttribute("data-filling", false);
+        });
+      });
+    }
+    return () => {
+      cancelAnimationFrame(frame);
+    };
+  }, [filling, scroller]);
+
   useEffect(() => {
     const el = scroller.current;
     const listening = new AbortController();

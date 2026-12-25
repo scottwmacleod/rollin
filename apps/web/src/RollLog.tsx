@@ -216,7 +216,6 @@ export function RollLog({
         ref={scroller}
         onScroll={onScroll}
         data-roll-scroll=""
-        data-filling={from > 0 ? "" : undefined}
         className="scroll-fade min-h-0 flex-1 overflow-y-auto"
       >
         <div ref={content} className="px-space-1 pt-space-1">
