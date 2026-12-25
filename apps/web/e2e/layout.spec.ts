@@ -173,11 +173,11 @@ test("a critical hit fills its total with the accent and keeps its label, in bot
     page,
     {
       characters: {
-        active: "aria",
-        characters: [{ name: "aria", vars: {}, presets: {}, system: "dnd5e" }],
+        active: "throkmaren",
+        characters: [{ name: "throkmaren", vars: {}, presets: {}, system: "dnd5e" }],
       },
     },
-    "aria",
+    "throkmaren",
   );
 
   await page.getByLabel("Formula").fill("d20+5 atk");

@@ -3,7 +3,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { expect, type Page, type TestInfo, test } from "@playwright/test";
 
 import { axe } from "./axe";
-import { stored } from "./helpers";
+import { failSaving, stored } from "./helpers";
 import { openSeeded } from "./seed";
 
 const sidebar = (page: Page) => page.getByRole("complementary", { name: "Presets" });
@@ -107,6 +107,33 @@ test("export, clear storage, import: the same characters and presets come back",
   await page.reload();
   await expect(sidebar(page)).toContainText("fireball");
   await expect(page.getByRole("complementary", { name: /^Variables/ })).toContainText("@str");
+});
+
+test("a replace that fails part way leaves the saved data as it was", async ({ page }) => {
+  await openSaved(page);
+  await failSaving(page, "globalPresets");
+  const backup = {
+    format: "rollin-backup",
+    version: 2,
+    kind: "full",
+    data: {
+      characters: { active: "borin", characters: [{ name: "borin", vars: {}, presets: {} }] },
+      globalPresets: {},
+      settings: {},
+    },
+  };
+  const dialog = await openSettings(page);
+  await dialog.getByLabel("Backup file").setInputFiles({
+    name: "borin.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify(backup)),
+  });
+  await dialog.getByRole("button", { name: "Replace my data" }).click();
+  await expect(dialog).toContainText("Nothing was changed");
+
+  await page.reload();
+  await expect(characters(page).getByRole("button", { name: /^aria/iu })).toBeVisible();
+  await expect(characters(page)).not.toContainText(/borin/iu);
 });
 
 test("a malformed or newer file is refused and nothing changes", async ({ page }, testInfo) => {

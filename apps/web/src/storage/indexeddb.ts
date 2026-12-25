@@ -30,12 +30,23 @@ export async function openIndexedDbStorage(name = "rollin"): Promise<Storage> {
     await done(tx);
   };
 
+  const announce = (key: string, value: unknown) => {
+    channel?.postMessage({ key, value });
+  };
+
   return {
     get: async <T>(key: string) =>
       (await request(db.transaction(STORE).objectStore(STORE).get(key))) as T | undefined,
     async set(key, value) {
       await write((store) => store.put(value, key));
-      channel?.postMessage({ key, value });
+      announce(key, value);
+    },
+    async setAll(values) {
+      const entries = Object.entries(values);
+      await write((store) => {
+        for (const [key, value] of entries) store.put(value, key);
+      });
+      for (const [key, value] of entries) announce(key, value);
     },
     async delete(key) {
       await write((store) => store.delete(key));

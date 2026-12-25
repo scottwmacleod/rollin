@@ -1,5 +1,5 @@
 import fc from "fast-check";
-import { describe, expect, test } from "vitest";
+import { describe, expect, it, test } from "vitest";
 
 import {
   checkFormula,
@@ -95,5 +95,14 @@ describe("preset name properties (from the former Rust property tests)", () => {
         if ("ok" in report) expect("error" in validatePresetName(name)).toBe(true);
       }),
     );
+  });
+});
+
+describe("the reason a preset name is refused", () => {
+  it.each([
+    ["d6", "it would parse as the dice formula d6"],
+    ["9lives", "names must start with a letter and use only letters, digits, '_' or '-'"],
+  ])("tells the player what is wrong with %s", (raw, reason) => {
+    expect(validatePresetName(raw)).toMatchObject({ error: { reason } });
   });
 });
