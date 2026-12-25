@@ -19,7 +19,7 @@ import type { PresetData, PresetMap } from "./presets";
 import { changedParts, dropsAPreset, loadPresets, PRESETS_KEY } from "./presets";
 import { reminderClock } from "./reminderClock";
 import type { Entry } from "./Result";
-import { addEntry, cleanLog, loadLog, mergeLoaded, ROLL_LOG_KEY } from "./rollLog.ts";
+import { addEntry, cleanLog, keepSame, loadLog, mergeLoaded, ROLL_LOG_KEY } from "./rollLog.ts";
 import { isFirstVisit } from "./sample";
 import type { Settings } from "./settings";
 import { DEFAULT_SETTINGS, loadSettings, parseSettings, SETTINGS_KEY } from "./settings";
@@ -87,7 +87,7 @@ export function createSavedData(now = Date.now, firstVisit = DEFAULT_ROSTER): Sa
     const stops = [
       opened.subscribe<unknown>(ROLL_LOG_KEY, (value) => {
         logSave.now();
-        update(() => ({ entries: cleanLog(value) }));
+        update((state) => ({ entries: keepSame(state.entries, cleanLog(value)) }));
       }),
       opened.subscribe<unknown>(SETTINGS_KEY, (value) => {
         update(() => ({ settings: parseSettings(value) }));
