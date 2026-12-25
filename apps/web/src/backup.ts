@@ -151,7 +151,7 @@ export function parseBackup(
       },
     };
   }
-  return fail('That backup\'s kind must be "full" or "partial".');
+  return fail('That backup’s kind must be "full" or "partial".');
 }
 
 function cleanPartial(data: unknown, tally: Tally): PartialData | null {
