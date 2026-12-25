@@ -164,3 +164,39 @@ test("the palette search takes focus even when its code arrives after the palett
   release?.();
   await expect(palette.getByRole("combobox")).toBeFocused();
 });
+
+test("the first palette opens ready to type in, so no letter is lost", async ({ page }) => {
+  const code = page.waitForResponse(/PaletteResults/u);
+  await page.goto("/");
+  const response = await code;
+  await page.evaluate(async (url) => {
+    await import(url);
+  }, response.url());
+  await page.keyboard.press("Control+k");
+  await page.keyboard.type("settings");
+  const palette = page.getByRole("dialog", { name: "Command palette" });
+  await expect(palette.getByRole("combobox")).toHaveValue("settings");
+});
+
+test("rolling carries on when the palette's code can't load, and opening it again tries again", async ({
+  page,
+}) => {
+  await page.route("**/PaletteResults*", async (route) => {
+    await route.abort();
+  });
+  const failed = page.waitForEvent("requestfailed", (request) =>
+    request.url().includes("PaletteResults"),
+  );
+  await page.goto("/");
+  await failed;
+  await expect(page.getByText("Something went wrong")).toBeHidden();
+  await page.keyboard.press("Control+k");
+  const palette = page.getByRole("dialog", { name: "Command palette" });
+  await expect(palette.getByRole("alert")).toContainText("Couldn’t load the commands");
+  await page.keyboard.press("Escape");
+  await expect(palette).toBeHidden();
+  await expect(page.getByRole("textbox", { name: "Formula" })).toBeFocused();
+  await page.unroute("**/PaletteResults*");
+  await page.keyboard.press("Control+k");
+  await expect(palette.getByRole("combobox")).toBeFocused();
+});
