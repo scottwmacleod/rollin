@@ -1,8 +1,8 @@
 import type { ReactElement } from "react";
 import { useMemo } from "react";
 
-import type { PaletteGroup, PaletteRow, PaletteScope } from "./palette";
-import { paletteView } from "./palette";
+import type { PaletteRow, PaletteScope } from "./palette";
+import { GROUP_ORDER, paletteView } from "./palette";
 import {
   Command,
   CommandEmpty,
@@ -35,10 +35,10 @@ export function PaletteResults({
   onRun: (row: PaletteRow) => void;
 }): ReactElement {
   const view = useMemo(() => paletteView(rows, query), [rows, query]);
-  const byValue = useMemo(() => new Map(rows.map((row) => [row.value, row])), [rows]);
-  const groups = (["Presets", "Characters", "Commands"] as PaletteGroup[])
-    .map((group) => ({ group, rows: view.rows.filter((row) => row.group === group) }))
-    .filter((g) => g.rows.length > 0);
+  const groups = GROUP_ORDER.map((group) => ({
+    group,
+    rows: view.rows.filter((row) => row.group === group),
+  })).filter((g) => g.rows.length > 0);
 
   return (
     <Command
@@ -46,7 +46,7 @@ export function PaletteResults({
       query={query}
       onQueryChange={onQueryChange}
       onAction={(value) => {
-        const row = byValue.get(value);
+        const row = rows.find((r) => r.value === value);
         if (row) onRun(row);
       }}
     >

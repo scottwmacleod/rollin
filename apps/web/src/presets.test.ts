@@ -1,7 +1,8 @@
 import { describe, expect, it, test } from "vitest";
 
+import { cleanPresets } from "./characters";
 import type { PresetData } from "./presets";
-import { cleanPresets, presetRemoved, presetSaved, sortedPresets } from "./presets";
+import { effectivePresets, presetRemoved, presetSaved } from "./presets";
 
 test("cleanPresets keeps only text formulas", () => {
   expect(cleanPresets({ a: "d6", b: 3, c: null })).toEqual({ a: "d6" });
@@ -10,11 +11,8 @@ test("cleanPresets keeps only text formulas", () => {
 });
 
 test("presets list in name order", () => {
-  expect(sortedPresets({ zap: "d4", attack: "d20", Bolt: "d8" }).map(([n]) => n)).toEqual([
-    "Bolt",
-    "attack",
-    "zap",
-  ]);
+  const listed = effectivePresets({ zap: "d4", attack: "d20" }, { bolt: "d8" });
+  expect(listed.map((preset) => preset.name)).toEqual(["attack", "bolt", "zap"]);
 });
 
 function own(result: PresetData, name: string) {

@@ -4,8 +4,7 @@ dist/
 dist-e2e/
 apps/web/src/generated/
 apps/web/playwright-report/
-apps/web/test-results/
+test-results/
 # Copied from vendor/base/logos by apps/web/scripts/copy-tokens.mjs
 apps/web/public/favicon.svg
 apps/web/public/icons/
-apps/web/public/rollin-wordmark-*.svg

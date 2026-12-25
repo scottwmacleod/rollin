@@ -127,7 +127,7 @@ export interface PaletteView {
   rows: PaletteRow[];
 }
 
-const GROUP_ORDER: PaletteGroup[] = ["Presets", "Characters", "Commands"];
+export const GROUP_ORDER: PaletteGroup[] = ["Presets", "Characters", "Commands"];
 const IN_SCOPE: Record<PaletteScope, PaletteGroup[]> = {
   all: GROUP_ORDER,
   characters: ["Characters"],
@@ -139,9 +139,8 @@ export function paletteView(rows: readonly PaletteRow[], query: string): Palette
   const shown = rows
     .filter((row) => IN_SCOPE[scope].includes(row.group))
     .filter((row) => !row.searchOnly || term !== "" || scope === "characters")
-    .map((row, i) => ({ row, i, score: matchScore(row.label, term) }))
-    .filter((r): r is { row: PaletteRow; i: number; score: number } => r.score !== null);
-  const rank = (group: PaletteGroup) => GROUP_ORDER.indexOf(group);
-  shown.sort((a, b) => rank(a.row.group) - rank(b.row.group) || a.score - b.score || a.i - b.i);
+    .map((row) => ({ row, score: matchScore(row.label, term) }))
+    .filter((r): r is { row: PaletteRow; score: number } => r.score !== null);
+  shown.sort((a, b) => a.score - b.score);
   return { scope, rows: shown.map((r) => r.row) };
 }

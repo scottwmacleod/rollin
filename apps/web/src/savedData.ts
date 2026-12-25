@@ -8,21 +8,21 @@ import {
   trackState,
 } from "./backup";
 import type { Roster } from "./characters";
-import { CHARACTERS_KEY, cleanRoster, DEFAULT_ROSTER, loadRoster } from "./characters";
+import {
+  CHARACTERS_KEY,
+  cleanPresets,
+  cleanRoster,
+  DEFAULT_ROSTER,
+  loadRoster,
+} from "./characters";
 import type { PresetData, PresetMap } from "./presets";
-import { cleanPresets, dropsAPreset, loadPresets, PRESETS_KEY } from "./presets";
+import { dropsAPreset, loadPresets, PRESETS_KEY } from "./presets";
 import { reminderClock } from "./reminderClock";
 import type { Entry } from "./Result";
-import { addEntry, cleanLog, loadLog, mergeLoaded, ROLL_LOG_KEY, saveLog } from "./rollLog.ts";
+import { addEntry, cleanLog, loadLog, mergeLoaded, ROLL_LOG_KEY } from "./rollLog.ts";
 import { isFirstVisit } from "./sample";
 import type { Settings } from "./settings";
-import {
-  DEFAULT_SETTINGS,
-  loadSettings,
-  parseSettings,
-  SETTINGS_KEY,
-  saveSettings,
-} from "./settings";
+import { DEFAULT_SETTINGS, loadSettings, parseSettings, SETTINGS_KEY } from "./settings";
 import type { Storage } from "./storage";
 import { orElse, quietly } from "./storage/safely";
 
@@ -129,13 +129,13 @@ export function createSavedData(now = Date.now, firstVisit = DEFAULT_ROSTER): Sa
       kept,
       backupState,
       settings,
-      presets: { ...savedPresets, ...state.presets },
-      roster: state.roster ?? savedRoster,
+      presets: savedPresets,
+      roster: savedRoster,
       entries: mergeLoaded(saved, state.entries),
     }));
     if (firstTime) void quietly(opened.set(CHARACTERS_KEY, savedRoster), lost);
-    if (early) void quietly(saveLog(opened, current.entries), lost);
-    if (settingsChangedEarly) void quietly(saveSettings(opened, settings), lost);
+    if (early) void quietly(opened.set(ROLL_LOG_KEY, current.entries), lost);
+    if (settingsChangedEarly) void quietly(opened.set(SETTINGS_KEY, settings), lost);
     return listen(opened);
   }
 
@@ -232,7 +232,7 @@ export function createSavedData(now = Date.now, firstVisit = DEFAULT_ROSTER): Sa
     storage: () => storage,
     addRoll: (input, report) => {
       update((state) => ({ entries: addEntry(state.entries, input, report) }));
-      if (storage) void quietly(saveLog(storage, current.entries), lost);
+      if (storage) void quietly(storage.set(ROLL_LOG_KEY, current.entries), lost);
     },
 
     clearLog: () => {
@@ -242,12 +242,12 @@ export function createSavedData(now = Date.now, firstVisit = DEFAULT_ROSTER): Sa
 
     restoreLog: (entries) => {
       update((state) => ({ entries: mergeLoaded(entries, state.entries) }));
-      if (storage) void quietly(saveLog(storage, current.entries), lost);
+      if (storage) void quietly(storage.set(ROLL_LOG_KEY, current.entries), lost);
     },
 
     changeSettings: (next) => {
       update(() => ({ settings: next }));
-      if (storage) void quietly(saveSettings(storage, next), lost);
+      if (storage) void quietly(storage.set(SETTINGS_KEY, next), lost);
       else settingsChangedEarly = true;
     },
 

@@ -22,6 +22,7 @@ import {
   plural,
   type Saved,
   summarise,
+  undecided,
 } from "./backup";
 import { type Character, loadRoster } from "./characters";
 import { loadPresets, type PresetMap } from "./presets";
@@ -35,6 +36,12 @@ interface Asking {
   choices: Choices;
   at: number;
 }
+
+const CHOICES: [Choice, string][] = [
+  ["keep-mine", "Keep mine"],
+  ["take-theirs", "Take the file’s"],
+  ["keep-both", "Keep both"],
+];
 
 const describeContent = (clash: Clash, characters: Character[], globalPresets: PresetMap) => {
   if (clash.kind === "preset") return globalPresets[clash.name] ?? "";
@@ -187,14 +194,7 @@ export function BackupSection({
   const clash = asking?.clashes[asking.at];
   const remaining =
     asking && clash
-      ? asking.clashes.filter(
-          (c) =>
-            c.kind === clash.kind &&
-            !Object.hasOwn(
-              c.kind === "character" ? asking.choices.characters : asking.choices.presets,
-              c.name,
-            ),
-        ).length
+      ? asking.clashes.filter((c) => c.kind === clash.kind && undecided(asking.choices, c)).length
       : 0;
 
   return (
@@ -322,33 +322,18 @@ export function BackupSection({
             {describeContent(clash, asking.incoming.characters, asking.incoming.globalPresets)}.
           </p>
           <div className="flex flex-wrap gap-space-2">
-            <Button
-              type="button"
-              onClick={() => answer("keep-mine")}
-              disabled={busy}
-              variant="secondary"
-              size="sm"
-            >
-              Keep mine
-            </Button>
-            <Button
-              type="button"
-              onClick={() => answer("take-theirs")}
-              disabled={busy}
-              variant="secondary"
-              size="sm"
-            >
-              Take the file’s
-            </Button>
-            <Button
-              type="button"
-              onClick={() => answer("keep-both")}
-              disabled={busy}
-              variant="secondary"
-              size="sm"
-            >
-              Keep both
-            </Button>
+            {CHOICES.map(([choice, label]) => (
+              <Button
+                key={choice}
+                type="button"
+                onClick={() => answer(choice)}
+                disabled={busy}
+                variant="secondary"
+                size="sm"
+              >
+                {label}
+              </Button>
+            ))}
           </div>
           {remaining > 1 && (
             <label className="flex items-center gap-space-2 max-md:min-h-11">
@@ -358,14 +343,8 @@ export function BackupSection({
                 onChange={(e) => setSameForAll(e.target.checked)}
                 className="accent-signal-ink"
               />
-              Do the same for the other {remaining - 1}{" "}
-              {clash.kind === "character"
-                ? remaining - 1 === 1
-                  ? "character"
-                  : "characters"
-                : remaining - 1 === 1
-                  ? "global preset"
-                  : "global presets"}
+              Do the same for the other{" "}
+              {plural(remaining - 1, clash.kind === "character" ? "character" : "global preset")}
             </label>
           )}
           <div className="flex gap-space-2">

@@ -10,7 +10,7 @@ const report = roll("4d6dl1 # strength", dieSource);
 
 ## Tests
 
-`bun run --filter @rollin/engine test` runs three suites:
+`bun test packages/engine` runs the tests, including:
 
 - **`roll.test.ts`**: behaviour per glossary concept.
 - **`properties.test.ts`**: fast-check properties, plus a fuzz over random valid formulas that must never throw or hang.

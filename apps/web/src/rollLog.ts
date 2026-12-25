@@ -1,21 +1,18 @@
+import { isRecord } from "./characters";
 import type { Entry } from "./Result";
 import type { Storage } from "./storage";
 
 export const ROLL_LOG_KEY = "rollLog";
 export const MAX_ENTRIES = 500;
 
-function isObject(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
 export function isEntry(value: unknown): value is Entry {
-  if (!isObject(value) || typeof value.id !== "number" || typeof value.input !== "string") {
+  if (!isRecord(value) || typeof value.id !== "number" || typeof value.input !== "string") {
     return false;
   }
   const report = value.report;
-  if (!isObject(report)) return false;
-  if ("ok" in report) return isObject(report.ok) && Array.isArray(report.ok.rolls);
-  return isObject(report.error) && typeof report.error.message === "string";
+  if (!isRecord(report)) return false;
+  if ("ok" in report) return isRecord(report.ok) && Array.isArray(report.ok.rolls);
+  return isRecord(report.error) && typeof report.error.message === "string";
 }
 
 export function cleanLog(value: unknown): Entry[] {
@@ -41,8 +38,4 @@ export function mergeLoaded(saved: Entry[], early: Entry[]): Entry[] {
 
 export async function loadLog(storage: Storage): Promise<Entry[]> {
   return cleanLog(await storage.get<unknown>(ROLL_LOG_KEY));
-}
-
-export function saveLog(storage: Storage, entries: Entry[]): Promise<void> {
-  return storage.set(ROLL_LOG_KEY, capLog(entries));
 }

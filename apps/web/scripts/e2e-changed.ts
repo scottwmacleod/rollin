@@ -4,20 +4,7 @@ const root = new URL("../../../", import.meta.url).pathname;
 const web = new URL("../", import.meta.url).pathname;
 
 async function git(...args: string[]): Promise<string> {
-  const run = Bun.spawn(["git", ...args], {
-    cwd: root,
-    stdout: "pipe",
-    stderr: "pipe",
-    windowsHide: true,
-  });
-  const [out, err, code] = await Promise.all([
-    new Response(run.stdout).text(),
-    new Response(run.stderr).text(),
-    run.exited,
-  ]);
-  if (code !== 0) {
-    throw new Error(`git ${args.join(" ")} failed: ${err}`);
-  }
+  const out = await Bun.$`git ${args}`.cwd(root).text();
   return out.trim();
 }
 

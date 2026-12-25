@@ -1,5 +1,3 @@
-import type { CharacterContext } from "@rollin/engine";
-
 export interface HelpRow {
   formula: string;
   meaning: string;
@@ -9,8 +7,6 @@ export interface HelpSection {
   title: string;
   rows: readonly HelpRow[];
 }
-
-export const HELP_CHARACTER: CharacterContext = { name: "help", vars: { str: 3, level: 5 } };
 
 export const FORMULA_HELP: readonly HelpSection[] = [
   {

@@ -1,6 +1,4 @@
 #!/bin/sh
 cd "$(git rev-parse --show-toplevel)" || exit 1
 bun vendor/base/tooling/run.mjs --already-passed && exit 0
-script=check
-if grep -q '"pre-push":' package.json; then script=pre-push; fi
-exec bun run --silent "$script"
+exec bun run --silent pre-push

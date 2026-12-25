@@ -1,29 +1,10 @@
-import { validatePresetName } from "@rollin/engine";
-
-import type { Roster, Tally } from "./characters";
-import { removeCharacterPreset, setCharacterPreset } from "./characters";
+import type { Roster } from "./characters";
+import { cleanPresets, removeCharacterPreset, setCharacterPreset } from "./characters";
 import type { Storage } from "./storage";
 
 export const PRESETS_KEY = "globalPresets";
 
 export type PresetMap = Record<string, string>;
-
-export function cleanPresets(value: unknown, tally?: Tally): PresetMap {
-  const out: PresetMap = {};
-  if (typeof value !== "object" || value === null || Array.isArray(value)) return out;
-  for (const [name, formula] of Object.entries(value)) {
-    if (typeof formula !== "string") continue;
-    const checked = validatePresetName(name);
-    if (!("name" in checked)) {
-      if (tally) tally.skipped += 1;
-    } else if (!Object.hasOwn(out, checked.name)) out[checked.name] = formula;
-  }
-  return out;
-}
-
-export function sortedPresets(presets: PresetMap): [name: string, formula: string][] {
-  return Object.entries(presets).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
-}
 
 export type PresetScope = "character" | "global";
 
@@ -81,12 +62,12 @@ export interface PresetEntry {
 
 export function effectivePresets(global: PresetMap, own: PresetMap): PresetEntry[] {
   const entries: PresetEntry[] = [
-    ...sortedPresets(own).map(([name, formula]): PresetEntry => ({
+    ...Object.entries(own).map(([name, formula]): PresetEntry => ({
       name,
       formula,
       scope: "character",
     })),
-    ...sortedPresets(global)
+    ...Object.entries(global)
       .filter(([name]) => !Object.hasOwn(own, name))
       .map(([name, formula]): PresetEntry => ({ name, formula, scope: "global" })),
   ];

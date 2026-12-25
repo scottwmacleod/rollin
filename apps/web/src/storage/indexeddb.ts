@@ -18,7 +18,6 @@ function done(tx: IDBTransaction): Promise<void> {
 }
 
 export async function openIndexedDbStorage(name = "rollin"): Promise<Storage> {
-  if (typeof indexedDB === "undefined") throw new Error("IndexedDB is unavailable");
   const open = indexedDB.open(name, 1);
   open.onupgradeneeded = () => open.result.createObjectStore(STORE);
   const db = await request(open);

@@ -8,17 +8,14 @@ import { parse } from "./parser";
 import { Source } from "./source";
 import type { Roll, RollReport } from "./types";
 
-export const ENGINE_NAME = "rollin-engine";
-
 export type { GameSystem } from "./checks";
 export type { DieSource, Draw } from "./dice";
 export { scriptedDice } from "./dice";
 export { spanOf } from "./errors";
-export { CAP_LIMITS, MAX_INT } from "./limits";
-export type { NameError, NameRule } from "./names";
+export { MAX_INT } from "./limits";
+export { diceNodes } from "./nodes";
 export {
   checkFormula,
-  RESERVED_WORD,
   validateCharacterName,
   validatePresetName,
   validateVariableName,
@@ -48,6 +45,10 @@ export interface RollContext {
   defaultSystem?: GameSystem;
 }
 
+function lookup<T>(saved: Readonly<Record<string, T>>, name: string): T | undefined {
+  return Object.hasOwn(saved, name) ? saved[name] : undefined;
+}
+
 function rollText(
   text: string,
   dice: DieSource,
@@ -57,9 +58,7 @@ function rollText(
 ): RollReport {
   const vars = character.vars ?? {};
   try {
-    const formula = parse(new Source(text), (name) =>
-      Object.hasOwn(vars, name) ? vars[name] : undefined,
-    );
+    const formula = parse(new Source(text), (name) => lookup(vars, name));
     const rolls: Roll[] = [];
     for (let iteration = 1; iteration <= (formula.repeat ?? 1); iteration += 1) {
       const rules = critRules(
@@ -148,10 +147,6 @@ export function roll(line: string, dice: DieSource, context: RollContext = {}): 
     };
   }
   return rollText(rest.join(" "), dice, null, character, context.defaultSystem);
-}
-
-function lookup(presets: Readonly<Record<string, string>>, name: string): string | undefined {
-  return Object.hasOwn(presets, name) ? presets[name] : undefined;
 }
 
 function isNotAFormula(text: string): boolean {

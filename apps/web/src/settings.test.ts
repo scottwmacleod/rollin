@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { DEFAULT_SETTINGS, loadSettings, parseSettings, saveSettings } from "./settings";
+import { DEFAULT_SETTINGS, loadSettings, parseSettings, SETTINGS_KEY } from "./settings";
 import { memoryStorage } from "./storage";
 
 describe("parseSettings", () => {
@@ -29,7 +29,7 @@ describe("saved settings", () => {
   it("round-trip through storage", async () => {
     const storage = memoryStorage();
     expect(await loadSettings(storage)).toEqual(DEFAULT_SETTINGS);
-    await saveSettings(storage, { keypad: "on" });
+    await storage.set(SETTINGS_KEY, { keypad: "on" });
     expect(await loadSettings(storage)).toEqual({ keypad: "on" });
   });
 });

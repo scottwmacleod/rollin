@@ -6,15 +6,12 @@ import { App } from "./App";
 import { ErrorBoundary, UnexpectedErrors } from "./ErrorBoundary";
 
 import "./index.css";
-import { forgetOldTheme } from "./settings";
 
 startPostHog({
   token: "phc_rKDLfEFrPFjYd4botU7tS9oy4MsNPHbjwsGqTSr4GLB5",
   product: "rollin",
   options: { mask_all_text: true, disable_surveys: true },
 });
-
-forgetOldTheme();
 
 const root = document.getElementById("root");
 if (!root) throw new Error("#root is missing from index.html");

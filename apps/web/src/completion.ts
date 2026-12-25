@@ -18,8 +18,7 @@ function matching(names: readonly string[], typed: string): string[] {
 }
 
 export function complete(line: string, caret: number, data: CompletionData): Completion {
-  const end = Math.min(Math.max(caret, 0), line.length);
-  const before = line.slice(0, end);
+  const before = line.slice(0, caret);
   const start = Math.max(before.search(/\S*$/u), 0);
   const typed = before.slice(start);
   const at = typed.lastIndexOf("@");
@@ -41,9 +40,8 @@ export function accept(
   completion: Completion,
   candidate: string,
 ): { line: string; caret: number } {
-  const end = Math.min(Math.max(caret, 0), line.length);
   return {
-    line: line.slice(0, completion.start) + candidate + line.slice(end),
+    line: line.slice(0, completion.start) + candidate + line.slice(caret),
     caret: completion.start + candidate.length,
   };
 }

@@ -33,14 +33,9 @@ export type Hint =
   | { kind: "did_you_mean"; name: string }
   | { kind: "did_you_mean_variable"; name: string }
   | { kind: "list_presets" }
-  | { kind: "create_character"; name: string }
   | { kind: "set_variable"; character: string; name: string; explicit: boolean }
-  | { kind: "delete_global_preset"; name: string }
-  | { kind: "use_help_flag" }
   | { kind: "defined_variables"; names: string[] }
-  | { kind: "use_multiplication"; suggestion: string | null }
-  | { kind: "add_preset" }
-  | { kind: "add_variable" };
+  | { kind: "use_multiplication"; suggestion: string | null };
 
 export type BinOp = "+" | "-" | "*" | "/";
 

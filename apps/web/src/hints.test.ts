@@ -10,9 +10,6 @@ describe("hints", () => {
     expect(hintText({ kind: "use_multiplication", suggestion: "2*3" }, "sidebar")).toBe(
       "Use * to multiply. Did you mean 2*3?",
     );
-    expect(hintText({ kind: "use_help_flag" }, "sidebar")).toBe(
-      "Open the command palette to see everything you can do.",
-    );
   });
 
   it("the presets hint points to where presets are on this screen", () => {

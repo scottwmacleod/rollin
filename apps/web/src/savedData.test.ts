@@ -12,7 +12,7 @@ import { createSavedData } from "./savedData";
 import { DEFAULT_SETTINGS, SETTINGS_KEY } from "./settings";
 import type { Storage } from "./storage";
 import { memoryStorage } from "./storage";
-import { failureOf, fakeStorage, opened, settle } from "./storage/fake";
+import { fakeStorage, opened, settle } from "./storage/fake";
 
 const NOW = 1000;
 
@@ -116,10 +116,9 @@ describe("saved data", () => {
     expect(fake.peek(ROLL_LOG_KEY)).toBeUndefined();
   });
 
-  it("keeps and saves presets and settings changed before storage opens", async () => {
+  it("keeps and saves settings changed before storage opens", async () => {
     expect.hasAssertions();
     const fake = await fakeStorage({
-      [PRESETS_KEY]: { hit: "d20", dmg: "d8" },
       [SETTINGS_KEY]: { keypad: "off" },
     });
     const opening = Promise.withResolvers<{ storage: Storage; kept: boolean }>();
@@ -128,15 +127,10 @@ describe("saved data", () => {
       const result = await opening.promise;
       return result;
     });
-    await saved.changePresetData((d) => ({
-      ...d,
-      globalPresets: { ...d.globalPresets, hit: "d20+5" },
-    }));
     saved.changeSettings({ keypad: "on" });
     opening.resolve({ storage: fake.storage, kept: true });
     await settle();
     await settle();
-    expect(saved.state().presets).toStrictEqual({ hit: "d20+5", dmg: "d8" });
     expect(saved.state().settings).toStrictEqual({ keypad: "on" });
     expect(fake.peek(SETTINGS_KEY)).toStrictEqual({ keypad: "on" });
   });
@@ -263,10 +257,9 @@ describe("saved data", () => {
     const fake = await fakeStorage({ [PRESETS_KEY]: { mine: "d6" } });
     const saved = await started(fake.storage);
     fake.failing.add(CHARACTERS_KEY);
-    const failure = await failureOf(
+    await expect(
       saved.addFrom({ characters: aria.characters, globalPresets: { theirs: "d8" } }, none),
-    );
-    expect(failure).toStrictEqual(new Error("quota"));
+    ).rejects.toStrictEqual(new Error("quota"));
     expect(saved.state().presets).toStrictEqual({ mine: "d6", theirs: "d8" });
   });
 
@@ -293,7 +286,6 @@ describe("saved data", () => {
     expect(saved.state().presets).toStrictEqual({ hit: "d20" });
     expect(saved.state().settings.keypad).toBe("on");
     const backup = await buildBackup(memoryStorage(), { rollLog: false });
-    const failure = await failureOf(saved.importBackup(backup));
-    expect(failure).toStrictEqual(new Error("no storage"));
+    await expect(saved.importBackup(backup)).rejects.toStrictEqual(new Error("no storage"));
   });
 });

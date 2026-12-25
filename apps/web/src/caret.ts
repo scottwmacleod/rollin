@@ -1,12 +1,8 @@
 export function caretLines(source: string, span: { start: number; end: number }): [string, string] {
   const bytes = new TextEncoder().encode(source);
   const decoder = new TextDecoder();
-  const clamp = (n: number) => Math.min(Math.max(n, 0), bytes.length);
-  const start = Array.from(decoder.decode(bytes.slice(0, clamp(span.start)))).length;
-  const len = Math.max(
-    1,
-    Array.from(decoder.decode(bytes.slice(clamp(span.start), clamp(span.end)))).length,
-  );
+  const start = Array.from(decoder.decode(bytes.slice(0, span.start))).length;
+  const len = Math.max(1, Array.from(decoder.decode(bytes.slice(span.start, span.end))).length);
   const line = Array.from(source, (c) => (c < " " || c === "\u007f" ? " " : c)).join("");
   return [line, " ".repeat(start) + "^".repeat(len)];
 }

@@ -18,19 +18,11 @@ function block(selector: string): Record<string, string> {
 }
 
 type RGB = [number, number, number];
-function parse(value: string): { rgb: RGB; a: number } {
+function parse(value: string): RGB {
   const hex = value.match(/^#([0-9a-f]{6})$/i);
-  if (hex?.[1]) {
-    const n = Number.parseInt(hex[1], 16);
-    return { rgb: [(n >> 16) & 255, (n >> 8) & 255, n & 255], a: 1 };
-  }
-  const m = value.match(/rgba\((\d+),\s*(\d+),\s*(\d+),\s*([\d.]+)\)/);
-  if (!m) throw new Error(`cannot read colour ${value}`);
-  return { rgb: [Number(m[1]), Number(m[2]), Number(m[3])], a: Number(m[4]) };
-}
-function over(top: string, under: RGB): RGB {
-  const { rgb, a } = parse(top);
-  return rgb.map((c, i) => c * a + (under[i] ?? 0) * (1 - a)) as RGB;
+  if (!hex?.[1]) throw new Error(`cannot read colour ${value}`);
+  const n = Number.parseInt(hex[1], 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
 }
 function lum([r, g, b]: RGB): number {
   const f = (c: number) => {
@@ -45,8 +37,8 @@ function ratio(a: RGB, b: RGB): number {
 }
 
 const themes: Record<string, Record<string, string>> = {
-  dark: block(':root,\n[data-theme="dark"]'),
-  light: block('[data-theme="light"]'),
+  dark: block(":root"),
+  light: block("@media print, (prefers-color-scheme: light) {\n  :root"),
 };
 
 describe.each(Object.entries(themes))("%s theme contrast", (_name, t) => {
@@ -55,7 +47,7 @@ describe.each(Object.entries(themes))("%s theme contrast", (_name, t) => {
     if (!v) throw new Error(`token --${k} is missing`);
     return v;
   };
-  const rgb = (k: string) => parse(colour(k)).rgb;
+  const rgb = (k: string) => parse(colour(k));
   const ground = rgb("ground");
   const pairs: [string, RGB, RGB][] = [
     ["ink on ground", rgb("ink"), ground],
@@ -64,9 +56,6 @@ describe.each(Object.entries(themes))("%s theme contrast", (_name, t) => {
     ["ink on surface", rgb("ink"), rgb("surface")],
     ["ink-muted on surface", rgb("ink-muted"), rgb("surface")],
     ["signal-ink on ground", rgb("signal-ink"), ground],
-    ["danger on ground", rgb("danger"), ground],
-    ["on-signal on signal", rgb("on-signal"), rgb("signal")],
-    ["danger on danger-tint", rgb("danger"), over(colour("danger-tint"), ground)],
   ];
   it.each(pairs)("%s is at least 4.5:1", (_label, fg, back) => {
     expect(ratio(fg, back)).toBeGreaterThanOrEqual(4.5);

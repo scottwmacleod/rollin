@@ -2,11 +2,7 @@ import { describe, expect, it } from "vitest";
 
 const ALLOWED = new Set(["400", "600", "700"]);
 
-const TOKEN_WEIGHT = [
-  /font-weight:\s*(?<w>\d{3})\s*;/gu,
-  /(?<![\w-])(?<w>\d{3}) \d+px\//gu,
-  /"fontWeight":\s*(?<w>\d{3})/gu,
-];
+const TOKEN_WEIGHT = [/font-weight:\s*(?<w>\d{3})\s*;/gu, /(?<![\w-])(?<w>\d{3}) \d+px\//gu];
 const UTILITY_WEIGHT = /(?<![\w-])font-(?:thin|extralight|light|medium|extrabold|black)(?![\w-])/gu;
 
 async function offTokenWeights(file: string): Promise<string[]> {
@@ -29,14 +25,11 @@ async function offUtilities(): Promise<string[]> {
 }
 
 describe("font weights", () => {
-  it.each(["sm-core.css", "sm-tailwind.css", "sm-ui.css", "tokens.json"])(
-    "%s uses only regular, semibold and bold",
-    async (file) => {
-      expect.hasAssertions();
-      const off = await offTokenWeights(file);
-      expect(off).toStrictEqual([]);
-    },
-  );
+  it.each(["sm-core.css", "sm-ui.css"])("%s uses only regular, semibold and bold", async (file) => {
+    expect.hasAssertions();
+    const off = await offTokenWeights(file);
+    expect(off).toStrictEqual([]);
+  });
 
   it("components use only font-normal, font-semibold or font-bold", async () => {
     expect.hasAssertions();

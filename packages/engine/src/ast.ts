@@ -93,20 +93,12 @@ export interface FormulaAst {
   rolls: RollAst[];
 }
 
-export function hasDice(expr: Arith): boolean {
-  const kind = expr.kind;
-  switch (kind.type) {
-    case "number":
-      return false;
-    case "dice":
-      return true;
-    case "neg":
-      return hasDice(kind.operand);
-    case "group":
-      return hasDice(kind.inner);
-    case "chain":
-      return hasDice(kind.first) || kind.rest.some((r) => hasDice(r.operand));
-  }
+export function diceTerms({ kind }: Arith): DiceTerm[] {
+  if (kind.type === "number") return [];
+  if (kind.type === "dice") return [kind.dice];
+  if (kind.type === "neg") return diceTerms(kind.operand);
+  if (kind.type === "group") return diceTerms(kind.inner);
+  return [kind.first, ...kind.rest.map((link) => link.operand)].flatMap((part) => diceTerms(part));
 }
 
 export const precedence = (op: BinOp): number => (op === "+" || op === "-" ? 1 : 2);

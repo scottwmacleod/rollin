@@ -3,7 +3,7 @@ import {
   type Cmp,
   type Explode,
   type FormulaAst,
-  hasDice,
+  diceTerms,
   isCount,
   precedence,
   type Reroll,
@@ -66,45 +66,10 @@ export function parse(source: Source, vars: Lookup = () => undefined): FormulaAs
   }
 }
 
-function describe(token: Token): string {
-  switch (token.kind) {
-    case "number":
-      return `number ${token.value}`;
-    case "word":
-      return `'${token.word}'`;
-    case "plus":
-      return "'+'";
-    case "minus":
-      return "'-'";
-    case "star":
-      return "'*'";
-    case "slash":
-      return "'/'";
-    case "lparen":
-      return "'('";
-    case "rparen":
-      return "')'";
-    case "comma":
-      return "','";
-    case "bang":
-      return "'!'";
-    case "percent":
-      return "'%'";
-    case "gt":
-      return "'>'";
-    case "ge":
-      return "'>='";
-    case "lt":
-      return "'<'";
-    case "le":
-      return "'<='";
-    case "eq":
-      return "'='";
-    case "var":
-      return `variable @${token.name}`;
-    case "label":
-      return "a label";
-  }
+function describe(token: Token, written: string): string {
+  if (token.kind === "number") return `number ${token.value}`;
+  if (token.kind === "word") return `'${token.word}'`;
+  return token.kind === "label" ? "a label" : `'${written}'`;
 }
 
 const BINOPS: Partial<Record<Token["kind"], BinOp>> = {
@@ -200,7 +165,7 @@ class Parser {
       if (rolls.length === 0) {
         throw syntax(`'${this.src.slice(span.start, span.end)}' has nothing to repeat`, span);
       }
-      if (!rolls.some((roll) => hasDice(roll.expr))) {
+      if (rolls.every((roll) => diceTerms(roll.expr).length === 0)) {
         const body = this.src.slice(span.end, this.src.length).trim();
         const only = rolls.length === 1 && rolls[0]?.label === undefined;
         const count = this.src.slice(span.start, this.tokens[0]?.span.end).trim();
@@ -257,7 +222,7 @@ class Parser {
       return syntax(`expected ${expected}, found end of input`, { start: end, end });
     }
     const written = this.src.slice(t.span.start, t.span.end);
-    const found = written.startsWith("@") ? `variable ${written}` : describe(t.token);
+    const found = written.startsWith("@") ? `variable ${written}` : describe(t.token, written);
     return syntax(`expected ${expected}, found ${found}`, t.span);
   }
 
@@ -307,8 +272,7 @@ class Parser {
       const rest = Array.from(this.src.slice(at));
       const shown = rest.slice(0, 16).join("");
       const more = rest.length > 16 ? "…" : "";
-      const len = new TextEncoder().encode(rest[0] ?? " ").length;
-      throw limitExceeded("nesting_depth", `${shown}${more}`, { start: at, end: at + len });
+      throw limitExceeded("nesting_depth", `${shown}${more}`, { start: at, end: at + 1 });
     }
   }
 
@@ -423,10 +387,10 @@ class Parser {
     if (sides < 2 || sides > MAX_SIDES) {
       throw invalidDice(`sides must be between 2 and ${MAX_SIDES}`, sidesSpan);
     }
-    const rerollStart = this.nextStart();
+    const rerollStart = this.here();
     const reroll = this.parseReroll(sides);
     const rerollText = this.clauseText(rerollStart, reroll !== undefined);
-    const explodeStart = this.nextStart();
+    const explodeStart = this.here();
     const explode = this.parseExplode(sides);
     const explodeText = this.clauseText(explodeStart, explode !== undefined);
     const selectStart = this.here();
@@ -470,9 +434,6 @@ class Parser {
       },
       span,
     };
-  }
-  private nextStart(): number {
-    return this.here();
   }
 
   private clauseText(start: number, present: boolean): string | undefined {

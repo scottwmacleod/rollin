@@ -33,8 +33,10 @@ import { EMPTY_BOX, stepBox, suggestions } from "./formulaBox";
 import { CompletionList } from "./FormulaCompletion";
 import { HelpDialog } from "./HelpDialog";
 import { pastFormulas } from "./history";
+import { Icon } from "./Icon";
 import { Keypad } from "./Keypad";
 import { trackModality } from "./modality";
+import { MoreIcon } from "./MoreIcon";
 import type { Overlay, Overlays } from "./overlay";
 import { closed, focusBack, NO_OVERLAY, opened } from "./overlay";
 import { type PaletteRow, paletteRows } from "./palette";
@@ -155,9 +157,7 @@ export function App() {
   } = saved;
 
   async function exportNow() {
-    await saved.exportBackup((backup) => {
-      downloadBackup(backup);
-    });
+    await saved.exportBackup(downloadBackup);
   }
 
   function changeOverlays(next: Overlays<HTMLElement>) {
@@ -209,9 +209,9 @@ export function App() {
     if (confirming) confirmYes.current?.focus();
   }, [confirming]);
 
-  function openPalette(next: boolean) {
-    if (next) open({ type: "palette" });
-    else close("palette");
+  function toggle(next: boolean, type: "palette" | "side" | "help" | "settings") {
+    if (next) open({ type });
+    else close(type);
   }
 
   function paletteFocus(): HTMLElement | null {
@@ -220,37 +220,6 @@ export function App() {
       return document.activeElement;
     }
     return focusBack(now, input.current);
-  }
-
-  function openSide(next: boolean) {
-    if (next) open({ type: "side" });
-    else close("side");
-  }
-
-  function openHelp(next: boolean) {
-    if (next) open({ type: "help" });
-    else close("help");
-  }
-
-  function openSettings(next: boolean) {
-    if (next) open({ type: "settings" });
-    else close("settings");
-  }
-
-  function closePreset() {
-    closeAndReturn("preset");
-  }
-
-  function closeCharacter() {
-    closeAndReturn("character");
-  }
-
-  function closeVariable() {
-    closeAndReturn("variable");
-  }
-
-  function cancelClear() {
-    closeAndReturn("clear-log");
   }
 
   function startClear() {
@@ -390,7 +359,6 @@ export function App() {
   }
 
   function focusLog(event: KeyboardEvent) {
-    if (event.key !== "Escape") return;
     const items = log.current?.querySelectorAll<HTMLElement>('[role="treeitem"]');
     if (!items || items.length === 0) return;
     event.preventDefault();
@@ -504,7 +472,12 @@ export function App() {
         <h1 className="sr-only">rollin</h1>
         <div className="ml-auto flex min-w-0 items-center gap-space-1 md:gap-space-2">
           {!wide && (
-            <Dialog open={overlay.type === "side"} onOpenChange={openSide}>
+            <Dialog
+              open={overlay.type === "side"}
+              onOpenChange={(next) => {
+                toggle(next, "side");
+              }}
+            >
               <DialogTrigger
                 aria-label={
                   acting === null
@@ -518,21 +491,9 @@ export function App() {
                   {acting === null ? "Characters" : characterTitle(acting)}
                 </span>
                 <span className="text-ink-muted">
-                  <svg
-                    viewBox="0 0 16 16"
-                    width="12"
-                    height="12"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth={1.5}
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    aria-hidden="true"
-                    focusable="false"
-                    className="inline-block shrink-0 align-middle"
-                  >
+                  <Icon size={12}>
                     <path d="M4 6 8 10 12 6" />
-                  </svg>
+                  </Icon>
                 </span>
               </DialogTrigger>
               <DialogBackdrop className="scrim fixed inset-0 bg-ground/60" />
@@ -558,13 +519,17 @@ export function App() {
           <CommandPalette
             rows={rows}
             open={overlay.type === "palette"}
-            onOpenChange={openPalette}
+            onOpenChange={(next) => {
+              toggle(next, "palette");
+            }}
             onRun={runPalette}
             finalFocus={paletteFocus}
           />
           <HelpDialog
             open={overlay.type === "help"}
-            onOpenChange={openHelp}
+            onOpenChange={(next) => {
+              toggle(next, "help");
+            }}
             onUse={fillExample}
             finalFocus={paletteFocus}
           />
@@ -576,7 +541,9 @@ export function App() {
             onImported={importBackup}
             onAdded={addFrom}
             open={overlay.type === "settings"}
-            onOpenChange={openSettings}
+            onOpenChange={(next) => {
+              toggle(next, "settings");
+            }}
           />
         </div>
       </header>
@@ -659,7 +626,14 @@ export function App() {
                   >
                     Yes, clear
                   </Button>
-                  <Button type="button" onClick={cancelClear} variant="ghost" size="sm">
+                  <Button
+                    type="button"
+                    onClick={() => {
+                      closeAndReturn("clear-log");
+                    }}
+                    variant="ghost"
+                    size="sm"
+                  >
                     Cancel
                   </Button>
                 </div>
@@ -694,7 +668,7 @@ export function App() {
       <form onSubmit={submit} className="shrink-0 border-t border-line bg-ground">
         <div className="mx-auto flex w-full max-w-5xl flex-col gap-space-2 px-space-4 py-space-1 md:py-space-3">
           {shownFailure !== null && (
-            <div id="formula-error" data-formula-error>
+            <div id="formula-error">
               <ErrorBody error={shownFailure} presets={wide ? "sidebar" : "menu"} />
             </div>
           )}
@@ -768,23 +742,7 @@ export function App() {
                   aria-label="More"
                   className={buttonVariants({ variant: "outline", size: "icon-lg" })}
                 >
-                  <svg
-                    viewBox="0 0 16 16"
-                    width="16"
-                    height="16"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth={1.5}
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    aria-hidden="true"
-                    focusable="false"
-                    className="inline-block shrink-0 align-middle"
-                  >
-                    <circle cx="3.5" cy="8" r="0.75" fill="currentColor" />
-                    <circle cx="8" cy="8" r="0.75" fill="currentColor" />
-                    <circle cx="12.5" cy="8" r="0.75" fill="currentColor" />
-                  </svg>
+                  <MoreIcon />
                 </MenuTrigger>
                 <MenuContent
                   side="top"
@@ -853,7 +811,9 @@ export function App() {
               ),
             );
           }}
-          onClose={closeCharacter}
+          onClose={() => {
+            closeAndReturn("character");
+          }}
         />
       )}
 
@@ -872,7 +832,9 @@ export function App() {
               })),
             );
           }}
-          onClose={closeVariable}
+          onClose={() => {
+            closeAndReturn("variable");
+          }}
         />
       )}
 
@@ -883,7 +845,9 @@ export function App() {
           character={acting}
           onSave={savePreset}
           onDelete={removePreset}
-          onClose={closePreset}
+          onClose={() => {
+            closeAndReturn("preset");
+          }}
         />
       )}
     </main>

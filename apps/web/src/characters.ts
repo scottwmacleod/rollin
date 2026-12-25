@@ -2,7 +2,6 @@ import {
   DEFAULT_CHARACTER,
   type GameSystem,
   MAX_CRIT_RANGE,
-  MAX_INT,
   MIN_CRIT_RANGE,
   validateCharacterName,
   validatePresetName,
@@ -48,11 +47,24 @@ export const DEFAULT_ROSTER: Roster = {
   characters: [{ name: DEFAULT_CHARACTER, vars: {}, presets: {} }],
 };
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
+export const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
 export interface Tally {
   skipped: number;
+}
+
+export function cleanPresets(value: unknown, tally?: Tally): Record<string, string> {
+  const presets: Record<string, string> = {};
+  if (!isRecord(value)) return presets;
+  for (const [name, formula] of Object.entries(value)) {
+    if (typeof formula !== "string") continue;
+    const checked = validatePresetName(name);
+    if (!("name" in checked)) {
+      if (tally) tally.skipped += 1;
+    } else if (!Object.hasOwn(presets, checked.name)) presets[checked.name] = formula;
+  }
+  return presets;
 }
 
 function cleanCharacter(value: unknown, tally?: Tally): Character | null {
@@ -65,21 +77,11 @@ function cleanCharacter(value: unknown, tally?: Tally): Character | null {
   const vars: Record<string, number> = {};
   if (isRecord(value.vars)) {
     for (const [name, n] of Object.entries(value.vars)) {
-      if (typeof n !== "number" || !Number.isSafeInteger(n) || Math.abs(n) > MAX_INT) continue;
+      if (typeof n !== "number" || !Number.isSafeInteger(n)) continue;
       const stored = validateVariableName(name);
       if (stored === null) {
         if (tally) tally.skipped += 1;
       } else if (!Object.hasOwn(vars, stored)) vars[stored] = n;
-    }
-  }
-  const presets: Record<string, string> = {};
-  if (isRecord(value.presets)) {
-    for (const [name, formula] of Object.entries(value.presets)) {
-      if (typeof formula !== "string") continue;
-      const stored = validatePresetName(name);
-      if (!("name" in stored)) {
-        if (tally) tally.skipped += 1;
-      } else if (!Object.hasOwn(presets, stored.name)) presets[stored.name] = formula;
     }
   }
   const system = GAME_SYSTEMS.find((g) => g.id === value.system)?.id;
@@ -95,7 +97,7 @@ function cleanCharacter(value: unknown, tally?: Tally): Character | null {
     name: checked.name,
     ...(title !== undefined && title !== checked.name && { title }),
     vars,
-    presets,
+    presets: cleanPresets(value.presets, tally),
     ...(system ? { system } : {}),
     ...(critRange ? { critRange } : {}),
   };
@@ -148,7 +150,6 @@ const mapCharacter = (
 });
 
 export function addCharacter(roster: Roster, name: string): Roster {
-  if (roster.characters.some((c) => c.name === name)) return { ...roster, active: name };
   return {
     active: name,
     characters: [...roster.characters, { name, vars: {}, presets: {} }],
@@ -178,10 +179,13 @@ export function setCharacterTitle(roster: Roster, name: string, title: string): 
   );
 }
 
-export function saveCharacter(
-  roster: Roster,
-  saved: { from: string | null; rules: Rules; title: string },
-): Roster {
+export interface SavedCharacter {
+  from: string | null;
+  rules: Rules;
+  title: string;
+}
+
+export function saveCharacter(roster: Roster, saved: SavedCharacter): Roster {
   const name = saved.from ?? handleFrom(saved.title, new Set(roster.characters.map((c) => c.name)));
   if (name === null) return roster;
   const base = saved.from === null ? addCharacter(roster, name) : roster;

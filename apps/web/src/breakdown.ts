@@ -1,4 +1,5 @@
 import type { Die, Node, Roll } from "@rollin/engine";
+import { diceNodes } from "@rollin/engine";
 
 export type Mark = "dropped" | "rerolled" | "exploded";
 
@@ -61,29 +62,14 @@ export function breakdown(roll: Roll): Cell[] {
   return out.some((cell) => cell.type === "term") ? out : [];
 }
 
-const D20_TERM = /d20(?!\d)/iu;
-
-function childrenOf(node: Node): Node[] {
-  if (node.type === "neg") return [node.operand];
-  if (node.type === "group") return [node.inner];
-  if (node.type === "chain") return [node.first, ...node.rest.map((link) => link.node)];
-  return [];
-}
-
-function keptD20s(node: Node): number[] {
-  if (node.type === "dice" && D20_TERM.test(node.term)) {
-    return node.dice
-      .filter((die) => die.status !== "dropped" && die.status !== "rerolled")
-      .map((die) => die.value);
-  }
-  return childrenOf(node).flatMap((child) => keptD20s(child));
-}
-
 export function naturalOf(roll: Roll): 20 | 1 | null {
-  const kept = keptD20s(roll.expr);
+  const kept = diceNodes(roll.expr)
+    .filter((group) => group.sides === 20)
+    .flatMap((group) => group.dice)
+    .filter((die) => die.status !== "dropped" && die.status !== "rerolled");
   const [only] = kept;
   if (kept.length !== 1) return null;
-  if (only === 20) return 20;
-  if (only === 1) return 1;
+  if (only?.value === 20) return 20;
+  if (only?.value === 1) return 1;
   return null;
 }

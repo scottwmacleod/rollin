@@ -1,18 +1,14 @@
 :root {
-  --ui-background: var(--sm-ground);
   --ui-foreground: var(--sm-ink);
   --ui-muted: color-mix(in oklab, var(--sm-ink) 5%, var(--sm-ground));
   --ui-muted-foreground: var(--sm-ink-muted);
-  --ui-border: var(--sm-line);
   --ui-input: color-mix(in oklab, var(--sm-ink-muted) 75%, var(--sm-ground));
   --ui-primary: var(--sm-ink);
   --ui-primary-foreground: var(--sm-ground);
   --ui-destructive: var(--sm-signal-ink);
   --ui-ring: var(--sm-signal-ink);
-  --ui-ring-border: var(--sm-signal-ink);
   --ui-radius: var(--sm-radius-1);
   --ui-font-sans: var(--sm-font-sans);
-  --ui-font-mono: var(--sm-font-mono);
 }
 
 @layer sm-ui {
@@ -43,7 +39,6 @@
 
     &.cn-button-variant-secondary {
       border-color: transparent;
-      background: var(--ui-muted);
 
       @media (hover: hover) and (pointer: fine) {
         &:hover:not(:disabled, [data-disabled], [data-pending], [aria-disabled="true"]) {
@@ -72,7 +67,6 @@
     &.cn-button-variant-primary {
       background: var(--ui-primary);
       color: var(--ui-primary-foreground);
-      font-weight: 600;
 
       @media (hover: hover) and (pointer: fine) {
         &:hover:not(:disabled, [data-disabled], [data-pending], [aria-disabled="true"]) {

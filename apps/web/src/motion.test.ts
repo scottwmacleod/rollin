@@ -43,7 +43,7 @@ describe("motion", () => {
       /\.dialog-pop \{\s*transform-origin: center;\s*transition:\s*opacity 200ms var\(--sm-ease-out\),\s*scale 200ms var\(--sm-ease-out\);/u,
     );
     expect(css).toMatch(
-      /\.dialog-pop\[data-starting-style\],\s*\.dialog-pop\[data-ending-style\]\s*\{[^}]*opacity:\s*0;[^}]*scale:\s*0\.97/u,
+      /:is\(\.pop, \.dialog-pop, \.hint\):is\(\[data-starting-style\], \[data-ending-style\]\)\s*\{[^}]*opacity:\s*0;[^}]*scale:\s*0\.97/u,
     );
     expect(css).toMatch(/\.dialog-pop\[data-ending-style\]\s*\{\s*transition-duration:\s*150ms/u);
   });

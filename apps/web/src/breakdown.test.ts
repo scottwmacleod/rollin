@@ -3,8 +3,8 @@ import { describe, expect, it, test } from "vitest";
 
 import { breakdown, type Cell, naturalOf } from "./breakdown";
 
-function firstRoll(line: string, faces: { sides: number; face: number }[]) {
-  const report = roll(line, scriptedDice(faces));
+function firstRoll(line: string, faces: { sides: number; face: number }[], vars = {}) {
+  const report = roll(line, scriptedDice(faces), { character: { name: "mira", vars } });
   if (!("ok" in report)) throw new Error("expected a roll");
   const first = report.ok.rolls[0];
   if (!first) throw new Error("expected a roll");
@@ -53,6 +53,10 @@ describe("natural 20s and 1s", () => {
     expect(naturalOf(firstRoll("1d20+5", [d20(20)]))).toBe(20);
     expect(naturalOf(firstRoll("d20", [d20(1)]))).toBe(1);
     expect(naturalOf(firstRoll("2d20kh1+3", [d20(4), d20(20)]))).toBe(20);
+  });
+
+  it("finds a natural 20 when a variable sets the die size", () => {
+    expect(naturalOf(firstRoll("d@size", [d20(20)], { size: 20 }))).toBe(20);
   });
 
   it("calls anything else not a natural", () => {

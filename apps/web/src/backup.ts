@@ -4,12 +4,14 @@ import {
   CHARACTERS_KEY,
   type Character,
   cleanCharacters,
+  cleanPresets,
   cleanRoster,
+  isRecord,
   loadRoster,
   type Roster,
   type Tally,
 } from "./characters";
-import { cleanPresets, loadPresets, PRESETS_KEY, type PresetMap } from "./presets";
+import { loadPresets, PRESETS_KEY, type PresetMap } from "./presets";
 import type { Entry } from "./Result";
 import { cleanLog, loadLog, ROLL_LOG_KEY } from "./rollLog.ts";
 import { isUntouchedSample } from "./sample";
@@ -54,15 +56,12 @@ export interface PartialFileJson {
   version: number;
   kind: "partial";
   exportedAt: string;
-  data: { characters?: { characters: Character[] }; globalPresets?: PresetMap };
+  data: { characters: { characters: Character[] } };
 }
 
 export type ParsedFile = Backup | PartialFile;
 
 type Json = Record<string, unknown>;
-
-const isRecord = (value: unknown): value is Json =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
 
 export type Upgrades = Record<number, (file: Json) => Json>;
 
@@ -186,21 +185,13 @@ export async function buildBackup(
   };
 }
 
-export function buildPartial(data: PartialData, now: Date = new Date()): PartialFileJson {
-  const characters = data.characters ?? [];
-  const globalPresets = data.globalPresets ?? {};
-  if (characters.length === 0 && Object.keys(globalPresets).length === 0) {
-    throw new Error("A partial file needs at least one character or global preset.");
-  }
+export function buildPartial(character: Character, now: Date = new Date()): PartialFileJson {
   return {
     format: BACKUP_FORMAT,
     version: CURRENT_VERSION,
     kind: "partial",
     exportedAt: now.toISOString(),
-    data: {
-      ...(characters.length > 0 ? { characters: { characters } } : {}),
-      ...(Object.keys(globalPresets).length > 0 ? { globalPresets } : {}),
-    },
+    data: { characters: { characters: [character] } },
   };
 }
 
@@ -255,29 +246,9 @@ export interface AddResult {
   counts: AddCounts;
 }
 
-export function incomingOf(file: ParsedFile): Incoming {
-  const raw =
-    file.kind === "full"
-      ? { characters: file.data.characters.characters, globalPresets: file.data.globalPresets }
-      : { characters: file.data.characters ?? [], globalPresets: file.data.globalPresets ?? {} };
-  let skipped = file.skipped ?? 0;
-  const characters: Character[] = [];
-  const seenCharacters = new Set<string>();
-  for (const character of raw.characters) {
-    const checked = validateCharacterName(character.name);
-    if (!("name" in checked)) skipped += 1;
-    else if (!seenCharacters.has(checked.name)) {
-      seenCharacters.add(checked.name);
-      characters.push({ ...character, name: checked.name });
-    }
-  }
-  const globalPresets: PresetMap = {};
-  for (const [name, formula] of Object.entries(raw.globalPresets)) {
-    const checked = validatePresetName(name);
-    if (!("name" in checked)) skipped += 1;
-    else if (!Object.hasOwn(globalPresets, checked.name)) globalPresets[checked.name] = formula;
-  }
-  return { characters, globalPresets, skipped };
+export function incomingOf({ kind, data, skipped = 0 }: ParsedFile): Incoming {
+  const characters = kind === "full" ? data.characters.characters : (data.characters ?? []);
+  return { characters, globalPresets: data.globalPresets ?? {}, skipped };
 }
 
 const choiceFor = (map: Record<string, Choice>, name: string): Choice | undefined =>
@@ -286,8 +257,11 @@ const choiceFor = (map: Record<string, Choice>, name: string): Choice | undefine
 const mapFor = (choices: Choices, clash: Clash) =>
   clash.kind === "character" ? choices.characters : choices.presets;
 
+export const undecided = (choices: Choices, clash: Clash): boolean =>
+  choiceFor(mapFor(choices, clash), clash.name) === undefined;
+
 export function firstUndecided(clashes: Clash[], choices: Choices): number {
-  return clashes.findIndex((c) => choiceFor(mapFor(choices, c), c.name) === undefined);
+  return clashes.findIndex((c) => undecided(choices, c));
 }
 
 export function answerClash(
@@ -348,12 +322,7 @@ export function freeName(
   taken: ReadonlySet<string>,
   validate: (raw: string) => { name: string } | { error: unknown },
 ): string {
-  const tidy = name
-    .toLowerCase()
-    .replace(/[^a-z0-9_-]+/g, "-")
-    .replace(/^[^a-z]+/, "")
-    .replace(/-+$/, "");
-  for (const base of [name, tidy, "copy"]) {
+  for (const base of [name, "copy"]) {
     for (let n = 2; n < 10_000; n += 1) {
       const suffix = `-${n}`;
       const candidate = `${base}${suffix}`;
@@ -532,12 +501,7 @@ export function backupFilename(now: Date = new Date()): string {
 }
 
 export function characterFilename(name: string, now: Date = new Date()): string {
-  const safe =
-    name
-      .toLowerCase()
-      .replace(/[^a-z0-9_-]+/g, "-")
-      .replace(/^-+|-+$/g, "") || "unnamed";
-  return `rollin-character-${safe}-${now.toISOString().slice(0, 10)}.json`;
+  return `rollin-character-${name}-${now.toISOString().slice(0, 10)}.json`;
 }
 
 export const BACKUP_STATE_KEY = "backupState";
@@ -572,11 +536,6 @@ export function reminderAt(state: BackupState): number | null {
   if (state.unsavedSince === undefined) return null;
   const snoozedUntil = state.dismissedAt === undefined ? 0 : state.dismissedAt + SNOOZE_MS;
   return Math.max(state.unsavedSince + REMIND_AFTER_MS, snoozedUntil);
-}
-
-export function reminderDue(state: BackupState, now: number): boolean {
-  const at = reminderAt(state);
-  return at !== null && now >= at;
 }
 
 export function downloadBackup(

@@ -24,10 +24,6 @@
   --spacing-palette-offset: var(--rollin-size-palette-offset);
 }
 
-@utility scrollbar-thin {
-  scrollbar-width: thin;
-}
-
 @font-face {
   font-family: "Space Grotesk";
   font-style: normal;
@@ -77,14 +73,11 @@
 body {
   background-color: var(--sm-ground);
   color: var(--sm-ink);
-  font-family: var(--sm-font-sans);
-  margin: 0;
 }
 
 button,
 [role="button"] {
   touch-action: manipulation;
-  -webkit-tap-highlight-color: transparent;
 }
 
 .wordmark-cursor {
@@ -177,8 +170,7 @@ button,
     opacity var(--sm-duration-enter) var(--sm-ease-out),
     scale var(--sm-duration-enter) var(--sm-ease-out);
 }
-.pop[data-starting-style],
-.pop[data-ending-style] {
+:is(.pop, .dialog-pop, .hint):is([data-starting-style], [data-ending-style]) {
   opacity: 0;
   scale: 0.97;
 }
@@ -192,11 +184,6 @@ button,
     opacity 200ms var(--sm-ease-out),
     scale 200ms var(--sm-ease-out);
 }
-.dialog-pop[data-starting-style],
-.dialog-pop[data-ending-style] {
-  opacity: 0;
-  scale: 0.97;
-}
 .dialog-pop[data-ending-style] {
   transition-duration: 150ms;
 }
@@ -209,11 +196,6 @@ button,
   transition:
     opacity 125ms var(--sm-ease-out),
     scale 125ms var(--sm-ease-out);
-}
-.hint[data-starting-style],
-.hint[data-ending-style] {
-  opacity: 0;
-  scale: 0.97;
 }
 .hint[data-instant] {
   transition: none;
@@ -229,16 +211,8 @@ button,
   .hint {
     transition: opacity 150ms var(--sm-ease-out);
   }
-  .pop[data-starting-style],
-  .pop[data-ending-style],
-  .dialog-pop[data-starting-style],
-  .dialog-pop[data-ending-style],
-  .hint[data-starting-style],
-  .hint[data-ending-style] {
+  :is(.pop, .dialog-pop, .hint):is([data-starting-style], [data-ending-style]) {
     scale: none;
-  }
-  .hint[data-instant] {
-    transition: none;
   }
 }
 

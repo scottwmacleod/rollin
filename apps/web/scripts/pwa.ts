@@ -29,7 +29,7 @@ export function offlineWorker(): Plugin {
         .map((entry) => relative(outDir, join(entry.parentPath, entry.name)).split(sep).join("/"))
         .filter((f) => f !== "sw.js" && !f.endsWith(".map"))
         .sort();
-      const precache = files.filter((f) => !f.endsWith(".woff") && f !== "og-image.png");
+      const precache = files.filter((f) => f !== "og-image.png");
       const version = workerVersion(
         new Map(files.map((f) => [f, readFileSync(join(outDir, f))])),
         vercel.headers,

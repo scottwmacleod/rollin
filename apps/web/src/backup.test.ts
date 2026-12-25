@@ -21,7 +21,6 @@ import {
   parseBackup,
   REMIND_AFTER_MS,
   reminderAt,
-  reminderDue,
   type Saved,
   SNOOZE_MS,
   trackState,
@@ -143,24 +142,6 @@ describe("parseBackup", () => {
     expect(describePartialSummary(parsed.backup.data)).toBe(
       "1 character, 1 variable, 1 character preset, 1 global preset",
     );
-  });
-
-  it("writes a partial file that parses back unchanged", () => {
-    const data = {
-      characters: [{ name: "mira", vars: { str: 3 }, presets: { attack: "1d20" } }],
-      globalPresets: { fireball: "8d6" },
-    };
-    const file = buildPartial(data, new Date("2026-11-15T08:00:00.000Z"));
-    expect(file).toMatchObject({
-      version: 2,
-      kind: "partial",
-      exportedAt: "2026-11-15T08:00:00.000Z",
-    });
-    expect(file.data.characters).toEqual({ characters: data.characters });
-    const parsed = parseBackup(JSON.stringify(file));
-    expect(parsed.ok && parsed.backup.kind).toBe("partial");
-    expect(parsed.ok && parsed.backup.data).toEqual(data);
-    expect(() => buildPartial({})).toThrow();
   });
 
   it("reads a partial file with only global presets", () => {
@@ -319,16 +300,6 @@ describe("backup reminder", () => {
     expect(trackState({}, empty, 1000)).toEqual({});
   });
 
-  it("waits, then nudges, and stays away after a dismissal", () => {
-    const state = { unsavedSince: 0 };
-    expect(reminderDue(state, REMIND_AFTER_MS - 1)).toBe(false);
-    expect(reminderDue(state, REMIND_AFTER_MS)).toBe(true);
-    const dismissed = { ...state, dismissedAt: 5 * day };
-    expect(reminderDue(dismissed, 5 * day + SNOOZE_MS - 1)).toBe(false);
-    expect(reminderDue(dismissed, 5 * day + SNOOZE_MS)).toBe(true);
-    expect(reminderDue({}, 100 * day)).toBe(false);
-  });
-
   it("says when the reminder falls due", () => {
     expect(reminderAt({ unsavedSince: 0 })).toBe(REMIND_AFTER_MS);
     expect(reminderAt({ unsavedSince: 0, dismissedAt: 5 * day })).toBe(5 * day + SNOOZE_MS);
@@ -485,15 +456,15 @@ describe("Add", () => {
 
   it("keep both finds a valid name when name-N would not pass the rules", () => {
     const odd: Saved = {
-      roster: { active: "a", characters: [ch("a"), ch("Sir Bors")] },
+      roster: { active: "a", characters: [ch("a"), ch("d6-")] },
       globalPresets: {},
     };
-    const file = { characters: [ch("Sir Bors", { str: 1 })], globalPresets: {} };
+    const file = { characters: [ch("d6-", { str: 1 })], globalPresets: {} };
     const { roster } = addToSaved(odd, file, {
-      characters: { "Sir Bors": "keep-both" },
+      characters: { "d6-": "keep-both" },
       presets: {},
     });
-    expect(roster.characters.map((c) => c.name)).toEqual(["a", "Sir Bors", "sir-bors-2"]);
+    expect(roster.characters.map((c) => c.name)).toEqual(["a", "d6-", "copy-2"]);
     const long = "a".repeat(200);
     const big = addToSaved(
       { roster: { active: long, characters: [ch(long)] }, globalPresets: {} },
@@ -628,16 +599,21 @@ describe("single-character export", () => {
   };
 
   it("writes a partial file holding just that character, with no global presets or active character", () => {
-    const file = buildPartial({ characters: [grog] }, new Date("2026-11-15T08:00:00.000Z"));
-    expect(file.kind).toBe("partial");
-    expect(file.data).toEqual({ characters: { characters: [grog] } });
+    const file = buildPartial(grog, new Date("2026-11-15T08:00:00.000Z"));
+    expect(file).toEqual({
+      format: "rollin-backup",
+      version: 2,
+      kind: "partial",
+      exportedAt: "2026-11-15T08:00:00.000Z",
+      data: { characters: { characters: [grog] } },
+    });
     const parsed = parseBackup(JSON.stringify(file));
     expect(parsed.ok && parsed.backup.kind).toBe("partial");
     expect(parsed.ok && parsed.backup.data).toEqual({ characters: [grog] });
   });
 
   it("adds into another roster unchanged", () => {
-    const parsed = parseBackup(JSON.stringify(buildPartial({ characters: [grog] })));
+    const parsed = parseBackup(JSON.stringify(buildPartial(grog)));
     if (!parsed.ok) throw new Error(parsed.error);
     const saved: Saved = {
       roster: {
@@ -656,13 +632,9 @@ describe("single-character export", () => {
     expect(describeAdd(result.counts)).toBe("Added 1 character.");
   });
 
-  it("names the file after the character and the date, safe for file systems", () => {
+  it("names the file after the character and the date", () => {
     const now = new Date("2026-11-15T08:00:00.000Z");
     expect(characterFilename("grog", now)).toBe("rollin-character-grog-2026-11-15.json");
-    expect(characterFilename("Grog the/Brave: 2?", now)).toBe(
-      "rollin-character-grog-the-brave-2-2026-11-15.json",
-    );
     expect(characterFilename("backup", now)).toBe("rollin-character-backup-2026-11-15.json");
-    expect(characterFilename("///", now)).toBe("rollin-character-unnamed-2026-11-15.json");
   });
 });

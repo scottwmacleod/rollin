@@ -2,15 +2,6 @@
 /* Product sizes only; everything else comes from vendor/base. */
 
 :root {
-  --rollin-size-control: 28px;
-  --rollin-size-roll-row: 32px;
-  --rollin-size-input: 40px;
-  --rollin-size-toolbar: 40px;
-  --rollin-size-status: 24px;
-  --rollin-size-sidebar: 240px;
-  --rollin-size-icon: 16px;
-  --rollin-size-window-min: 400px;
-  --rollin-size-window-min-height: 480px;
   --rollin-size-palette: min(36rem, calc(100vw - 2rem));
   --rollin-size-palette-offset: 15vh;
   --rollin-size-dialog: min(24rem, calc(100vw - 2rem));

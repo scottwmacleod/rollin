@@ -2,6 +2,7 @@ import type { ReactElement } from "react";
 
 import { FORMULA_HELP } from "./formulaHelp";
 import { HEADER_ICON_BUTTON, HeaderLabel } from "./HeaderLabel";
+import { Icon } from "./Icon";
 import { useShortcutHint } from "./shortcuts";
 import {
   Button,
@@ -37,21 +38,11 @@ export function HelpDialog({
           label="Help"
           hint={hint}
           icon={
-            <svg
-              viewBox="0 0 16 16"
-              width="16"
-              height="16"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth={1.5}
-              strokeLinecap="round"
-              aria-hidden="true"
-              focusable="false"
-            >
+            <Icon>
               <circle cx="8" cy="8" r="6.25" />
               <path d="M6.25 6.25a1.75 1.75 0 1 1 2.5 1.6c-.5.25-.75.6-.75 1.15v.5" />
               <circle cx="8" cy="11.5" r="0.5" fill="currentColor" />
-            </svg>
+            </Icon>
           }
         />
       </DialogTrigger>

@@ -323,9 +323,6 @@
     "typescript/consistent-type-imports": {
       "count": 7
     },
-    "typescript/no-confusing-void-expression": {
-      "count": 1
-    },
     "typescript/no-unsafe-type-assertion": {
       "count": 1
     },
@@ -531,9 +528,6 @@
     "no-negated-condition": {
       "count": 1
     },
-    "no-nested-ternary": {
-      "count": 1
-    },
     "no-void": {
       "count": 7
     },
@@ -544,16 +538,10 @@
       "count": 1
     },
     "typescript/no-confusing-void-expression": {
-      "count": 9
+      "count": 7
     },
     "typescript/no-unsafe-type-assertion": {
       "count": 1
-    },
-    "unicorn/no-negated-condition": {
-      "count": 1
-    },
-    "unicorn/no-nested-ternary": {
-      "count": 2
     }
   },
   "apps/web/src/CharacterDialog.tsx": {
@@ -667,9 +655,6 @@
     "react/function-component-definition": {
       "count": 2
     },
-    "react/jsx-props-no-spreading": {
-      "count": 2
-    },
     "react/no-multi-comp": {
       "count": 2
     },
@@ -732,9 +717,6 @@
     },
     "typescript/strict-void-return": {
       "count": 2
-    },
-    "unicorn/no-nested-ternary": {
-      "count": 1
     }
   },
   "apps/web/src/PresetSidebar.tsx": {
@@ -756,16 +738,13 @@
       "count": 4
     },
     "react/only-export-components": {
-      "count": 2
+      "count": 1
     },
     "typescript/explicit-module-boundary-types": {
-      "count": 4
+      "count": 2
     },
     "typescript/strict-boolean-expressions": {
       "count": 3
-    },
-    "unicorn/no-nested-ternary": {
-      "count": 1
     }
   },
   "apps/web/src/RollLog.tsx": {
@@ -813,7 +792,7 @@
       "count": 2
     },
     "no-nested-ternary": {
-      "count": 2
+      "count": 1
     },
     "react/only-export-components": {
       "count": 1
@@ -838,9 +817,6 @@
     },
     "typescript/strict-void-return": {
       "count": 2
-    },
-    "unicorn/no-nested-ternary": {
-      "count": 1
     }
   },
   "apps/web/src/analytics.test.ts": {
@@ -852,14 +828,8 @@
     }
   },
   "apps/web/src/analytics.ts": {
-    "no-useless-return": {
-      "count": 2
-    },
     "unicorn/no-array-sort": {
       "count": 1
-    },
-    "unicorn/switch-case-braces": {
-      "count": 5
     }
   },
   "apps/web/src/backup.test.ts": {
@@ -885,7 +855,7 @@
       "count": 2
     },
     "vitest/no-conditional-in-test": {
-      "count": 32
+      "count": 30
     },
     "vitest/prefer-describe-function-title": {
       "count": 1
@@ -900,16 +870,13 @@
       "count": 1
     },
     "vitest/prefer-strict-equal": {
-      "count": 46
+      "count": 44
     },
     "vitest/require-to-throw-message": {
-      "count": 2
+      "count": 1
     }
   },
   "apps/web/src/backup.ts": {
-    "bun/no-useless-spread-fallback": {
-      "count": 2
-    },
     "curly": {
       "count": 2
     },
@@ -928,9 +895,6 @@
     "prefer-destructuring": {
       "count": 2
     },
-    "require-unicode-regexp": {
-      "count": 5
-    },
     "typescript/explicit-module-boundary-types": {
       "count": 1
     },
@@ -939,9 +903,6 @@
     },
     "unicorn/consistent-function-scoping": {
       "count": 1
-    },
-    "unicorn/prefer-string-replace-all": {
-      "count": 3
     }
   },
   "apps/web/src/breakdown.test.ts": {
@@ -963,9 +924,6 @@
       "count": 2
     },
     "no-nested-ternary": {
-      "count": 1
-    },
-    "unicorn/no-nested-ternary": {
       "count": 1
     },
     "unicorn/switch-case-braces": {
@@ -1024,9 +982,6 @@
     },
     "unicorn/no-array-sort": {
       "count": 2
-    },
-    "unicorn/no-nested-ternary": {
-      "count": 2
     }
   },
   "apps/web/src/completion.test.ts": {
@@ -1052,9 +1007,6 @@
     },
     "unicorn/no-array-sort": {
       "count": 1
-    },
-    "unicorn/no-nested-ternary": {
-      "count": 1
     }
   },
   "apps/web/src/contrast.test.ts": {
@@ -1071,19 +1023,16 @@
       "count": 1
     },
     "prefer-named-capture-group": {
-      "count": 7
+      "count": 3
     },
     "require-unicode-regexp": {
-      "count": 4
+      "count": 3
     },
     "typescript/no-unsafe-return": {
       "count": 1
     },
-    "typescript/no-unsafe-type-assertion": {
-      "count": 1
-    },
     "typescript/prefer-regexp-exec": {
-      "count": 2
+      "count": 1
     },
     "typescript/strict-boolean-expressions": {
       "count": 2
@@ -1182,7 +1131,7 @@
       "count": 1
     },
     "unicorn/switch-case-braces": {
-      "count": 11
+      "count": 6
     }
   },
   "apps/web/src/history.test.ts": {
@@ -1225,13 +1174,13 @@
   },
   "apps/web/src/main.tsx": {
     "bun/no-side-effects-on-import": {
-      "count": 3
+      "count": 2
     },
     "unicorn/prefer-query-selector": {
       "count": 1
     },
     "vitest/require-hook": {
-      "count": 3
+      "count": 2
     }
   },
   "apps/web/src/palette.test.ts": {
@@ -1254,9 +1203,6 @@
     },
     "unicorn/consistent-existence-index-check": {
       "count": 1
-    },
-    "unicorn/consistent-function-scoping": {
-      "count": 1
     }
   },
   "apps/web/src/presets.test.ts": {
@@ -1271,17 +1217,11 @@
     }
   },
   "apps/web/src/presets.ts": {
-    "no-continue": {
+    "no-nested-ternary": {
       "count": 1
     },
-    "no-nested-ternary": {
-      "count": 2
-    },
     "unicorn/no-array-sort": {
-      "count": 2
-    },
-    "unicorn/no-nested-ternary": {
-      "count": 2
+      "count": 1
     }
   },
   "apps/web/src/pwa.ts": {
@@ -1327,7 +1267,7 @@
       "count": 1
     },
     "vitest/prefer-expect-assertions": {
-      "count": 3
+      "count": 2
     },
     "vitest/prefer-expect-resolves": {
       "count": 2
@@ -1341,9 +1281,6 @@
       "count": 1
     },
     "prefer-destructuring": {
-      "count": 1
-    },
-    "typescript/promise-function-async": {
       "count": 1
     },
     "unicorn/no-array-callback-reference": {
@@ -1368,13 +1305,7 @@
     }
   },
   "apps/web/src/settings.ts": {
-    "no-empty": {
-      "count": 1
-    },
     "typescript/no-unsafe-type-assertion": {
-      "count": 3
-    },
-    "typescript/promise-function-async": {
       "count": 1
     }
   },
@@ -1537,13 +1468,13 @@
   },
   "packages/engine/src/ast.ts": {
     "prefer-destructuring": {
-      "count": 2
+      "count": 1
     },
     "typescript/consistent-return": {
-      "count": 2
+      "count": 1
     },
     "unicorn/switch-case-braces": {
-      "count": 10
+      "count": 5
     }
   },
   "packages/engine/src/dice.ts": {
@@ -1581,9 +1512,6 @@
     "curly": {
       "count": 3
     },
-    "import/consistent-type-specifier-style": {
-      "count": 3
-    },
     "max-depth": {
       "count": 3
     },
@@ -1600,10 +1528,10 @@
       "count": 1
     },
     "no-use-before-define": {
-      "count": 3
+      "count": 2
     },
     "prefer-destructuring": {
-      "count": 2
+      "count": 1
     },
     "typescript/consistent-return": {
       "count": 1
@@ -1612,12 +1540,6 @@
       "count": 1
     },
     "unicorn/no-array-sort": {
-      "count": 1
-    },
-    "unicorn/no-negated-condition": {
-      "count": 1
-    },
-    "unicorn/no-nested-ternary": {
       "count": 1
     },
     "unicorn/no-useless-undefined": {
@@ -1638,7 +1560,7 @@
       "count": 1
     },
     "no-use-before-define": {
-      "count": 3
+      "count": 1
     },
     "typescript/no-unsafe-type-assertion": {
       "count": 1
@@ -1773,9 +1695,6 @@
     "prefer-destructuring": {
       "count": 2
     },
-    "typescript/consistent-return": {
-      "count": 1
-    },
     "typescript/explicit-member-accessibility": {
       "count": 2
     },
@@ -1794,9 +1713,6 @@
     "unicorn/no-length-as-slice-end": {
       "count": 1
     },
-    "unicorn/no-negated-condition": {
-      "count": 2
-    },
     "unicorn/no-unnecessary-slice-end": {
       "count": 1
     },
@@ -1805,9 +1721,6 @@
     },
     "unicorn/prefer-spread": {
       "count": 1
-    },
-    "unicorn/switch-case-braces": {
-      "count": 18
     }
   },
   "packages/engine/src/presets.test.ts": {
@@ -1889,12 +1802,6 @@
       "count": 1
     },
     "unicorn/no-array-for-each": {
-      "count": 2
-    },
-    "unicorn/no-negated-condition": {
-      "count": 1
-    },
-    "unicorn/no-nested-ternary": {
       "count": 2
     },
     "unicorn/numeric-separators-style": {
