@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 
 import { expectClean } from "./axe";
 import {
+  appMetClosedStorage,
   closeStorage,
   expectSavedRolls,
   newCharacter,
@@ -382,6 +383,7 @@ test("rolls are still saved after the browser closes the storage", async ({ page
   await expectSavedRolls(page, 1);
   await closeStorage(page, { cleared: false });
   await rollOnce(page, "1d6");
+  await appMetClosedStorage(page);
   await expectSavedRolls(page, 2);
   await expect(page.getByText(/won’t be kept/u)).toBeHidden();
 });
