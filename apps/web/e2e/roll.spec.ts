@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 
 import { expectClean } from "./axe";
 import {
+  closeStorage,
   expectSavedRolls,
   newCharacter,
   rollOnce,
@@ -373,6 +374,28 @@ test("a roll in one tab appears in another, and Clear follows", async ({ context
   await openClear(a);
   await a.getByRole("button", { name: "Yes, clear" }).click();
   await expect(b.getByText("Rolls will appear here.")).toBeVisible();
+});
+
+test("rolls are still saved after the browser closes the storage", async ({ page }) => {
+  await page.goto("/");
+  await rollOnce(page, "1d20");
+  await expectSavedRolls(page, 1);
+  await closeStorage(page, { cleared: false });
+  await rollOnce(page, "1d6");
+  await expectSavedRolls(page, 2);
+  await expect(page.getByText(/won’t be kept/u)).toBeHidden();
+});
+
+test("clearing the site's data while the app is open doesn't empty the characters on screen", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await newCharacter(page, "Aria");
+  await closeStorage(page, { cleared: true });
+  await setVariable(page, "str", "3");
+  await expect(page.getByText(/won’t be kept/u)).toBeVisible();
+  await expect(page.getByText("Aria").filter({ visible: true }).first()).toBeVisible();
+  await expect(page.getByText("str").filter({ visible: true }).first()).toBeVisible();
 });
 
 test("with storage blocked the app still rolls and says the log won't be kept", async ({
