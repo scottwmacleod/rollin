@@ -52,8 +52,10 @@ describe("running the checks", () => {
     cpSync(path.join(root, tooling), path.join(repo, tooling), { recursive: true });
     const scripts = {
       check: "bun vendor/base/tooling/run.mjs check",
-      "check:all": "printf x >> .git/ran && test ! -f broken && test ! -f .git/broken",
+      "check:all":
+        "bun --version && printf x >> .git/ran && test ! -f broken && test ! -f .git/broken",
       lint: "bun vendor/base/tooling/run.mjs lint",
+      "lint:all": "bun lint --no-script",
       "pre-push": "bun vendor/base/tooling/run.mjs pre-push",
       "pre-push:all": "printf x >> .git/ran && test ! -f broken",
     };
@@ -136,7 +138,18 @@ describe("running the checks", () => {
     usePinnedBun('echo "$@"');
     const { status, stdout } = withPinnedBun("run", "lint", "--no-script", "--fix");
     expect(status).toBe(0);
-    expect(stdout).toBe("lint --no-script --fix");
+    expect(stdout).toBe("pass  bun lint --no-script --fix");
+  });
+
+  it("lists only lint findings on changed lines when older ones share the rule", () => {
+    write("a.ts", "old\n");
+    commit("second");
+    write("a.ts", "old\nnew\n");
+    usePinnedBun('echo "a.ts:1:1: error x(y): old"; echo "a.ts:2:1: error x(y): new"; exit 1');
+    const { status, stdout } = withPinnedBun("run", "lint");
+    expect(status).toBe(1);
+    expect(stdout).toContain("a.ts:2:1");
+    expect(stdout).not.toContain("a.ts:1:1");
   });
 
   it("refuses options it would otherwise drop", () => {

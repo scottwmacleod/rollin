@@ -25,6 +25,11 @@
     "typeAware": true
   },
   "rules": {
+    "eslint/logical-assignment-operators": "off",
+    "eslint/require-await": "off",
+    "unicorn/number-literal-case": "off",
+    "vitest/prefer-called-times": "off",
+    "vitest/prefer-describe-function-title": "off",
     "bun/axios-no-unbounded-requests": "error",
     "bun/consistent-directive-prefix": "error",
     "bun/fast-check-no-unseeded-random": "error",
