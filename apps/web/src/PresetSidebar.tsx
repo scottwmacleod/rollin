@@ -1,3 +1,4 @@
+import { countRender } from "./countRender";
 import { EditButton } from "./EditButton";
 import type { PresetEntry, PresetScope } from "./presets";
 import { Button } from "./ui";
@@ -13,6 +14,7 @@ export function PresetSidebar({
   onNew: () => void;
   onEdit: (name: string, scope: PresetScope) => void;
 }) {
+  countRender("presets");
   const list = presets ?? [];
   return (
     <aside aria-labelledby="presets-heading" className="flex flex-col gap-space-3">

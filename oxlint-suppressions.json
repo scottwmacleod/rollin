@@ -412,16 +412,10 @@
     "import/max-dependencies": {
       "count": 1
     },
-    "jsx-a11y/no-autofocus": {
-      "count": 1
-    },
     "max-lines": {
       "count": 1
     },
     "max-params": {
-      "count": 1
-    },
-    "no-shadow": {
       "count": 1
     },
     "no-useless-return": {
@@ -442,17 +436,11 @@
     "require-await": {
       "count": 2
     },
-    "typescript/consistent-return": {
-      "count": 1
-    },
     "typescript/explicit-module-boundary-types": {
       "count": 1
     },
     "typescript/no-confusing-void-expression": {
-      "count": 10
-    },
-    "typescript/no-deprecated": {
-      "count": 1
+      "count": 6
     },
     "unicorn/prefer-at": {
       "count": 1

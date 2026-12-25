@@ -1,15 +1,6 @@
 import type { ErrorReport } from "@rollin/engine";
 import { roll } from "@rollin/engine";
-import {
-  type FormEvent,
-  type KeyboardEvent,
-  useCallback,
-  useEffect,
-  useEffectEvent,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
+import { type KeyboardEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { captureRoll, type RollSource } from "./analytics";
 import { downloadBackup } from "./backup";
@@ -26,17 +17,14 @@ import {
   switchCharacter,
 } from "./characters";
 import { CommandPalette } from "./CommandPalette";
+import { countRender } from "./countRender";
 import { dieSource } from "./dice";
 import { errorText, namedFor } from "./errorText";
-import type { BoxEvent, FormulaBox } from "./formulaBox";
-import { EMPTY_BOX, stepBox, suggestions } from "./formulaBox";
-import { CompletionList } from "./FormulaCompletion";
+import { FormulaBar, type FormulaBarHandle } from "./FormulaBar";
 import { HelpDialog } from "./HelpDialog";
 import { pastFormulas } from "./history";
 import { Icon } from "./Icon";
-import { Keypad } from "./Keypad";
 import { trackModality } from "./modality";
-import { MoreIcon } from "./MoreIcon";
 import type { Overlay, Overlays } from "./overlay";
 import { closed, focusBack, NO_OVERLAY, opened } from "./overlay";
 import { type PaletteRow, paletteRows } from "./palette";
@@ -52,14 +40,13 @@ import {
 } from "./presets";
 import { PresetSidebar } from "./PresetSidebar";
 import { useUpdate } from "./pwa";
-import { ErrorBody, spoken } from "./Result";
+import { spoken } from "./Result";
 import type { Rolled } from "./RollLog";
 import { RollLog } from "./RollLog";
 import { SettingsDialog } from "./SettingsDialog";
 import { useSwipeClose } from "./swipeClose";
 import {
   Button,
-  buttonVariants,
   Dialog,
   DialogBackdrop,
   DialogClose,
@@ -67,13 +54,6 @@ import {
   DialogDescription,
   DialogTitle,
   DialogTrigger,
-  Field,
-  FieldLabel,
-  Menu,
-  MenuContent,
-  MenuItem,
-  MenuTrigger,
-  Textarea,
 } from "./ui";
 import type { Undo } from "./undo";
 import { changeUndoably, UNDO_WINDOW_MS } from "./undo";
@@ -83,9 +63,7 @@ import { useScrollEdges } from "./useScrollEdges";
 import { VariableDialog } from "./VariableDialog";
 
 export function App() {
-  const [box, setBox] = useState<FormulaBox>(EMPTY_BOX);
-  const latestBox = useRef<FormulaBox>(EMPTY_BOX);
-  const formula = box.text;
+  countRender("app");
   const [{ entries, kept, settings, backupDue, presets, roster }, saved] = useSavedData();
   const [announcement, setAnnouncement] = useState("");
   const [undo, setUndo] = useState<Undo | null>(null);
@@ -98,8 +76,8 @@ export function App() {
   );
   const confirmYes = useRef<HTMLButtonElement>(null);
   const [focusTo, setFocusTo] = useState<{ target: HTMLElement | null } | null>(null);
-  const [caretTo, setCaretTo] = useState<{ at: number } | null>(null);
   const input = useRef<HTMLTextAreaElement>(null);
+  const formulaBar = useRef<FormulaBarHandle>(null);
   const log = useRef<HTMLDivElement>(null);
   const sidebar = useRef<HTMLDivElement>(null);
   const update = useUpdate();
@@ -139,12 +117,6 @@ export function App() {
     }),
     [entries, available, acting],
   );
-  const changeBox = useCallback((next: FormulaBox) => {
-    latestBox.current = next;
-    setBox(next);
-  }, []);
-
-  const shown = useMemo(() => suggestions(box, boxContext.data), [box, boxContext.data]);
 
   const {
     changeSettings,
@@ -160,20 +132,26 @@ export function App() {
     await saved.exportBackup(downloadBackup);
   }
 
-  function changeOverlays(next: Overlays<HTMLElement>) {
+  const changeOverlays = useCallback((next: Overlays<HTMLElement>) => {
     latestOverlays.current = next;
     setOverlays(next);
-  }
+  }, []);
 
-  function open(next: Overlay) {
-    const focused = document.activeElement;
-    const from = focused instanceof HTMLElement && focused !== document.body ? focused : null;
-    changeOverlays(opened(latestOverlays.current, next, from));
-  }
+  const open = useCallback(
+    (next: Overlay) => {
+      const focused = document.activeElement;
+      const from = focused instanceof HTMLElement && focused !== document.body ? focused : null;
+      changeOverlays(opened(latestOverlays.current, next, from));
+    },
+    [changeOverlays],
+  );
 
-  function close(which: Overlay["type"]) {
-    changeOverlays(closed(latestOverlays.current, which));
-  }
+  const close = useCallback(
+    (which: Overlay["type"]) => {
+      changeOverlays(closed(latestOverlays.current, which));
+    },
+    [changeOverlays],
+  );
 
   function closeAndReturn(which: Overlay["type"]) {
     const before = latestOverlays.current;
@@ -187,21 +165,6 @@ export function App() {
   useEffect(() => {
     focusTo?.target?.focus();
   }, [focusTo]);
-
-  useEffect(() => {
-    if (caretTo !== null) input.current?.setSelectionRange(caretTo.at, caretTo.at);
-  }, [caretTo]);
-
-  useEffect(() => {
-    if (!box.focused) return;
-    const follow = () => {
-      if (document.activeElement !== input.current) return;
-      const at = input.current?.selectionStart ?? null;
-      changeBox(stepBox(latestBox.current, { type: "caret", at }, boxContext).box);
-    };
-    document.addEventListener("selectionchange", follow);
-    return () => document.removeEventListener("selectionchange", follow);
-  }, [box.focused, boxContext, changeBox]);
 
   const confirming = overlay.type === "clear-log";
 
@@ -221,6 +184,11 @@ export function App() {
     }
     return focusBack(now, input.current);
   }
+
+  const newPreset = useCallback(() => {
+    const formula = formulaBar.current?.text().trim() ?? "";
+    open({ type: "preset", mode: { kind: "new", formula } });
+  }, [open]);
 
   function startClear() {
     open({ type: "clear-log" });
@@ -257,33 +225,36 @@ export function App() {
     input.current?.focus();
   }
 
-  function rollLine(text: string, from: RollSource = "preset") {
-    const report = roll(text, dieSource(), {
-      globalPresets: presets ?? {},
-      character: acting ?? undefined,
-    });
-    if ("error" in report) {
-      const error =
-        acting === null
-          ? report.error
-          : namedFor(report.error, acting.name, characterTitle(acting));
-      setAnnouncement(`Can’t roll ${text}: ${errorText(error)}`);
-      if (from === "preset") {
-        saved.addRoll(text, { error });
-        return true;
+  const rollLine = useCallback(
+    (text: string, from: RollSource = "preset") => {
+      const report = roll(text, dieSource(), {
+        globalPresets: presets ?? {},
+        character: acting ?? undefined,
+      });
+      if ("error" in report) {
+        const error =
+          acting === null
+            ? report.error
+            : namedFor(report.error, acting.name, characterTitle(acting));
+        setAnnouncement(`Can’t roll ${text}: ${errorText(error)}`);
+        if (from === "preset") {
+          saved.addRoll(text, { error });
+          return true;
+        }
+        setFailure({ report: error, character: acting?.name ?? null });
+        return false;
       }
-      setFailure({ report: error, character: acting?.name ?? null });
-      return false;
-    }
-    setFailure(null);
-    captureRoll(report.ok.rolls, from);
-    saved.addRoll(text, report);
-    setRolled({ id: saved.state().entries.at(-1)?.id ?? null });
-    const { preset } = report.ok;
-    const what = preset === null ? text : `${preset[0]} (${preset[1]})`;
-    setAnnouncement(`Rolled ${what}: ${report.ok.rolls.map(spoken).join(", ")}`);
-    return true;
-  }
+      setFailure(null);
+      captureRoll(report.ok.rolls, from);
+      saved.addRoll(text, report);
+      setRolled({ id: saved.state().entries.at(-1)?.id ?? null });
+      const { preset } = report.ok;
+      const what = preset === null ? text : `${preset[0]} (${preset[1]})`;
+      setAnnouncement(`Rolled ${what}: ${report.ok.rolls.map(spoken).join(", ")}`);
+      return true;
+    },
+    [acting, presets, saved],
+  );
 
   async function savePreset(
     name: string,
@@ -331,7 +302,7 @@ export function App() {
       case "command":
         switch (action.id) {
           case "new-preset":
-            open({ type: "preset", mode: { kind: "new", formula: formula.trim() } });
+            newPreset();
             return;
           case "new-character":
             open({ type: "character", mode: { kind: "new" } });
@@ -365,82 +336,53 @@ export function App() {
     const current = log.current?.querySelector<HTMLElement>('[role="treeitem"][tabindex="0"]');
     (current ?? items[items.length - 1])?.focus();
   }
-  function send(event: BoxEvent, keyboard?: KeyboardEvent) {
-    const result = stepBox(latestBox.current, event, boxContext);
-    if (result.box.text !== latestBox.current.text) setFailure(null);
-    changeBox(result.box);
-    if (result.handled) keyboard?.preventDefault();
-    const { effect } = result;
-    if (effect?.type === "caret") {
-      setCaretTo({ at: effect.at });
-      input.current?.focus();
-    }
-    if (effect?.type === "roll" && !rollLine(effect.text, effect.from)) {
-      changeBox({ ...result.box, fresh: false });
-    }
-    if (effect?.type === "log" && keyboard) focusLog(keyboard);
-  }
-  const failedBeforeLoad = failure !== null && failure.character === null;
-  const loaded = available !== null;
-  const rollAgain = useEffectEvent(() => {
-    send({ type: "submit" });
-  });
-  useEffect(() => {
-    if (failedBeforeLoad && loaded) rollAgain();
-  }, [failedBeforeLoad, loaded]);
-  function typeFormula(text: string) {
-    send({ type: "type", text });
-  }
+
   function fillExample(text: string) {
     close("help");
-    send({ type: "type", text });
-    setCaretTo({ at: text.length });
+    formulaBar.current?.fill(text);
   }
 
-  function tapKeypad(text: string) {
-    send({ type: "type", text, caret: null });
-  }
-  function pickSuggestion(candidate: string) {
-    send({ type: "pick", candidate });
-  }
-  function submit(event?: FormEvent) {
-    event?.preventDefault();
-    send({ type: "submit" });
-  }
-  function formulaKeys(event: KeyboardEvent) {
-    if (event.nativeEvent.isComposing) return;
-    const modified = event.altKey || event.ctrlKey || event.metaKey;
-    const caret = input.current?.selectionStart ?? null;
-    send({ type: "key", key: event.key, shift: event.shiftKey, modified, caret }, event);
-  }
   const swipe = useSwipeClose(() => {
     close("side");
   });
 
-  const panels = (
-    <>
-      <CharacterPanel
-        roster={roster}
-        active={acting}
-        onSwitch={(name) => void changeRoster((r) => switchCharacter(r, name))}
-        onNew={() => open({ type: "character", mode: { kind: "new" } })}
-        onEdit={(name) => open({ type: "character", mode: { kind: "edit", name } })}
-        onNewVariable={() => open({ type: "variable", mode: { kind: "new" } })}
-        onEditVariable={(name) => open({ type: "variable", mode: { kind: "edit", name } })}
-      />
-      <PresetSidebar
+  const panels = useMemo(
+    () => (
+      <>
+        <CharacterPanel
+          roster={roster}
+          active={acting}
+          onSwitch={(name) => void changeRoster((r) => switchCharacter(r, name))}
+          onNew={() => open({ type: "character", mode: { kind: "new" } })}
+          onEdit={(name) => open({ type: "character", mode: { kind: "edit", name } })}
+          onNewVariable={() => open({ type: "variable", mode: { kind: "new" } })}
+          onEditVariable={(name) => open({ type: "variable", mode: { kind: "edit", name } })}
+        />
+        <PresetSidebar
+          presets={available}
+          onRoll={(name) => {
+            close("side");
+            rollLine(name);
+          }}
+          onNew={newPreset}
+          onEdit={(name, scope) => open({ type: "preset", mode: { kind: "edit", name, scope } })}
+        />
+      </>
+    ),
+    [roster, acting, available, changeRoster, open, close, newPreset, rollLine],
+  );
+  const chips = useMemo(
+    () => (
+      <PresetChips
         presets={available}
         onRoll={(name) => {
-          close("side");
           rollLine(name);
         }}
-        onNew={() => open({ type: "preset", mode: { kind: "new", formula: formula.trim() } })}
-        onEdit={(name, scope) => open({ type: "preset", mode: { kind: "edit", name, scope } })}
       />
-    </>
+    ),
+    [available, rollLine],
   );
   const saveInMenu = !wide && (keypadOn || touch || small);
-  const saveDisabled = presets === null || acting === null;
 
   return (
     <main className="flex h-dvh flex-col overflow-hidden">
@@ -654,147 +596,29 @@ export function App() {
         </div>
       </div>
 
-      {!wide && (
-        <div className="mx-auto w-full max-w-5xl shrink-0 px-space-4">
-          <PresetChips
-            presets={available}
-            onRoll={(name) => {
-              rollLine(name);
-            }}
-          />
-        </div>
-      )}
+      {!wide && <div className="mx-auto w-full max-w-5xl shrink-0 px-space-4">{chips}</div>}
 
-      <form onSubmit={submit} className="shrink-0 border-t border-line bg-ground">
-        <div className="mx-auto flex w-full max-w-5xl flex-col gap-space-2 px-space-4 py-space-1 md:py-space-3">
-          {shownFailure !== null && (
-            <div id="formula-error">
-              <ErrorBody error={shownFailure} presets={wide ? "sidebar" : "menu"} />
-            </div>
-          )}
-          <div className="flex items-end gap-space-1 md:gap-space-2">
-            <Field name="formula" className="relative flex min-w-0 flex-1 flex-col gap-space-1">
-              <FieldLabel className="text-sm text-ink max-md:sr-only">Formula</FieldLabel>
-              <Textarea
-                value={formula}
-                rows={1}
-                autoResize
-                onValueChange={typeFormula}
-                aria-invalid={shownFailure === null ? undefined : true}
-                aria-describedby={shownFailure === null ? undefined : "formula-error"}
-                placeholder="2d6+3"
-                autoComplete="off"
-                autoCapitalize="off"
-                autoCorrect="off"
-                spellCheck={false}
-                autoFocus={!touch}
-                ref={input}
-                onKeyDown={formulaKeys}
-                onFocus={(event) => {
-                  send({ type: "focus", focused: true, caret: event.currentTarget.selectionStart });
-                }}
-                onBlur={() => {
-                  send({ type: "focus", focused: false, caret: null });
-                }}
-                aria-autocomplete="list"
-                aria-controls={shown.open ? "formula-completions" : undefined}
-                aria-activedescendant={
-                  shown.open ? `formula-completions-${shown.active}` : undefined
-                }
-                className="min-h-10 max-md:min-h-11 max-h-40 w-full resize-none rounded-control border border-ink-muted/75 bg-ground px-space-3 py-space-2 max-md:py-space-3 font-mono text-ink aria-invalid:border-signal-ink placeholder:text-ink-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal-ink"
-              />
-              {shown.open && (
-                <CompletionList
-                  id="formula-completions"
-                  candidates={shown.candidates}
-                  active={shown.active}
-                  onPick={pickSuggestion}
-                />
-              )}
-            </Field>
-            <Button
-              type="button"
-              aria-label="Keypad"
-              aria-pressed={keypadOn}
-              onClick={() => changeSettings({ ...settings, keypad: keypadOn ? "off" : "on" })}
-              variant="outline"
-              size="icon-lg"
-              className="aria-pressed:border-signal-ink aria-pressed:bg-signal-ink/10 aria-pressed:text-signal-ink"
-            >
-              <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false">
-                {[3, 8, 13].flatMap((x) =>
-                  [3, 8, 13].map((y) => (
-                    <circle key={`${x}-${y}`} cx={x} cy={y} r="1.5" fill="currentColor" />
-                  )),
-                )}
-              </svg>
-            </Button>
-            {saveInMenu && (
-              <Menu
-                onAction={(value) => {
-                  if (value === "save") {
-                    open({ type: "preset", mode: { kind: "new", formula: formula.trim() } });
-                  }
-                  if (value === "clear") startClear();
-                }}
-              >
-                <MenuTrigger
-                  aria-label="More"
-                  className={buttonVariants({ variant: "outline", size: "icon-lg" })}
-                >
-                  <MoreIcon />
-                </MenuTrigger>
-                <MenuContent
-                  side="top"
-                  align="end"
-                  className="pop min-w-44 rounded-surface border border-line bg-ground p-space-1 text-sm text-ink"
-                >
-                  <MenuItem
-                    value="save"
-                    disabled={saveDisabled}
-                    className="flex min-h-11 cursor-default items-center rounded-control px-space-3 data-[highlighted]:bg-ink/5 aria-disabled:text-ink-muted"
-                  >
-                    Save as preset
-                  </MenuItem>
-                  <MenuItem
-                    value="clear"
-                    disabled={entries.length === 0}
-                    className="flex min-h-11 cursor-default items-center rounded-control px-space-3 data-[highlighted]:bg-ink/5 aria-disabled:text-ink-muted"
-                  >
-                    Clear roll log
-                  </MenuItem>
-                </MenuContent>
-              </Menu>
-            )}
-            {!keypadOn && (
-              <Button type="submit" variant="primary" size="lg">
-                Roll
-              </Button>
-            )}
-            {!saveInMenu && (
-              <Button
-                type="button"
-                disabled={saveDisabled}
-                onClick={() =>
-                  open({ type: "preset", mode: { kind: "new", formula: formula.trim() } })
-                }
-                variant="secondary"
-                size="lg"
-              >
-                Save as preset
-              </Button>
-            )}
-          </div>
-          {keypadOn && (
-            <Keypad
-              formula={formula}
-              fresh={box.fresh}
-              onChange={tapKeypad}
-              onRoll={() => submit()}
-            />
-          )}
-        </div>
-      </form>
+      <FormulaBar
+        ref={formulaBar}
+        input={input}
+        context={boxContext}
+        failure={shownFailure}
+        retry={failure !== null && failure.character === null && available !== null}
+        presets={wide ? "sidebar" : "menu"}
+        startFocused={!touch}
+        keypad={keypadOn}
+        saveInMenu={saveInMenu}
+        canSave={presets !== null && acting !== null}
+        canClear={entries.length > 0}
+        onType={() => {
+          setFailure(null);
+        }}
+        onRoll={rollLine}
+        onLeave={focusLog}
+        onKeypad={() => changeSettings({ ...settings, keypad: keypadOn ? "off" : "on" })}
+        onSave={newPreset}
+        onClear={startClear}
+      />
 
       {overlay.type === "character" && roster !== null && (
         <CharacterDialog
