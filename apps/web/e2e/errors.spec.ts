@@ -68,7 +68,7 @@ test.describe("unexpected errors", () => {
       ),
     );
     await page.getByRole("button", { name: "Copy error details" }).click();
-    await expect(page.getByRole("status").filter({ hasText: "Couldn't copy" })).toBeVisible();
+    await expect(page.getByRole("status").filter({ hasText: "Couldn’t copy" })).toBeVisible();
     await expect(page.getByLabel("Error details")).toBeFocused();
   });
 });

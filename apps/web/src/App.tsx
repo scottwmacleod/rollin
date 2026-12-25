@@ -298,7 +298,7 @@ export function App() {
         acting === null
           ? report.error
           : namedFor(report.error, acting.name, characterTitle(acting));
-      setAnnouncement(`Can't roll ${text}: ${errorText(error)}`);
+      setAnnouncement(`Can’t roll ${text}: ${errorText(error)}`);
       if (from === "preset") {
         saved.addRoll(text, { error });
         return true;
@@ -670,7 +670,7 @@ export function App() {
           {!kept && (
             <p className="m-0 text-sm text-ink-muted">
               Your browser is blocking storage, so the roll log, your presets and your settings
-              won't be kept when you close or reload this page.
+              won’t be kept when you close or reload this page.
             </p>
           )}
 

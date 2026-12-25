@@ -73,8 +73,8 @@ describe("free-text character names", () => {
 
   it("two characters can't share a name, in any case, when creating or editing", () => {
     const roster = setCharacterTitle(addCharacter(DEFAULT_ROSTER, "grog"), "grog", "Grog");
-    expect(nameProblem("grog", roster, null)).toBe("There's already a character called Grog.");
-    expect(nameProblem("GROG", roster, "default")).toBe("There's already a character called Grog.");
+    expect(nameProblem("grog", roster, null)).toBe("There’s already a character called Grog.");
+    expect(nameProblem("GROG", roster, "default")).toBe("There’s already a character called Grog.");
     expect(nameProblem("Grog", roster, "grog")).toBeNull();
   });
 

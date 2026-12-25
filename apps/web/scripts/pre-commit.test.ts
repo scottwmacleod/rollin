@@ -41,7 +41,7 @@ describe("pre-commit hook", () => {
   it("leaves suppressed lint findings alone in a file it commits", () => {
     const file = path.join(tree, app);
     const original = readFileSync(file, "utf8");
-    const edited = original.replace("won't be kept", "won’t be kept");
+    const edited = original.replace(/won.t be kept/u, "won’t be saved");
     expect(edited).not.toBe(original);
     writeFileSync(file, edited);
     run(tree, "git", "add", app);

@@ -143,7 +143,7 @@ test("a malformed or newer file is refused and nothing changes", async ({ page }
   const bad = testInfo.outputPath("bad.json");
   writeFileSync(bad, "{nope");
   await dialog.getByLabel("Backup file").setInputFiles(bad);
-  await expect(dialog.getByRole("status")).toContainText("isn't valid JSON");
+  await expect(dialog.getByRole("status")).toContainText("isn’t valid JSON");
 
   const newer = testInfo.outputPath("newer.json");
   writeFileSync(newer, JSON.stringify({ format: "rollin-backup", version: 99, data: {} }));
@@ -266,12 +266,16 @@ test("add: a full backup offers add and replace", async ({ page }, testInfo) => 
   await expect(dialog.getByRole("button", { name: "Replace my data" })).toBeVisible();
 });
 
-for (const [choice, summary] of [
-  ["Keep mine", "Kept 2 of yours."],
-  ["Take the file's", "Replaced 1 character and 1 global preset with the file's."],
-  ["Keep both", "Added 1 character and 1 global preset (2 under a new name)."],
+for (const [choice, summary, outcome] of [
+  ["Keep mine", "Kept 2 of yours.", "keeps yours"],
+  [
+    "Take the file’s",
+    "Replaced 1 character and 1 global preset with the file’s.",
+    "takes the file",
+  ],
+  ["Keep both", "Added 1 character and 1 global preset (2 under a new name).", "keeps both"],
 ] as const) {
-  test(`add: a clash with "${choice}"`, async ({ page }, testInfo) => {
+  test(`add: a clash ${outcome}`, async ({ page }, testInfo) => {
     await openSaved(page);
     const dialog = await pickPartial(page, testInfo, clashing);
     await dialog.getByRole("button", { name: "Add to my data" }).click();
@@ -299,7 +303,7 @@ for (const [choice, summary] of [
       await expect(presets).toContainText("fireball-2");
       await expect(presets).toContainText("10d6");
       await expect(presets).toContainText("8d6");
-    } else if (choice === "Take the file's") {
+    } else if (choice === "Take the file’s") {
       await expect(presets).toContainText("10d6");
       await expect(presets).not.toContainText("8d6");
       await expect(page.getByRole("complementary", { name: /^Variables/ })).toContainText("9");
@@ -350,7 +354,7 @@ test("add: cancelling part way changes nothing", async ({ page }, testInfo) => {
     characters: [...clashing.characters, { name: "borin", vars: {}, presets: {} }],
   });
   await dialog.getByRole("button", { name: "Add to my data" }).click();
-  await dialog.getByRole("button", { name: "Take the file's" }).click();
+  await dialog.getByRole("button", { name: "Take the file’s" }).click();
   await expect(dialog.getByRole("group", { name: /global preset called fireball/ })).toBeVisible();
   await dialog.getByRole("button", { name: "Cancel" }).click();
   await expect(dialog.getByRole("status")).toContainText("Nothing was changed");
@@ -386,7 +390,7 @@ test("add: the clash prompt passes axe and has touch-sized controls on a phone",
   await expect(dialog.getByRole("button", { name: "Import backup…" })).toBeDisabled();
   const label = await prompt.getByText(/Do the same for the other/).boundingBox();
   expect(label?.height).toBeGreaterThanOrEqual(44);
-  for (const name of ["Keep mine", "Take the file's", "Keep both", "Cancel"]) {
+  for (const name of ["Keep mine", "Take the file’s", "Keep both", "Cancel"]) {
     const box = await prompt.getByRole("button", { name, exact: true }).boundingBox();
     expect(box?.height).toBeGreaterThanOrEqual(44);
   }

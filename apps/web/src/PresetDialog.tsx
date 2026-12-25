@@ -133,12 +133,12 @@ export function PresetDialog({
             )}
             {replaces && (
               <span className="text-sm text-ink-muted">
-                A preset named '{stored}' already exists here. Saving replaces it.
+                A preset named “{stored}” already exists here. Saving replaces it.
               </span>
             )}
             {shadows && (
               <span className="text-sm text-ink-muted">
-                This character's '{stored}' will be rolled instead of the global one.
+                This character’s “{stored}” will be rolled instead of the global one.
               </span>
             )}
           </Field>

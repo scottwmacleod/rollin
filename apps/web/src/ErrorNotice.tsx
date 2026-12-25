@@ -39,9 +39,9 @@ export function ErrorNotice({
       </h2>
       <p className="m-0 text-sm text-ink">
         {fatal
-          ? "rollin hit a problem it couldn't recover from. Your characters and presets are saved in this browser and should be there when you reload."
+          ? "rollin hit a problem it couldn’t recover from. Your characters and presets are saved in this browser and should be there when you reload."
           : "rollin hit an unexpected problem. You can keep rolling, but it may not behave as it should."}{" "}
-        If you'd like to report it, copy the details below into a new issue on GitHub. They hold no
+        If you’d like to report it, copy the details below into a new issue on GitHub. They hold no
         formulas, labels or character names.
       </p>
       <label className="flex flex-col gap-space-1 text-sm text-ink">
@@ -77,7 +77,7 @@ export function ErrorNotice({
         </a>
         <span role="status" className="text-sm text-ink">
           {copied === "done" && "Copied."}
-          {copied === "failed" && "Couldn't copy. The details are selected, so press Ctrl+C or ⌘C."}
+          {copied === "failed" && "Couldn’t copy. The details are selected, so press Ctrl+C or ⌘C."}
         </span>
       </div>
     </section>

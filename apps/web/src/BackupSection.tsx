@@ -102,7 +102,7 @@ export function BackupSection({
       onExported(backup);
       setMessage("Backup downloaded.");
     } catch {
-      setMessage("Couldn't read your data to export it.");
+      setMessage("Couldn’t read your data to export it.");
     }
   }
 
@@ -114,7 +114,7 @@ export function BackupSection({
       setPending(parsed.backup);
       setMessage(
         parsed.backup.kind === "partial"
-          ? "That's a partial file. You can add it to your data."
+          ? "That’s a partial file. You can add it to your data."
           : "",
       );
     } else setMessage(parsed.error);
@@ -127,7 +127,7 @@ export function BackupSection({
       await onImported(pending);
       setMessage("Imported. Your data now matches the backup.");
     } catch {
-      setMessage("Couldn't save the imported data. Nothing was changed.");
+      setMessage("Couldn’t save the imported data. Nothing was changed.");
     }
     setPending(null);
   }
@@ -139,7 +139,7 @@ export function BackupSection({
       setMessage(describeAdd(result.counts));
     } catch {
       setMessage(
-        "Couldn't save all of that. Some of it may have been added, so check your characters and presets.",
+        "Couldn’t save all of that. Some of it may have been added, so check your characters and presets.",
       );
     }
     hold(false);
@@ -157,7 +157,7 @@ export function BackupSection({
       saved = { roster: await loadRoster(current), globalPresets: await loadPresets(current) };
     } catch {
       hold(false);
-      return setMessage("Couldn't read your data to add to it. Nothing was changed.");
+      return setMessage("Couldn’t read your data to add to it. Nothing was changed.");
     }
     const clashes = listClashes(saved, incoming);
     const choices: Choices = { characters: {}, presets: {} };
@@ -277,7 +277,7 @@ export function BackupSection({
           </p>
           <p className="m-0 text-ink-muted">
             Add to my data brings them in and leaves everything else as it is. Replace needs a full
-            backup, because a partial file can't replace everything you have.
+            backup, because a partial file can’t replace everything you have.
           </p>
           <div className="flex flex-wrap gap-space-2">
             <Button
@@ -318,7 +318,7 @@ export function BackupSection({
           <p className="m-0 text-ink-muted">
             Yours:{" "}
             {describeContent(clash, asking.saved.roster.characters, asking.saved.globalPresets)}.
-            The file's:{" "}
+            The file’s:{" "}
             {describeContent(clash, asking.incoming.characters, asking.incoming.globalPresets)}.
           </p>
           <div className="flex flex-wrap gap-space-2">
@@ -338,7 +338,7 @@ export function BackupSection({
               variant="secondary"
               size="sm"
             >
-              Take the file's
+              Take the file’s
             </Button>
             <Button
               type="button"

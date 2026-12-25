@@ -493,9 +493,6 @@
     "react/jsx-props-no-spreading": {
       "count": 1
     },
-    "react/no-unescaped-entities": {
-      "count": 1
-    },
     "require-await": {
       "count": 2
     },
@@ -539,9 +536,6 @@
     },
     "no-void": {
       "count": 7
-    },
-    "react/no-unescaped-entities": {
-      "count": 3
     },
     "typescript/consistent-return": {
       "count": 1
@@ -651,9 +645,6 @@
     "no-void": {
       "count": 1
     },
-    "react/no-unescaped-entities": {
-      "count": 1
-    },
     "typescript/explicit-module-boundary-types": {
       "count": 1
     },
@@ -723,9 +714,6 @@
     },
     "no-nested-ternary": {
       "count": 1
-    },
-    "react/no-unescaped-entities": {
-      "count": 5
     },
     "react/todo": {
       "count": 2
