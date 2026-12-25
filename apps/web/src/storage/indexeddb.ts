@@ -23,12 +23,18 @@ async function connect(name: string): Promise<IDBDatabase> {
   return request(open);
 }
 
+async function connectAgain(name: string): Promise<IDBDatabase> {
+  const open = indexedDB.open(name, 1);
+  open.onupgradeneeded = () => open.transaction?.abort();
+  return request(open);
+}
+
 export async function openIndexedDbStorage(name = "rollin"): Promise<Storage> {
   let db = await connect(name);
   let reconnecting: Promise<IDBDatabase> | null = null;
 
   async function reconnect(): Promise<void> {
-    reconnecting ??= connect(name);
+    reconnecting ??= connectAgain(name);
     try {
       db = await reconnecting;
     } finally {

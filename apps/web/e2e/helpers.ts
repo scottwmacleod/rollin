@@ -84,6 +84,22 @@ export async function failSaving(page: Page, key: string): Promise<void> {
   }, key);
 }
 
+export async function closeStorage(page: Page, { cleared }: { cleared: boolean }): Promise<void> {
+  await page.evaluate((isCleared) => {
+    const database = IDBDatabase.prototype;
+    const method = <K extends keyof IDBDatabase>(name: K): IDBDatabase[K] => database[name];
+    const transaction = method("transaction");
+    database.transaction = new Proxy(transaction, {
+      apply: (start, self: IDBDatabase, args: Parameters<IDBDatabase["transaction"]>) => {
+        database.transaction = transaction;
+        self.close();
+        if (isCleared) indexedDB.deleteDatabase("rollin");
+        return Reflect.apply(start, self, args);
+      },
+    });
+  }, cleared);
+}
+
 export async function expectSavedRolls(page: Page, count: number | null): Promise<void> {
   await expect
     .poll(async () => {

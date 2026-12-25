@@ -4,7 +4,7 @@ Recorded on 2026-11-21 from the code comments they replace.
 
 **One store, latest save wins.** The app saves through one small `Storage` interface (`apps/web/src/storage`), backed by IndexedDB. If IndexedDB is missing or blocked, as in some private modes, the app falls back to memory and says so. Each save is announced to other tabs over a BroadcastChannel carrying the new value, so the latest save wins everywhere.
 
-**A closed connection opens again.** A browser can close the IndexedDB connection while the page is open. Safari has had bugs that do this (WebKit bug 277615, "Connection to Indexed Database server lost"). Every save after that used to fail until a reload, so later rolls were lost. The next read or save now connects again first (2026-12-25).
+**A closed connection opens again.** A browser can close the IndexedDB connection while the page is open. Safari has had bugs that do this (WebKit bug 277615, "Connection to Indexed Database server lost"). Every save after that used to fail until a reload, so later rolls were lost. The next read or save now connects again first (2026-12-25). If the database is gone, as when someone clears the site's data, connecting fails and leaves nothing behind. An empty database would read as "no characters", replace the ones on screen and pass for a good backup.
 
 **Read before write.** Changing characters, presets or a backup Add reads what's saved just before writing, so a change another tab saved a moment ago is kept, not overwritten.
 

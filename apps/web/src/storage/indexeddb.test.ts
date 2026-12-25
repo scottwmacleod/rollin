@@ -50,22 +50,6 @@ describe("openIndexedDbStorage", () => {
     await expect(pending).rejects.toEqual(new Error("IndexedDB transaction aborted"));
   });
 
-  it("connects again when the browser has closed the connection", async () => {
-    expect.assertions(1);
-    const tx = stubOpen(false);
-    const transaction = vi
-      .spyOn(indexedDB.open("rollin").result, "transaction")
-      .mockImplementationOnce(() => {
-        throw new DOMException("closing", "InvalidStateError");
-      });
-    const storage = await openIndexedDbStorage();
-    const pending = storage.set("key", 1);
-    await vi.waitUntil(() => tx.commits === 1);
-    tx.oncomplete?.();
-    await pending;
-    expect(transaction).toHaveBeenCalledTimes(2);
-  });
-
   it("commits a write at once, so closing the page doesn't throw it away", async () => {
     expect.hasAssertions();
     const tx = stubOpen(false);
