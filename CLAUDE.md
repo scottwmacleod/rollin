@@ -6,7 +6,7 @@ Scott owns this and doesn't read code. Make technical decisions yourself and exp
 
 ## Working here
 
-- Done means `bun run check` passes. Use Bun, not npm or npx. In a cloud session, set `PW_CHROMIUM_PATH=/opt/pw-browsers/chromium` first.
+- Done means `bun run check` passes. Use Bun, not npm or npx. In a cloud session the browser tests find the container's headless shell themselves; set `PW_CHROMIUM_PATH` only to use a different browser.
 - Work on a branch and open a PR with the template filled in. It merges itself once `ci` passes, and merging to `main` deploys to production.
 - The `hold` label stops a PR merging. PRs that change what may merge get it automatically, and only Scott removes it.
 - The automatic checks stand in for Scott reading code. Never get one green by skipping a test, adding a retry, widening a timeout, adding a lint suppression or weakening an accessibility or speed check.

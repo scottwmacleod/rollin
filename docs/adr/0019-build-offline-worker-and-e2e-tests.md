@@ -14,4 +14,6 @@ Recorded on 2026-11-21 from the code comments they replace.
 
 **Offline worker.** After the build, `apps/web/scripts/pwa.ts` writes `sw.js`, which precaches every file the build emitted, so the app loads and rolls offline after one visit. It skips the woff fallbacks (every browser that runs the worker has woff2) and source maps. The cache name carries a hash of those files, so any change makes a new worker. A new worker waits until the player chooses to reload (the page sends `SKIP_WAITING`), never swapping mid-session. PostHog's proxy (`/_sm/`) always goes to the network. Module scripts are fetched with CORS, so cached copies ignore `Vary: Origin`.
 
+**Worker blocked in tests (2026-12-25).** Playwright blocks the offline worker except in `offline.spec.ts`, because each test otherwise downloads the whole app a second time. A new test that needs the worker sets `test.use({ serviceWorkers: "allow" })`.
+
 **Build details.** The build stamps the Vercel commit so an error report says which deploy it came from. Source maps are public (the repo is public) so PostHog shows readable stack traces.
