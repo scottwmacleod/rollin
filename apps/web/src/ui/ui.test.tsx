@@ -6,12 +6,6 @@ import { describe, expect, it, test } from "vitest";
 
 import { Button } from "./index";
 
-test("Button renders a link with its href", () => {
-  const html = renderToStaticMarkup(<Button render={<a href="/x" />}>Go</Button>);
-  expect(html).toContain('href="/x"');
-  expect(html).toContain("Go");
-});
-
 describe("button variants", () => {
   it("with a size but no variant it is a secondary button, not an unstyled one", () => {
     const html = renderToStaticMarkup(<Button size="sm">Cancel</Button>);

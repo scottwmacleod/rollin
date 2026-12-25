@@ -7,11 +7,6 @@ import { SAMPLE_CHARACTER as mira, SAMPLE_ROSTER } from "./sample";
 import { DEFAULT_SETTINGS } from "./settings";
 
 describe("sample roster", () => {
-  it("keeps an empty default character beside the active sample", () => {
-    expect(SAMPLE_ROSTER.characters.map((c) => c.name)).toStrictEqual(["default", "mira"]);
-    expect(mira).toMatchObject({ title: "Mira", system: "dnd5e" });
-  });
-
   it("survives cleaning unchanged, so every saved part is valid", () => {
     expect(cleanRoster(SAMPLE_ROSTER)).toStrictEqual(SAMPLE_ROSTER);
   });

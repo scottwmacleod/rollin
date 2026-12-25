@@ -97,6 +97,6 @@ describe("adding rolls to the log", () => {
 
   it("puts rolls made before the load after the saved ones", () => {
     const merged = mergeLoaded([entry(4), entry(5)], [entry(1), entry(2)]);
-    expect(merged.map((e) => e.id)).toEqual([4, 5, 6, 7]);
+    expect(merged.map((e) => e.id)).toStrictEqual([4, 5, 6, 7]);
   });
 });

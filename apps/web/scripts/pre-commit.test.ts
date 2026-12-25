@@ -8,8 +8,18 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 const root = path.join(import.meta.dir, "../../..");
 const app = "apps/web/src/App.tsx";
 
+function envWithoutGit() {
+  return Object.fromEntries(Object.entries(Bun.env).filter(([name]) => !name.startsWith("GIT_")));
+}
+
 function run(cwd: string, command: string, ...args: string[]): string {
-  return execFileSync(command, args, { cwd, encoding: "utf8", stdio: "pipe", windowsHide: true });
+  return execFileSync(command, args, {
+    cwd,
+    env: envWithoutGit(),
+    encoding: "utf8",
+    stdio: "pipe",
+    windowsHide: true,
+  });
 }
 
 describe("pre-commit hook", () => {

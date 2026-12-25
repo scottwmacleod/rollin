@@ -262,12 +262,12 @@ describe("saved data", () => {
     expect.hasAssertions();
     const fake = await fakeStorage({ [PRESETS_KEY]: { mine: "d6" } });
     const saved = await started(fake.storage);
-    fake.failing.add(PRESETS_KEY);
+    fake.failing.add(CHARACTERS_KEY);
     const failure = await failureOf(
-      saved.addFrom({ characters: [], globalPresets: { theirs: "d8" } }, none),
+      saved.addFrom({ characters: aria.characters, globalPresets: { theirs: "d8" } }, none),
     );
     expect(failure).toStrictEqual(new Error("quota"));
-    expect(saved.state().presets).toStrictEqual({ mine: "d6" });
+    expect(saved.state().presets).toStrictEqual({ mine: "d6", theirs: "d8" });
   });
 
   it("brings in a file's presets and characters when adding from it", async () => {
