@@ -1,4 +1,12 @@
-import { useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useImperativeHandle,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import type { KeyboardEvent, Ref, RefObject } from "react";
 
 import { allDrawn, drawnAfter, drawsUnasked, newestDrawn, olderDrawn, rowValue } from "./drawnLog";
@@ -11,7 +19,7 @@ const RETRY_MS = 50;
 
 interface Drawing {
   from: number;
-  grewAbove: () => boolean;
+  grewAbove: (el: HTMLElement) => boolean;
   controller: ReturnType<typeof createTreeController>;
   reachUp: (event: KeyboardEvent) => void;
 }
@@ -65,7 +73,7 @@ export function useDrawnLog(
     el.scrollBy({ top: grew, behavior: "instant" });
     ownTop.current = el.scrollTop;
     ownHeight.current = el.scrollHeight;
-  }, [shown]);
+  });
 
   useEffect(() => {
     const el = scroller.current;
@@ -90,7 +98,7 @@ export function useDrawnLog(
       touching.current = false;
       listening.abort();
     };
-  }, [filling]);
+  }, [filling, scroller]);
 
   useEffect(() => {
     const el = scroller.current;
@@ -118,7 +126,13 @@ export function useDrawnLog(
     return () => {
       stop?.();
     };
-  }, [shown]);
+  }, [shown, filling, scroller]);
+
+  const grewAbove = useCallback((el: HTMLElement) => {
+    const grew = el.scrollHeight === ownHeight.current;
+    ownHeight.current = -1;
+    return grew;
+  }, []);
 
   function focusEntry(index: number) {
     const entry = entries[index];
@@ -150,11 +164,7 @@ export function useDrawnLog(
 
   return {
     from,
-    grewAbove: () => {
-      const grew = scroller.current?.scrollHeight === ownHeight.current;
-      ownHeight.current = -1;
-      return grew;
-    },
+    grewAbove,
     controller,
     reachUp,
   };

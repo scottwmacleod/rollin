@@ -164,14 +164,14 @@ export function RollLog({
     const inner = content.current;
     if (!el || !inner) return;
     const follow = () => {
-      const settled = grewAbove();
+      const settled = grewAbove(el);
       if (stuck.current && !settled) toBottom(el);
     };
     const observer = new ResizeObserver(follow);
     observer.observe(el);
     observer.observe(inner);
     return () => observer.disconnect();
-  }, []);
+  }, [grewAbove]);
 
   useEffect(() => {
     if (rolled === null) return;
