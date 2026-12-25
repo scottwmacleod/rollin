@@ -1,13 +1,14 @@
 import { expect, test } from "@playwright/test";
 import type { Locator } from "@playwright/test";
 
-import { axe } from "./axe";
+import { expectClean } from "./axe";
+import { rollOnce } from "./helpers";
 import {
   expectNewestAboveFormulaBar,
   expectNoPageScroll,
   log,
-  rollMany,
   openWithPresets,
+  rollMany,
 } from "./layout";
 
 test("the page never scrolls and the newest roll sits above the formula bar", async ({ page }) => {
@@ -23,7 +24,7 @@ test("there is no keypad under Auto, and shown, it fits without page scroll", as
   await page.getByRole("button", { name: "Keypad" }).click();
   await expect(page.getByRole("group", { name: "Dice keypad" })).toBeVisible();
   await expectNoPageScroll(page);
-  expect((await (await axe(page)).analyze()).violations).toEqual([]);
+  await expectClean(page);
 });
 
 test("the character button opens a slide-over that traps focus and closes three ways", async ({
@@ -38,7 +39,7 @@ test("the character button opens a slide-over that traps focus and closes three 
   await expect(sheet).toBeVisible();
   await expect(sheet.getByRole("complementary", { name: "Presets" })).toBeVisible();
   await expect(sheet.getByRole("complementary", { name: "Characters" })).toBeVisible();
-  expect((await (await axe(page)).analyze()).violations).toEqual([]);
+  await expectClean(page);
 
   for (let i = 0; i < 12; i++) await page.keyboard.press("Tab");
   expect(await page.evaluate(() => !!document.activeElement?.closest('[role="dialog"]'))).toBe(
@@ -80,7 +81,7 @@ test("preset chips roll in one click, and scroll sideways without the page doing
   await chips.getByRole("button", { name: "preset01" }).click();
   await expect(log(page)).toContainText("preset01 · 1d20+1");
   await expectNewestAboveFormulaBar(page, "preset01 · 1d20+1");
-  expect((await (await axe(page)).analyze()).violations).toEqual([]);
+  await expectClean(page);
 });
 
 test("chips follow the character, and a character's preset hides the global one", async ({
@@ -104,9 +105,8 @@ test("the tab order runs header, character button, roll log, chips, formula fiel
   page,
 }) => {
   await openWithPresets(page, 2);
-  await page.getByLabel("Formula").fill("d6");
-  await page.getByLabel("Formula").press("Enter");
-  await expect(page.getByRole("tree", { name: "Roll log" })).toContainText("d6");
+  await rollOnce(page, "d6");
+  await expect(log(page)).toContainText("d6");
 
   const press = async (stop: Locator) => {
     await page.keyboard.press("Tab");
@@ -204,8 +204,7 @@ test.describe("popup motion", () => {
     page,
   }) => {
     await page.goto("/");
-    await page.getByLabel("Formula").fill("d6");
-    await page.getByLabel("Formula").press("Enter");
+    await rollOnce(page, "d6");
     await page.getByRole("button", { name: "Roll log menu" }).click();
     const menu = page.getByRole("menu");
     await expect(menu).toBeVisible();
@@ -237,8 +236,7 @@ test.describe("popup motion", () => {
     await page.keyboard.press("Escape");
     await expect(sheet).toHaveCount(0);
 
-    await page.getByLabel("Formula").fill("d6");
-    await page.getByLabel("Formula").press("Enter");
+    await rollOnce(page, "d6");
     await page.getByRole("button", { name: "Roll log menu" }).click();
     const menu = page.getByRole("menu");
     await expect(menu).toBeVisible();

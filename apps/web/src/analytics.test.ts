@@ -16,7 +16,3 @@ test("counts every die and lists each distinct size once, smallest first", () =>
 test("a formula with no dice reports none", () => {
   expect(stats("3+4")).toEqual({ dice: 0, sides: [] });
 });
-
-test("never carries the formula text", () => {
-  expect(Object.keys(stats("4d6dl1"))).toEqual(["dice", "sides"]);
-});

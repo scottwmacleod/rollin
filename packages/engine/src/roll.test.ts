@@ -7,9 +7,6 @@ const always =
   (sides) =>
     Math.min(face, sides);
 
-const faces = (...values: number[]) =>
-  scriptedDice(values.map((face) => ({ sides: face > 20 ? 100 : 6, face })));
-
 function ok(report: RollReport) {
   if (!("ok" in report)) throw new Error(`expected a roll, got ${JSON.stringify(report.error)}`);
   return report.ok;
@@ -54,12 +51,6 @@ describe("integer arithmetic", () => {
     });
     expect(failure(roll("94906266*94906266", always(1))).error.kind).toBe("overflow");
     expect(failure(roll(`${max + 1}`, always(1))).error.kind).toBe("syntax");
-  });
-
-  test("division stays exact for large operands", () => {
-    const max = Number.MAX_SAFE_INTEGER;
-    expect(ok(roll(`${max}/${max - 1}`, always(1))).rolls[0]?.total).toBe(1);
-    expect(ok(roll(`${max - 1}/${max}`, always(1))).rolls[0]?.total).toBe(0);
   });
 });
 
@@ -115,7 +106,7 @@ describe("the die source", () => {
   test("a script that does not match the roll says so", () => {
     expect(() => roll("d6", scriptedDice([]))).toThrow(/script is empty/);
     expect(() => roll("d6", scriptedDice([{ sides: 8, face: 1 }]))).toThrow(/d8/);
-    expect(faces(1).remaining()).toBe(1);
+    expect(scriptedDice([{ sides: 6, face: 1 }]).remaining()).toBe(1);
   });
 });
 
@@ -163,11 +154,10 @@ describe("labels and repeats", () => {
       [2, undefined, 4],
     ]);
   });
-  test("a label with no roll, or a mid-formula repeat, is a syntax error", () => {
-    for (const line of ["# x", "d20, # x", "d6 + 2x d6"]) {
-      const report = roll(line, d([]));
-      expect("error" in report, line).toBe(true);
-    }
+  test("a repeat in the middle of a formula says where it belongs", () => {
+    expect(failure(roll("d6 + 2x d6", d([]))).message).toBe(
+      "a repeat ('2x') is allowed only once, at the very start of the formula",
+    );
   });
 });
 

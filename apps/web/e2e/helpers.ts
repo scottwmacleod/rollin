@@ -1,4 +1,49 @@
+import { expect } from "@playwright/test";
 import type { Page } from "@playwright/test";
+
+export async function script(page: Page, ...dice: [sides: number, face: number][]): Promise<void> {
+  await page.addInitScript(
+    (draws) =>
+      Object.assign(globalThis, { __rollinDice: draws.map(([sides, face]) => ({ sides, face })) }),
+    dice,
+  );
+}
+
+export async function rollOnce(page: Page, formula: string): Promise<void> {
+  await page.getByLabel("Formula").fill(formula);
+  await page.getByLabel("Formula").press("Enter");
+}
+
+export async function newCharacter(page: Page, name: string, system?: string): Promise<void> {
+  await page.getByRole("button", { name: "New character" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("Name").fill(name);
+  if (system !== undefined) await dialog.getByLabel("Game system").selectOption(system);
+  await dialog.getByRole("button", { name: "Create" }).click();
+  await expect(dialog).toBeHidden();
+}
+
+export async function setVariable(page: Page, name: string, value: string): Promise<void> {
+  await page.getByRole("button", { name: "New variable" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("Name").fill(name);
+  await dialog.getByLabel("Value").fill(value);
+  await dialog.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(dialog).toBeHidden();
+}
+
+export async function savePreset(
+  page: Page,
+  { name, formula, scope }: { name: string; formula: string; scope?: string },
+): Promise<void> {
+  await page.getByRole("button", { name: "New preset" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("Name").fill(name);
+  await dialog.getByLabel("Formula").fill(formula);
+  if (scope !== undefined) await dialog.getByLabel(scope).check();
+  await dialog.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(dialog).toBeHidden();
+}
 
 export function stored(page: Page, key: string): Promise<unknown> {
   return page.evaluate(
@@ -37,4 +82,13 @@ export async function failSaving(page: Page, key: string): Promise<void> {
       },
     });
   }, key);
+}
+
+export async function expectSavedRolls(page: Page, count: number | null): Promise<void> {
+  await expect
+    .poll(async () => {
+      const rolls = await stored(page, "rollLog");
+      return Array.isArray(rolls) ? rolls.length : null;
+    })
+    .toBe(count);
 }

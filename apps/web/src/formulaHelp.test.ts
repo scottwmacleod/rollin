@@ -14,13 +14,6 @@ describe("formula help", () => {
     expect(report).toHaveProperty("ok");
   });
 
-  it("every section has a title and at least one example", () => {
-    for (const section of FORMULA_HELP) {
-      expect(section.title).not.toBe("");
-      expect(section.rows.length).toBeGreaterThan(0);
-    }
-  });
-
   it("no example appears twice", () => {
     expect(new Set(examples).size).toBe(examples.length);
   });

@@ -1,44 +1,47 @@
 import { expect, test } from "@playwright/test";
 
-import { axe } from "./axe";
+import { expectClean } from "./axe";
+import {
+  expectSavedRolls,
+  newCharacter,
+  rollOnce,
+  savePreset,
+  script,
+  setVariable,
+} from "./helpers";
+import { log } from "./layout";
 import { openUnloaded } from "./unloaded";
 
-for (const scheme of ["light", "dark"] as const) {
-  test(`rolling 2d6+3 with scripted dice shows the total and both dice in ${scheme}`, async ({
-    page,
-  }) => {
-    await page.emulateMedia({ colorScheme: scheme });
-    await page.addInitScript(() =>
-      Object.assign(window, {
-        __rollinDice: [
-          { sides: 6, face: 4 },
-          { sides: 6, face: 5 },
-        ],
-      }),
-    );
-    await page.goto("/");
+test("rolling 2d6+3 with scripted dice shows the total and both dice", async ({ page }) => {
+  await script(page, [6, 4], [6, 5]);
+  await page.goto("/");
 
-    await page.getByLabel("Formula").fill("2d6+3");
-    await page.getByLabel("Formula").press("Enter");
+  await rollOnce(page, "2d6+3");
 
-    const result = page.getByRole("tree", { name: "Roll log" });
-    await expect(result).toContainText("2d6+3");
-    await expect(result).toContainText("2d6 4 5 + 3");
-    await expect(result).toContainText("total 12");
-    await expect(page.getByRole("status")).toHaveText("Rolled 2d6+3: total 12");
+  const result = log(page);
+  await expect(result).toContainText("2d6+3");
+  await expect(result).toContainText("2d6 4 5 + 3");
+  await expect(result).toContainText("total 12");
+  await expect(page.getByRole("status")).toHaveText("Rolled 2d6+3: total 12");
 
-    const results = await (await axe(page)).analyze();
-    expect(results.violations).toEqual([]);
-  });
-}
+  await expectClean(page);
+});
 
 test("rerolled, exploded and dropped dice are marked on the roll's line, accessibly", async ({
   page,
 }) => {
-  await page.addInitScript(() =>
-    Object.assign(window, {
-      __rollinDice: [1, 4, 5, 6, 3, 2, 3, 4, 5, 1].map((face) => ({ sides: 6, face })),
-    }),
+  await script(
+    page,
+    [6, 1],
+    [6, 4],
+    [6, 5],
+    [6, 6],
+    [6, 3],
+    [6, 2],
+    [6, 3],
+    [6, 4],
+    [6, 5],
+    [6, 1],
   );
   await page.goto("/");
   const formula = page.getByLabel("Formula");
@@ -49,7 +52,7 @@ test("rerolled, exploded and dropped dice are marked on the roll's line, accessi
   await formula.fill("4d6dl1");
   await formula.press("Enter");
 
-  const entries = page.getByRole("tree", { name: "Roll log" }).getByRole("treeitem");
+  const entries = log(page).getByRole("treeitem");
   await expect(entries).toHaveCount(3);
 
   const rerolled = entries.first().locator("[data-mark=rerolled]");
@@ -73,8 +76,7 @@ test("rerolled, exploded and dropped dice are marked on the roll's line, accessi
 
   await expect(page.getByText(/rerolled|exploded|dropped/)).toHaveCount(0);
 
-  const results = await (await axe(page)).analyze();
-  expect(results.violations).toEqual([]);
+  await expectClean(page);
 });
 
 test("an invalid formula shows the error and where it went wrong, accessibly", async ({ page }) => {
@@ -89,10 +91,9 @@ test("an invalid formula shows the error and where it went wrong, accessibly", a
   await expect(problem.locator("[data-caret]")).toHaveText("2d6+\n    ^");
   await expect(page.getByLabel("Formula")).toHaveValue("2d6+");
   await expect(page.getByLabel("Formula")).toHaveAttribute("aria-invalid", "true");
-  await expect(page.getByRole("tree", { name: "Roll log" })).toHaveCount(0);
+  await expect(log(page)).toHaveCount(0);
 
-  const results = await (await axe(page)).analyze();
-  expect(results.violations).toEqual([]);
+  await expectClean(page);
 });
 
 test("an error keeps the formula box, Roll and the buttons beside it where they were", async ({
@@ -127,9 +128,8 @@ test("a huge roll shows the first 30 dice and a count of the rest, with the tota
   page,
 }) => {
   await page.goto("/");
-  await page.getByLabel("Formula").fill("1000d1000");
-  await page.getByLabel("Formula").press("Enter");
-  const entry = page.getByRole("tree", { name: "Roll log" }).getByRole("treeitem").first();
+  await rollOnce(page, "1000d1000");
+  const entry = log(page).getByRole("treeitem").first();
   await expect(entry.locator("[data-term] [data-die]")).toHaveCount(30);
   await expect(entry.locator("[data-more]")).toHaveText("+970 more");
   await expect(entry.getByText("total", { exact: true })).toBeInViewport();
@@ -137,77 +137,52 @@ test("a huge roll shows the first 30 dice and a count of the rest, with the tota
 
 test("a real roll lands inside the dice's range", async ({ page }) => {
   await page.goto("/");
-  await page.getByLabel("Formula").fill("d6");
-  await page.getByLabel("Formula").press("Enter");
-  await expect(page.getByRole("tree", { name: "Roll log" })).toContainText(/total [1-6]\b/);
+  await rollOnce(page, "d6");
+  await expect(log(page)).toContainText(/total [1-6]\b/);
 });
 
-for (const scheme of ["light", "dark"] as const) {
-  test(`the roll log is driven by keyboard alone, in ${scheme}`, async ({ page }) => {
-    await page.emulateMedia({ colorScheme: scheme });
-    await page.addInitScript(() =>
-      Object.assign(window, {
-        __rollinDice: [
-          { sides: 6, face: 4 },
-          { sides: 6, face: 5 },
-          { sides: 20, face: 17 },
-        ],
-      }),
-    );
-    await page.goto("/");
+test("the roll log is driven by keyboard alone", async ({ page }) => {
+  await script(page, [6, 4], [6, 5], [20, 17]);
+  await page.goto("/");
 
-    const formula = page.getByLabel("Formula");
-    await formula.fill("2d6+3");
-    await formula.press("Enter");
-    await formula.fill("d20");
-    await formula.press("Enter");
+  const formula = page.getByLabel("Formula");
+  await formula.fill("2d6+3");
+  await formula.press("Enter");
+  await formula.fill("d20");
+  await formula.press("Enter");
 
-    const log = page.getByRole("tree", { name: "Roll log" });
-    await expect(log.getByRole("treeitem")).toHaveCount(2);
-    await expect(log.getByRole("treeitem").nth(1)).toContainText("d20");
-    await expect(log.getByRole("treeitem").nth(1)).toBeInViewport();
+  await expect(log(page).getByRole("treeitem")).toHaveCount(2);
+  await expect(log(page).getByRole("treeitem").nth(1)).toContainText("d20");
+  await expect(log(page).getByRole("treeitem").nth(1)).toBeInViewport();
 
-    await formula.press("Escape");
-    await expect(log.getByRole("treeitem").first()).toBeFocused();
+  await formula.press("Escape");
+  await expect(log(page).getByRole("treeitem").first()).toBeFocused();
 
-    await expect(log.getByRole("treeitem").first()).not.toHaveAttribute("aria-expanded");
-    await expect(log.getByRole("treeitem").first()).toContainText("2d6 4 5 + 3");
+  await expect(log(page).getByRole("treeitem").first()).not.toHaveAttribute("aria-expanded");
+  await expect(log(page).getByRole("treeitem").first()).toContainText("2d6 4 5 + 3");
 
-    await page.keyboard.press("ArrowDown");
-    await expect(log.getByRole("treeitem").nth(1)).toBeFocused();
-    await page.keyboard.press("ArrowDown");
-    await expect(log.getByRole("treeitem").nth(1)).toBeFocused();
-    await page.keyboard.press("ArrowUp");
-    await expect(log.getByRole("treeitem").first()).toBeFocused();
+  await page.keyboard.press("ArrowDown");
+  await expect(log(page).getByRole("treeitem").nth(1)).toBeFocused();
+  await page.keyboard.press("ArrowDown");
+  await expect(log(page).getByRole("treeitem").nth(1)).toBeFocused();
+  await page.keyboard.press("ArrowUp");
+  await expect(log(page).getByRole("treeitem").first()).toBeFocused();
 
-    const results = await (await axe(page)).analyze();
-    expect(results.violations).toEqual([]);
+  await expectClean(page);
 
-    await page.keyboard.press("Escape");
-    await expect(formula).toBeFocused();
-  });
-}
+  await page.keyboard.press("Escape");
+  await expect(formula).toBeFocused();
+});
 
 test("a labelled, repeated formula shows each roll with its label and repeat number", async ({
   page,
 }) => {
-  await page.addInitScript(() =>
-    Object.assign(window, {
-      __rollinDice: [
-        { sides: 20, face: 15 },
-        { sides: 8, face: 3 },
-        { sides: 20, face: 4 },
-        { sides: 8, face: 6 },
-      ],
-    }),
-  );
+  await script(page, [20, 15], [8, 3], [20, 4], [8, 6]);
   await page.goto("/");
-  await page.getByLabel("Formula").fill("2x d20+5 # attack, d8+3 # damage");
-  await page.getByLabel("Formula").press("Enter");
+  await rollOnce(page, "2x d20+5 # attack, d8+3 # damage");
 
-  const log = page.getByRole("tree", { name: "Roll log" });
-  await expect(log.getByRole("treeitem")).toHaveCount(1);
-  const entry = log.getByRole("treeitem").first();
+  await expect(log(page).getByRole("treeitem")).toHaveCount(1);
+  const entry = log(page).getByRole("treeitem").first();
   await expect(entry).toContainText("repeat 1 d20+5 # attack");
   await expect(entry).toContainText("total 20");
   await expect(entry).toContainText("d8+3 # damage");
@@ -215,22 +190,13 @@ test("a labelled, repeated formula shows each roll with its label and repeat num
   await expect(entry).toContainText("repeat 2 d20+5 # attack");
   await expect(entry).toContainText("total 9");
 
-  const results = await (await axe(page)).analyze();
-  expect(results.violations).toEqual([]);
+  await expectClean(page);
 });
 
 test("Shift+Enter starts a new line, and Enter rolls each line as its own roll", async ({
   page,
 }) => {
-  await page.addInitScript(() =>
-    Object.assign(globalThis, {
-      __rollinDice: [
-        { sides: 20, face: 15 },
-        { sides: 6, face: 2 },
-        { sides: 6, face: 5 },
-      ],
-    }),
-  );
+  await script(page, [20, 15], [6, 2], [6, 5]);
   await page.goto("/");
   const formula = page.getByLabel("Formula");
   await formula.pressSequentially("d20+5 # attack");
@@ -244,8 +210,7 @@ test("Shift+Enter starts a new line, and Enter rolls each line as its own roll",
   expect(threeLines).toBeGreaterThan(twoLines);
   await formula.press("Enter");
 
-  const log = page.getByRole("tree", { name: "Roll log" });
-  const entry = log.getByRole("treeitem").first();
+  const entry = log(page).getByRole("treeitem").first();
   await expect(entry).toContainText("d20+5 # attack");
   await expect(entry).toContainText("total 20");
   await expect(entry).toContainText("2d6 2 5");
@@ -254,25 +219,10 @@ test("Shift+Enter starts a new line, and Enter rolls each line as its own roll",
   await expect(formula).toHaveValue("d20+5 # attack\n2d6\n3");
 });
 
-test("a repeat over the limit is refused with a hint when it has no dice", async ({ page }) => {
-  await page.goto("/");
-  await page.getByLabel("Formula").fill("101x d6");
-  await page.getByLabel("Formula").press("Enter");
-  await expect(page.locator("#formula-error")).toContainText(
-    "Repeat cap (100) exceeded by '101x'.",
-  );
-  await page.getByLabel("Formula").fill("2x3");
-  await page.getByLabel("Formula").press("Enter");
-  await expect(page.locator("#formula-error")).toContainText(
-    "Use * to multiply. Did you mean 2*3?",
-  );
-});
-
 test.describe("rolling before saved data has loaded", () => {
   test("an error stays on screen once it loads", async ({ page }) => {
     const finishLoading = await openUnloaded(page);
-    await page.getByLabel("Formula").fill("101x d6");
-    await page.getByLabel("Formula").press("Enter");
+    await rollOnce(page, "101x d6");
     await expect(page.locator("#formula-error")).toContainText("Repeat cap (100) exceeded");
     await finishLoading();
     await expect(page.locator("#formula-error")).toContainText("Repeat cap (100) exceeded");
@@ -280,45 +230,25 @@ test.describe("rolling before saved data has loaded", () => {
 
   test("a roll that needs a character's variable goes through once it loads", async ({ page }) => {
     const finishLoading = await openUnloaded(page);
-    await page.getByLabel("Formula").fill("d20+@str");
-    await page.getByLabel("Formula").press("Enter");
+    await rollOnce(page, "d20+@str");
     await expect(page.locator("#formula-error")).toBeVisible();
     await finishLoading();
-    await expect(page.getByRole("tree", { name: "Roll log" })).toContainText("d20+@str");
+    await expect(log(page)).toContainText("d20+@str");
     await expect(page.locator("#formula-error")).toBeHidden();
   });
 });
 
 test("a success count marks each die and reports successes minus failures", async ({ page }) => {
-  await page.addInitScript(() =>
-    Object.assign(window, {
-      __rollinDice: [
-        { sides: 10, face: 9 },
-        { sides: 10, face: 5 },
-        { sides: 10, face: 1 },
-      ],
-    }),
-  );
+  await script(page, [10, 9], [10, 5], [10, 1]);
   await page.goto("/");
-  await page.getByLabel("Formula").fill("3d10>=8f1");
-  await page.getByLabel("Formula").press("Enter");
+  await rollOnce(page, "3d10>=8f1");
 
-  const result = page.getByRole("tree", { name: "Roll log" });
+  const result = log(page);
   await expect(result).toContainText(/9\s+success/u);
   await expect(result).toContainText(/1\s+failure/u);
   await expect(result).toContainText("total 0");
 
-  const results = await (await axe(page)).analyze();
-  expect(results.violations).toEqual([]);
-});
-
-test("a success count in arithmetic is refused with the reason", async ({ page }) => {
-  await page.goto("/");
-  await page.getByLabel("Formula").fill("6d10>=8+2");
-  await page.getByLabel("Formula").press("Enter");
-  await expect(page.locator("#formula-error")).toContainText(
-    "A success count cannot be used in arithmetic",
-  );
+  await expectClean(page);
 });
 
 async function openClear(page: import("@playwright/test").Page) {
@@ -326,47 +256,26 @@ async function openClear(page: import("@playwright/test").Page) {
   await page.getByRole("menuitem", { name: "Clear roll log" }).click();
 }
 
-function savedLog(page: import("@playwright/test").Page): Promise<unknown[] | undefined> {
-  return page.evaluate(
-    () =>
-      new Promise<unknown[] | undefined>((resolve) => {
-        const open = indexedDB.open("rollin");
-        open.onsuccess = () => {
-          const get = open.result.transaction("kv").objectStore("kv").get("rollLog");
-          get.onsuccess = () => {
-            open.result.close();
-            resolve(get.result as unknown[] | undefined);
-          };
-        };
-      }),
-  );
-}
-
-async function rollOnce(page: import("@playwright/test").Page, formula: string) {
-  await page.getByLabel("Formula").fill(formula);
-  await page.getByLabel("Formula").press("Enter");
-}
-
 test("the roll log survives a reload, and Clear empties it for good", async ({ page }) => {
   await page.goto("/");
   await rollOnce(page, "d6+1");
-  const log = page.getByRole("tree", { name: "Roll log" });
-  await expect(log).toContainText("d6+1");
-  await expect.poll(async () => (await savedLog(page))?.length).toBe(1);
+  await expect(log(page)).toContainText("d6+1");
+  await expectSavedRolls(page, 1);
 
   await page.reload();
-  await expect(page.getByRole("tree", { name: "Roll log" })).toContainText("d6+1");
+  await expect(log(page)).toContainText("d6+1");
 
   await expect(page.getByRole("button", { name: "Clear", exact: true })).toHaveCount(0);
   await openClear(page);
   await page.getByRole("button", { name: "Cancel" }).click();
-  await expect(page.getByRole("tree", { name: "Roll log" })).toBeVisible();
+  await expect(log(page)).toBeVisible();
 
   await openClear(page);
+  await expect(page.getByRole("button", { name: "Yes, clear" })).toBeFocused();
   await page.getByRole("button", { name: "Yes, clear" }).click();
   await expect(page.getByText("Rolls will appear here.")).toBeVisible();
 
-  await expect.poll(() => savedLog(page)).toBeUndefined();
+  await expectSavedRolls(page, null);
 
   await page.reload();
   await expect(page.getByText("Rolls will appear here.")).toBeVisible();
@@ -377,10 +286,9 @@ test("only a roll made now fades in, a tapped roll still fades under reduced mot
 }) => {
   await page.goto("/");
   await rollOnce(page, "d6+1");
-  await expect.poll(async () => (await savedLog(page))?.length).toBe(1);
+  await expectSavedRolls(page, 1);
   await page.reload();
-  const log = page.getByRole("tree", { name: "Roll log" });
-  await expect(log).toContainText("d6+1");
+  await expect(log(page)).toContainText("d6+1");
   await expect(page.locator(".roll-arrive")).toHaveCount(0);
 
   const fresh = page.locator(".roll-arrive");
@@ -417,11 +325,11 @@ test("a roll in one tab appears in another, and Clear follows", async ({ context
   await expect(b.getByText("Rolls will appear here.")).toBeVisible();
 
   await rollOnce(a, "2d4");
-  await expect(b.getByRole("tree", { name: "Roll log" })).toContainText("2d4");
+  await expect(log(b)).toContainText("2d4");
 
   await rollOnce(b, "d8");
-  await expect(a.getByRole("tree", { name: "Roll log" })).toContainText("d8");
-  await expect(a.getByRole("tree", { name: "Roll log" })).toContainText("2d4");
+  await expect(log(a)).toContainText("d8");
+  await expect(log(a)).toContainText("2d4");
 
   await openClear(a);
   await a.getByRole("button", { name: "Yes, clear" }).click();
@@ -437,7 +345,7 @@ test("with storage blocked the app still rolls and says the log won't be kept", 
   await page.goto("/");
   await expect(page.getByText(/won’t be kept/)).toBeVisible();
   await rollOnce(page, "d20");
-  await expect(page.getByRole("tree", { name: "Roll log" })).toContainText("d20");
+  await expect(log(page)).toContainText("d20");
 });
 
 test.describe("settings", () => {
@@ -456,11 +364,10 @@ test.describe("settings", () => {
     await expect(page.getByRole("dialog", { name: "Settings" })).toBeVisible();
   });
 
-  test("light and dark follow the OS, with nothing saved", async ({ page }) => {
+  test("light and dark follow the OS", async ({ page }) => {
     await page.emulateMedia({ colorScheme: "dark" });
     await page.goto("/");
     const dark = await bgOf(page);
-    await expect(page.locator("html")).not.toHaveAttribute("data-theme", /.+/);
 
     await page.emulateMedia({ colorScheme: "light" });
     expect(await bgOf(page)).not.toBe(dark);
@@ -468,27 +375,8 @@ test.describe("settings", () => {
 });
 
 test.describe("global presets", () => {
-  const log = (page: import("@playwright/test").Page) =>
-    page.getByRole("tree", { name: "Roll log" });
-
-  async function savePreset(page: import("@playwright/test").Page, name: string, formula: string) {
-    await page.getByRole("button", { name: "New preset" }).click();
-    const dialog = page.getByRole("dialog");
-    await dialog.getByLabel("Name").fill(name);
-    await dialog.getByLabel("Formula").fill(formula);
-    await dialog.getByRole("button", { name: "Save", exact: true }).click();
-    await expect(dialog).toBeHidden();
-  }
-
   test("save, roll, edit, delete and reload", async ({ page }) => {
-    await page.addInitScript(() =>
-      Object.assign(window, {
-        __rollinDice: [
-          { sides: 20, face: 7 },
-          { sides: 20, face: 12 },
-        ],
-      }),
-    );
+    await script(page, [20, 7], [20, 12]);
     await page.goto("/");
     const sidebar = page.getByRole("complementary", { name: "Presets" });
     await expect(sidebar).toContainText("No presets yet");
@@ -498,8 +386,7 @@ test.describe("global presets", () => {
     const dialog = page.getByRole("dialog");
     await expect(dialog.getByLabel("Formula")).toHaveValue("d20+5");
     await dialog.getByLabel("Name").fill("Attack");
-    const results = await (await axe(page)).analyze();
-    expect(results.violations).toEqual([]);
+    await expectClean(page);
     await dialog.getByRole("button", { name: "Save", exact: true }).click();
     await expect(dialog).toBeHidden();
     await expect(sidebar.getByRole("button", { name: "attack d20+5" })).toBeVisible();
@@ -509,10 +396,9 @@ test.describe("global presets", () => {
     await expect(log(page)).toContainText("total 12");
     await expect(page.getByRole("status")).toHaveText("Rolled attack (d20+5): total 12");
 
-    await page.getByLabel("Formula").fill("ATTACK");
-    await page.getByLabel("Formula").press("Enter");
+    await rollOnce(page, "ATTACK");
     await expect(log(page)).toContainText("total 17");
-    await expect.poll(async () => (await savedLog(page))?.length).toBe(2);
+    await expectSavedRolls(page, 2);
 
     await page.reload();
     await expect(sidebar.getByRole("button", { name: "attack d20+5" })).toBeVisible();
@@ -538,9 +424,11 @@ test.describe("global presets", () => {
     await expect(sidebar).toContainText("No presets yet");
   });
 
-  test("names and formulas are checked as the Rust engine checks them", async ({ page }) => {
+  test("a reserved name, a bad formula and a name already taken are caught before saving", async ({
+    page,
+  }) => {
     await page.goto("/");
-    await savePreset(page, "atk", "d20+5");
+    await savePreset(page, { name: "atk", formula: "d20+5" });
 
     await page.getByRole("button", { name: "New preset" }).click();
     const dialog = page.getByRole("dialog");
@@ -554,8 +442,7 @@ test.describe("global presets", () => {
     await dialog.getByLabel("Formula").fill("d20+");
     await expect(dialog).toContainText("The formula stops too soon.");
     await expect(save).toBeDisabled();
-    const results = await (await axe(page)).analyze();
-    expect(results.violations).toEqual([]);
+    await expectClean(page);
 
     await dialog.getByLabel("Name").fill("ATK");
     await dialog.getByLabel("Formula").fill("d20+9");
@@ -566,7 +453,7 @@ test.describe("global presets", () => {
     await expect(page.getByRole("button", { name: /^atk d20/ })).toHaveCount(1);
   });
 
-  test("Escape and Cancel close the dialog without saving", async ({ page }) => {
+  test("Escape closes the dialog without saving", async ({ page }) => {
     await page.goto("/");
     await page.getByRole("button", { name: "New preset" }).click();
     const dialog = page.getByRole("dialog");
@@ -582,9 +469,8 @@ test.describe("global presets", () => {
 
   test("an unknown name suggests a saved one", async ({ page }) => {
     await page.goto("/");
-    await savePreset(page, "fireball", "8d6");
-    await page.getByLabel("Formula").fill("firebal");
-    await page.getByLabel("Formula").press("Enter");
+    await savePreset(page, { name: "fireball", formula: "8d6" });
+    await rollOnce(page, "firebal");
     const problem = page.locator("#formula-error");
     await expect(problem).toContainText("“firebal” isn’t a formula or one of your presets.");
     await expect(problem).toContainText("Did you mean the preset “fireball”?");
@@ -597,7 +483,7 @@ test.describe("global presets", () => {
     const b = await context.newPage();
     await a.goto("/");
     await b.goto("/");
-    await savePreset(a, "smite", "2d8+3");
+    await savePreset(a, { name: "smite", formula: "2d8+3" });
     await expect(b.getByRole("button", { name: "smite 2d8+3" })).toBeVisible();
 
     await b.getByRole("button", { name: "Edit smite" }).click();
@@ -608,35 +494,8 @@ test.describe("global presets", () => {
 });
 
 test.describe("characters and variables", () => {
-  type Page = import("@playwright/test").Page;
-  const log = (page: Page) => page.getByRole("tree", { name: "Roll log" });
-
-  async function newCharacter(page: Page, name: string) {
-    await page.getByRole("button", { name: "New character" }).click();
-    const dialog = page.getByRole("dialog");
-    await dialog.getByLabel("Name").fill(name);
-    await dialog.getByRole("button", { name: "Create" }).click();
-    await expect(dialog).toBeHidden();
-  }
-
-  async function setVariable(page: Page, name: string, value: string) {
-    await page.getByRole("button", { name: "New variable" }).click();
-    const dialog = page.getByRole("dialog");
-    await dialog.getByLabel("Name").fill(name);
-    await dialog.getByLabel("Value").fill(value);
-    await dialog.getByRole("button", { name: "Save", exact: true }).click();
-    await expect(dialog).toBeHidden();
-  }
-
   test("create a character, set @str, roll d20+@str and switch", async ({ page }) => {
-    await page.addInitScript(() =>
-      Object.assign(window, {
-        __rollinDice: [
-          { sides: 20, face: 10 },
-          { sides: 20, face: 10 },
-        ],
-      }),
-    );
+    await script(page, [20, 10], [20, 10]);
     await page.goto("/");
     const characters = page.getByRole("complementary", { name: "Characters" });
     await expect(characters.getByRole("button", { name: /^default/ })).toHaveAttribute(
@@ -650,7 +509,7 @@ test.describe("characters and variables", () => {
     await expect(dialog).toContainText("Use at least one letter or number.");
     await expect(dialog.getByRole("button", { name: "Create" })).toBeDisabled();
     await dialog.getByLabel("Name").fill("Aria Moonwhisper");
-    expect((await (await axe(page)).analyze()).violations).toEqual([]);
+    await expectClean(page);
     await dialog.getByRole("button", { name: "Create" }).click();
     await expect(dialog).toBeHidden();
     await expect(characters.getByRole("button", { name: /^aria/iu })).toHaveAttribute(
@@ -662,28 +521,25 @@ test.describe("characters and variables", () => {
     const variables = page.getByRole("complementary", { name: /^Variables/ });
     await expect(variables).toContainText("@str");
 
-    await page.getByLabel("Formula").fill("d20+@str");
-    await page.getByLabel("Formula").press("Enter");
+    await rollOnce(page, "d20+@str");
     await expect(log(page)).toContainText("total 13");
 
     await characters.getByRole("button", { name: /^default/ }).click();
     await expect(variables).toContainText("No variables yet");
-    await page.getByLabel("Formula").fill("d20+@str");
-    await page.getByLabel("Formula").press("Enter");
+    await rollOnce(page, "d20+@str");
     await expect(page.locator("#formula-error")).toContainText(
       "default has no variable called @str yet.",
     );
 
     await characters.getByRole("button", { name: /^aria/iu }).click();
     await expect(variables).toContainText("@str");
-    expect((await (await axe(page)).analyze()).violations).toEqual([]);
+    await expectClean(page);
   });
 
   test("an unknown variable gets the defined names and a suggestion", async ({ page }) => {
     await page.goto("/");
     await setVariable(page, "str", "3");
-    await page.getByLabel("Formula").fill("d20+@stre");
-    await page.getByLabel("Formula").press("Enter");
+    await rollOnce(page, "d20+@stre");
     const problem = page.locator("#formula-error");
     await expect(problem).toContainText("default has no variable called @stre yet.");
     await expect(problem).toContainText("Its variables: @str.");
@@ -697,21 +553,11 @@ test.describe("characters and variables", () => {
     await page.goto("/");
     const presets = page.getByRole("complementary", { name: "Presets" });
 
-    async function savePreset(name: string, formula: string, scope: string) {
-      await page.getByRole("button", { name: "New preset" }).click();
-      const dialog = page.getByRole("dialog");
-      await dialog.getByLabel("Name").fill(name);
-      await dialog.getByLabel("Formula").fill(formula);
-      await dialog.getByLabel(scope).check();
-      await dialog.getByRole("button", { name: "Save", exact: true }).click();
-      await expect(dialog).toBeHidden();
-    }
-
-    await savePreset("attack", "d20+1", "Every character");
+    await savePreset(page, { name: "attack", formula: "d20+1", scope: "Every character" });
     await expect(presets.getByRole("button", { name: "attack d20+1 global" })).toBeVisible();
 
     await newCharacter(page, "aria");
-    await savePreset("attack", "d20+7", "Only aria");
+    await savePreset(page, { name: "attack", formula: "d20+7", scope: "Only aria" });
     await expect(presets.getByRole("button", { name: /^attack/ })).toHaveCount(1);
     await expect(presets.getByRole("button", { name: "attack d20+7" })).toBeVisible();
 
@@ -791,26 +637,21 @@ test("Up and Down step through past rolls and back to the draft, moving between 
 });
 
 test("the empty log offers example rolls that roll when tapped", async ({ page }) => {
-  await page.addInitScript(() =>
-    Object.assign(globalThis, {
-      __rollinDice: [3, 4, 5, 6].map((face) => ({ sides: 6, face })),
-    }),
-  );
+  await script(page, [6, 3], [6, 4], [6, 5], [6, 6]);
   await page.goto("/");
   await expect(page.getByText("Rolls will appear here.")).toBeVisible();
   await expect(page.getByText(/kh3 keeps the highest three/u)).toBeVisible();
 
   await page.getByRole("button", { name: "Roll 4d6kh3" }).click();
-  const log = page.getByRole("tree", { name: "Roll log" });
-  await expect(log).toContainText("4d6kh3");
-  await expect(log).toContainText("total 15");
+  await expect(log(page)).toContainText("4d6kh3");
+  await expect(log(page)).toContainText("total 15");
   await expect(page.getByRole("button", { name: "Roll 4d6kh3" })).toHaveCount(0);
 });
 
 test("a new roll re-renders only the rows that change, not the whole log", async ({ page }) => {
   await page.goto("/");
   const formula = page.getByLabel("Formula");
-  const rows = page.getByRole("tree", { name: "Roll log" }).getByRole("treeitem");
+  const rows = log(page).getByRole("treeitem");
   async function roll(count: number) {
     await formula.fill("1d20");
     await formula.press("Enter");

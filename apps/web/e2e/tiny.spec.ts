@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { axe } from "./axe";
+import { expectClean } from "./axe";
 import { expectNewestAboveFormulaBar, expectNoPageScroll, rollMany } from "./layout";
 
 test("the header fits: the character name shows and no shortcut hints crowd it", async ({
@@ -29,5 +29,5 @@ test("rolls stay visible above the bar, and axe passes", async ({ page }) => {
   await rollMany(page, 25);
   await expectNoPageScroll(page);
   await expectNewestAboveFormulaBar(page, "d20+25");
-  expect((await (await axe(page)).analyze()).violations).toEqual([]);
+  await expectClean(page);
 });

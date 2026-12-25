@@ -159,7 +159,7 @@ Presets resolve their variables **when rolled**, not when saved, so changing `st
 
 ## Characters
 
-There is always at least one character, and one is always active. A new browser starts with one called `default`, so plain use needs no setup.
+There is always at least one character, and one is always active. A new browser starts with one called `default`, plus a sample character, Mira, who is active and has variables and presets to try. Plain use needs no setup.
 
 ## Game systems
 

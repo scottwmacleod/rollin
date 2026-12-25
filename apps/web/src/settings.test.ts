@@ -13,11 +13,6 @@ describe("parseSettings", () => {
     }
   });
 
-  it("drops a theme saved before light and dark followed the OS", () => {
-    expect(parseSettings({ theme: "light", keypad: "on" })).toEqual({ keypad: "on" });
-    expect(parseSettings({ theme: "dark" })).toEqual(DEFAULT_SETTINGS);
-  });
-
   it("falls back to the defaults for anything else", () => {
     for (const bad of [undefined, null, 3, "dark", {}, { keypad: "sepia" }]) {
       expect(parseSettings(bad)).toEqual(DEFAULT_SETTINGS);

@@ -12,7 +12,6 @@ export type { GameSystem } from "./checks";
 export type { DieSource, Draw } from "./dice";
 export { scriptedDice } from "./dice";
 export { spanOf } from "./errors";
-export { MAX_INT } from "./limits";
 export { diceNodes } from "./nodes";
 export {
   checkFormula,

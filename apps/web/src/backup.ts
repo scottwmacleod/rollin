@@ -63,9 +63,7 @@ export type ParsedFile = Backup | PartialFile;
 
 type Json = Record<string, unknown>;
 
-export type Upgrades = Record<number, (file: Json) => Json>;
-
-const UPGRADES: Upgrades = {
+const UPGRADES: Record<number, (file: Json) => Json> = {
   1: (file) => ({ ...file, version: 2, kind: "full" }),
 };
 
@@ -73,11 +71,7 @@ export type ParseResult = { ok: true; backup: ParsedFile } | { ok: false; error:
 
 const fail = (error: string): ParseResult => ({ ok: false, error });
 
-export function parseBackup(
-  text: string,
-  current: number = CURRENT_VERSION,
-  upgrades: Upgrades = UPGRADES,
-): ParseResult {
+export function parseBackup(text: string): ParseResult {
   let file: unknown;
   try {
     file = JSON.parse(text);
@@ -91,14 +85,14 @@ export function parseBackup(
   if (typeof version !== "number" || !Number.isInteger(version) || version < 1) {
     return fail("That backup has no usable version number.");
   }
-  if (version > current) {
+  if (version > CURRENT_VERSION) {
     return fail(
-      `That backup is from a newer rollin (format ${version}); this one reads up to ${current}. Reload to get the latest rollin and try again.`,
+      `That backup is from a newer rollin (format ${version}); this one reads up to ${CURRENT_VERSION}. Reload to get the latest rollin and try again.`,
     );
   }
   let upgraded: Json = file;
-  while (version < current) {
-    const step = upgrades[version];
+  while (version < CURRENT_VERSION) {
+    const step = UPGRADES[version];
     if (step === undefined) return fail(`That backup’s format (${version}) isn’t supported.`);
     upgraded = step(upgraded);
     version += 1;
@@ -122,7 +116,7 @@ export function parseBackup(
       ok: true,
       backup: {
         format: BACKUP_FORMAT,
-        version: current,
+        version: CURRENT_VERSION,
         kind: "full",
         exportedAt,
         data: clean,
@@ -142,7 +136,7 @@ export function parseBackup(
       ok: true,
       backup: {
         format: BACKUP_FORMAT,
-        version: current,
+        version: CURRENT_VERSION,
         kind: "partial",
         exportedAt,
         data: partial,

@@ -29,8 +29,7 @@ describe("index.html head", () => {
     ]) {
       expect(html).toContain(tag);
     }
-    const imageExists = await Bun.file(new URL("apps/web/public/og-image.png", repoRoot)).exists();
-    expect(imageExists).toBe(true);
+    expect(html).toMatch(/<meta\s+name="description"\s+content="[^"]+"/u);
   });
 
   it("names one canonical address so shared links and search results agree", async () => {

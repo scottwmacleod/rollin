@@ -1,30 +1,27 @@
 import { expect, test } from "@playwright/test";
 
-import { axe } from "./axe";
+import { expectClean } from "./axe";
+import { script } from "./helpers";
+import { log } from "./layout";
 
 test("clearing the roll log can be undone", async ({ page }) => {
-  await page.addInitScript(() =>
-    Object.assign(globalThis, { __rollinDice: [{ sides: 20, face: 9 }] }),
-  );
+  await script(page, [20, 9]);
   await page.goto("/");
   const formula = page.getByRole("textbox", { name: "Formula" });
   await formula.fill("d20");
   await page.keyboard.press("Enter");
-  const log = page.getByRole("tree", { name: "Roll log" });
-  await expect(log).toContainText("9");
+  await expect(log(page)).toContainText("9");
 
   await page.getByRole("button", { name: "Roll log menu" }).click();
   await page.getByRole("menuitem", { name: "Clear roll log" }).click();
   await page.getByRole("button", { name: "Yes, clear" }).click();
-  await expect(log).toBeHidden();
+  await expect(log(page)).toBeHidden();
 
   const notice = page.getByRole("status").filter({ hasText: "Roll log cleared." });
   await expect(notice).toBeVisible();
-  const checker = await axe(page);
-  const results = await checker.analyze();
-  expect(results.violations).toEqual([]);
+  await expectClean(page);
   await notice.getByRole("button", { name: "Undo" }).click();
-  await expect(log).toContainText("9");
+  await expect(log(page)).toContainText("9");
   await expect(notice).toBeHidden();
 });
 

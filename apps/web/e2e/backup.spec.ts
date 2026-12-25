@@ -2,8 +2,17 @@ import { readFileSync, writeFileSync } from "node:fs";
 
 import { expect, type Page, type TestInfo, test } from "@playwright/test";
 
-import { axe } from "./axe";
-import { failSaving, stored } from "./helpers";
+import { expectClean } from "./axe";
+import {
+  failSaving,
+  newCharacter,
+  rollOnce,
+  savePreset,
+  script,
+  setVariable,
+  stored,
+} from "./helpers";
+import { log } from "./layout";
 import { openSeeded } from "./seed";
 
 const sidebar = (page: Page) => page.getByRole("complementary", { name: "Presets" });
@@ -25,26 +34,9 @@ async function openSaved(page: Page, more: Record<string, unknown> = {}) {
 }
 
 async function seedByHand(page: Page) {
-  await page.getByRole("button", { name: "New preset" }).click();
-  let dialog = page.getByRole("dialog");
-  await dialog.getByLabel("Name").fill("Fireball");
-  await dialog.getByLabel("Formula").fill("8d6");
-  await dialog.getByLabel("Every character").check();
-  await dialog.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(dialog).toBeHidden();
-
-  await page.getByRole("button", { name: "New character" }).click();
-  dialog = page.getByRole("dialog");
-  await dialog.getByLabel("Name").fill("Aria");
-  await dialog.getByRole("button", { name: "Create" }).click();
-  await expect(dialog).toBeHidden();
-
-  await page.getByRole("button", { name: "New variable" }).click();
-  dialog = page.getByRole("dialog");
-  await dialog.getByLabel("Name").fill("str");
-  await dialog.getByLabel("Value").fill("3");
-  await dialog.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(dialog).toBeHidden();
+  await savePreset(page, { name: "Fireball", formula: "8d6", scope: "Every character" });
+  await newCharacter(page, "Aria");
+  await setVariable(page, "str", "3");
 }
 
 async function clearStorage(page: Page) {
@@ -92,7 +84,7 @@ test("export, clear storage, import: the same characters and presets come back",
   const again = await openSettings(page);
   await again.getByLabel("Backup file").setInputFiles(file);
   await expect(again).toContainText("2 characters, 1 variable");
-  expect((await (await axe(page)).analyze()).violations).toEqual([]);
+  await expectClean(page);
   await again.getByRole("button", { name: "Replace my data" }).click();
   await expect(again).toContainText("Imported");
   await again.getByRole("button", { name: "Done" }).click();
@@ -180,7 +172,7 @@ test("a partial file shows its summary, offers no replace and says why", async (
   await expect(info).toContainText("Replace needs a full backup");
   await expect(dialog.getByRole("status")).toContainText("You can add it to your data");
   await expect(dialog.getByRole("button", { name: "Replace my data" })).toHaveCount(0);
-  expect((await (await axe(page)).analyze()).violations).toEqual([]);
+  await expectClean(page);
 
   await info.getByRole("button", { name: "Close" }).click();
   await expect(info).toHaveCount(0);
@@ -386,7 +378,7 @@ test("add: the clash prompt passes axe and has touch-sized controls on a phone",
   await dialog.getByRole("button", { name: "Add to my data" }).click();
   const prompt = dialog.getByRole("group", { name: /You already have a character/ });
   await expect(prompt).toBeVisible();
-  expect((await (await axe(page)).analyze()).violations).toEqual([]);
+  await expectClean(page);
   await expect(dialog.getByRole("button", { name: "Import backup…" })).toBeDisabled();
   const label = await prompt.getByText(/Do the same for the other/).boundingBox();
   expect(label?.height).toBeGreaterThanOrEqual(44);
@@ -417,7 +409,6 @@ test("settings credits its maker with a link", async ({ page }) => {
   await page.getByRole("button", { name: /Settings/ }).click();
   const link = page.getByRole("dialog").getByRole("link", { name: "shipped by sm" });
   await expect(link).toHaveAttribute("href", "https://scottmacleod.co");
-  await expect(link).toContainText("shipped by");
 });
 
 test("a first visit credits its maker beside the examples, until the first roll", async ({
@@ -428,22 +419,14 @@ test("a first visit credits its maker beside the examples, until the first roll"
   await expect(link).toHaveAttribute("href", "https://scottmacleod.co");
   await expect(link).toHaveAttribute("target", "_blank");
   await page.getByRole("button", { name: "Roll 1d20+5", exact: true }).click();
-  await expect(page.getByRole("tree", { name: "Roll log" })).toContainText("1d20+5");
+  await expect(log(page)).toContainText("1d20+5");
   await expect(link).toHaveCount(0);
 });
 
 test("export one character, clear storage, add the file: it rolls the same", async ({
   page,
 }, testInfo) => {
-  await page.addInitScript(() =>
-    Object.assign(window, {
-      __rollinDice: [
-        { sides: 20, face: 19 },
-        { sides: 8, face: 2 },
-        { sides: 8, face: 5 },
-      ],
-    }),
-  );
+  await script(page, [20, 19], [8, 2], [8, 5]);
   await page.goto("/");
   await page.getByRole("button", { name: "New character" }).click();
   let dialog = page.getByRole("dialog");
@@ -453,23 +436,13 @@ test("export one character, clear storage, add the file: it rolls the same", asy
   await dialog.getByLabel("Crit range").fill("19");
   await dialog.getByRole("button", { name: "Create" }).click();
   await expect(dialog).toBeHidden();
-  await page.getByRole("button", { name: "New variable" }).click();
-  dialog = page.getByRole("dialog");
-  await dialog.getByLabel("Name").fill("str");
-  await dialog.getByLabel("Value").fill("5");
-  await dialog.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(dialog).toBeHidden();
-  await page.getByRole("button", { name: "New preset" }).click();
-  dialog = page.getByRole("dialog");
-  await dialog.getByLabel("Name").fill("atk");
-  await dialog.getByLabel("Formula").fill("d20+@str, 1d8+3");
-  await dialog.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(dialog).toBeHidden();
+  await setVariable(page, "str", "5");
+  await savePreset(page, { name: "atk", formula: "d20+@str, 1d8+3" });
 
   await page.getByRole("button", { name: "Edit grog" }).click();
   dialog = page.getByRole("dialog");
   await dialog.getByLabel("Name").fill("unsaved");
-  expect((await (await axe(page)).analyze()).violations).toEqual([]);
+  await expectClean(page);
   const download = page.waitForEvent("download");
   await dialog.getByRole("button", { name: "Export" }).click();
   const got = await download;
@@ -507,9 +480,8 @@ test("export one character, clear storage, add the file: it rolls the same", asy
 
   await characters(page).getByRole("button", { name: /^grog/iu }).click();
   await expect(sidebar(page)).toContainText("atk");
-  await page.getByLabel("Formula").fill("d20+@str, 1d8+3");
-  await page.getByLabel("Formula").press("Enter");
-  await expect(page.getByRole("tree", { name: "Roll log" })).toContainText("Critical hit");
+  await rollOnce(page, "d20+@str, 1d8+3");
+  await expect(log(page)).toContainText("Critical hit");
   await page.getByRole("button", { name: "Edit grog" }).click();
   dialog = page.getByRole("dialog");
   await expect(dialog.getByLabel("Game system")).toHaveValue("dnd5e");

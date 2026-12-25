@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { axe } from "./axe";
+import { expectClean } from "./axe";
 
 test("formula help opens from the keyboard and puts an example in the box", async ({ page }) => {
   await page.goto("/");
@@ -11,9 +11,7 @@ test("formula help opens from the keyboard and puts an example in the box", asyn
   const help = page.getByRole("dialog", { name: "Formula help" });
   await expect(help).toBeVisible();
   await expect(help.getByRole("heading", { name: "Keep and drop" })).toBeVisible();
-  const checker = await axe(page);
-  const results = await checker.analyze();
-  expect(results.violations).toEqual([]);
+  await expectClean(page);
 
   await help.getByRole("button", { name: "Use 4d6kh3" }).click();
   await expect(help).toBeHidden();

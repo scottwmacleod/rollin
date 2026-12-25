@@ -15,10 +15,12 @@ async function loadingScreen(): Promise<string> {
   return html.slice(start, end);
 }
 
-function wordmarkPaths(markup: string): string[] {
-  return [...markup.matchAll(/fill="currentColor"\s+d="(?<path>M[^"]+)"/gu)].map(
-    (match) => match.groups?.path ?? "",
-  );
+function wordmark(markup: string): string[] {
+  const start = markup.indexOf("70 -714 2479 728");
+  const svg = markup.slice(markup.lastIndexOf("<svg", start), markup.indexOf("<rect", start));
+  return [
+    ...svg.matchAll(/\s(?:class(?:Name)?|viewBox|width|height|d)=\{?"?(?<value>[^"}]+)/gu),
+  ].map((match) => match.groups?.value ?? "");
 }
 
 describe("the loading screen in index.html", () => {
@@ -40,7 +42,7 @@ describe("the loading screen in index.html", () => {
   it("draws the same wordmark as the app, so nothing jumps when the app takes over", async () => {
     expect.hasAssertions();
     const [html, app] = await Promise.all([readText("index.html"), readText("src/App.tsx")]);
-    expect(wordmarkPaths(html)).toHaveLength(1);
-    expect(wordmarkPaths(html)).toStrictEqual(wordmarkPaths(app));
+    expect(wordmark(html)).toHaveLength(5);
+    expect(wordmark(html)).toStrictEqual(wordmark(app));
   });
 });

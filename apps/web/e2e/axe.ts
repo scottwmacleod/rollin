@@ -13,14 +13,9 @@ export async function settleAnimations(page: Page): Promise<void> {
   );
 }
 
-export async function axe(page: Page): Promise<AxeBuilder> {
+export async function expectClean(page: Page, where = "page"): Promise<void> {
   await settleAnimations(page);
-  return new AxeBuilder({ page });
-}
-
-export async function expectClean(page: Page, where: string): Promise<void> {
-  const builder = await axe(page);
-  const { violations } = await builder.analyze();
+  const { violations } = await new AxeBuilder({ page }).analyze();
   expect(
     violations.map(
       (v) => `${where}: ${v.id} (${v.impact}) ${v.nodes.map((n) => n.target).join(" ")}`,
