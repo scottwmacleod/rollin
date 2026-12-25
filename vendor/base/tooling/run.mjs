@@ -46,14 +46,6 @@ function filesOnDisk() {
   }
 }
 
-const installedBrowser = "/opt/pw-browsers/chromium";
-
-function browserPaths() {
-  if (!existsSync(installedBrowser)) return {};
-  const { PW_CHROMIUM_PATH = installedBrowser, PUPPETEER_EXECUTABLE_PATH = installedBrowser } = process.env;
-  return { PW_CHROMIUM_PATH, PUPPETEER_EXECUTABLE_PATH };
-}
-
 const SHOWN_LINES = 120;
 const NEEDED_BY_THE_REST = /\b(?:build|stage)\b/;
 
@@ -132,6 +124,8 @@ function runSteps(name, steps, env) {
     const output = step.startsWith("bun lint") ? newFindings(stdout) : stdout;
     const lines = output.trimEnd().split("\n");
     if (lines.length > SHOWN_LINES) console.log(`(${lines.length - SHOWN_LINES} earlier line(s) left out. Run the step on its own to see them.)`);
+    const failedTests = lines.slice(0, -SHOWN_LINES).filter((line) => line.startsWith("(fail)"));
+    if (failedTests.length > 0) console.log(failedTests.join("\n"));
     console.log(lines.slice(-SHOWN_LINES).map((line) => line.slice(0, 400)).join("\n"));
     if (NEEDED_BY_THE_REST.test(step)) break;
   }
@@ -142,7 +136,7 @@ function runSteps(name, steps, env) {
 function runScript(name, steps = scripts[`${name}:all`].split(" && ")) {
   const remembers = !process.env.CI && name === "check";
   const folder = pinnedBunFolder();
-  const env = { ...process.env, ...browserPaths(), PATH: [folder, resolve("node_modules/.bin"), process.env.PATH].filter(Boolean).join(delimiter) };
+  const env = { ...process.env, PATH: [folder, resolve("node_modules/.bin"), process.env.PATH].filter(Boolean).join(delimiter) };
   if (!process.env.CI && !process.env.SM_PUSHING && given.length === 0 && ["check", "lint"].includes(name)) tidy(env);
   const before = remembers ? filesOnDisk() : "";
   const status = runSteps(name, steps, env);

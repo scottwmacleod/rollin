@@ -15,7 +15,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 const root = path.join(import.meta.dir, "../../..");
 const nothing = "0".repeat(40);
-const inherited = ["CI", "GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE"];
+const inherited = ["CI", "GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "SM_PUSHING"];
 const cleanEnv = ["env", ...inherited.flatMap((name) => ["-u", name])];
 
 function run(cwd: string, command: string[], input = "") {
