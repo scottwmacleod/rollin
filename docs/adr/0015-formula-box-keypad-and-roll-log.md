@@ -14,7 +14,7 @@ Recorded on 2026-11-21 from the code comments they replace. The e2e specs in `ap
 
 **Typing redraws only the formula bar.** The formula text lives in `FormulaBar.tsx`, so a key press, caret move or keypad tap never redraws the characters or presets, however many are saved. It doesn't redraw the log either, except for the first key after a failed roll. `App.tsx` asks the bar for the text when it needs it, such as to start a new preset. The characters and presets are redrawn together when either's data changes, not on a roll or when a dialog opens. `apps/web/e2e/renders.spec.ts` counts the redraws (2026-12-25).
 
-**Command palette.** Plain typing searches presets, commands and characters; `@` searches only characters and `>` only commands. Characters and edit rows appear only once something is typed, so the first view stays short.
+**Command palette.** Plain typing searches presets, commands and characters; `@` searches only characters and `>` only commands. Characters and edit rows appear only once something is typed, so the first view stays short. The list's code loads while the browser is idle, and once it is in, `LoadedPalette.tsx` renders it directly: a `lazy` component suspends on its first render even when its code is ready, and React then holds the empty palette for up to 300 ms, which lost the first letters typed (2026-12-25).
 
 **Focus.** When a dialog closes, focus goes back to what opened it, or to the formula box if that's gone (a renamed or deleted preset's Edit button). A form dialog closes on Esc, not on a press outside it (#346, Modern Web Guidance `dialog`). Buttons, links and inputs draw a focus ring; roll log rows draw their own highlight instead.
 

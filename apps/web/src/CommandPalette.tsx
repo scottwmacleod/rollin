@@ -1,14 +1,11 @@
-import { lazy, Suspense, useState } from "react";
+import { Suspense, useState } from "react";
 
 import { HEADER_ICON_BUTTON, HeaderLabel, SearchIcon } from "./HeaderLabel";
+import { LoadedPalette } from "./LoadedPalette";
 import type { PaletteRow } from "./palette";
+import { retryPalette } from "./paletteChunk";
 import { useShortcutHint } from "./shortcuts";
 import { Button, Dialog, DialogBackdrop, DialogContent, DialogTitle, DialogTrigger } from "./ui";
-
-const PaletteResults = lazy(async () => {
-  const loaded = await import("./PaletteResults");
-  return { default: loaded.PaletteResults };
-});
 
 export function CommandPalette({
   rows,
@@ -30,7 +27,10 @@ export function CommandPalette({
     <Dialog
       open={open}
       onOpenChange={(next) => {
-        if (next) setQuery("");
+        if (next) {
+          setQuery("");
+          retryPalette();
+        }
         onOpenChange(next);
       }}
     >
@@ -48,7 +48,7 @@ export function CommandPalette({
       >
         <DialogTitle className="sr-only">Command palette</DialogTitle>
         <Suspense fallback={null}>
-          <PaletteResults rows={rows} query={query} onQueryChange={setQuery} onRun={onRun} />
+          <LoadedPalette rows={rows} query={query} onQueryChange={setQuery} onRun={onRun} />
         </Suspense>
       </DialogContent>
     </Dialog>
