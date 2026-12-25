@@ -2,6 +2,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 
 import { startPostHog } from "../../../vendor/base/tooling/analytics/sm-posthog.js";
+import { POSTHOG_OPTIONS } from "./analytics";
 import { App } from "./App";
 import { ErrorBoundary, UnexpectedErrors } from "./ErrorBoundary";
 
@@ -10,7 +11,7 @@ import "./index.css";
 startPostHog({
   token: "phc_rKDLfEFrPFjYd4botU7tS9oy4MsNPHbjwsGqTSr4GLB5",
   product: "rollin",
-  options: { mask_all_text: true, disable_surveys: true },
+  options: POSTHOG_OPTIONS,
 });
 
 const root = document.getElementById("root");
