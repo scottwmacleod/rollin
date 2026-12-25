@@ -1,10 +1,12 @@
-function loadPalette(): void {
-  void import("./PaletteResults");
+import { loadPalette } from "./paletteChunk";
+
+function load(): void {
+  void loadPalette();
 }
 
 function whenIdle(): void {
-  if ("requestIdleCallback" in globalThis) requestIdleCallback(loadPalette);
-  else setTimeout(loadPalette, 1);
+  if ("requestIdleCallback" in globalThis) requestIdleCallback(load);
+  else setTimeout(load, 1);
 }
 
 export function preloadPalette(): void {
