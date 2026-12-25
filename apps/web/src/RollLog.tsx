@@ -23,7 +23,14 @@ import {
   TreeItem,
   TreeItemLabel,
 } from "./ui";
+import { canDrawWhenIdle, useDrawWhenIdle } from "./useDrawWhenIdle";
 import { useScrollEdges } from "./useScrollEdges";
+
+declare module "react" {
+  interface CSSProperties {
+    "--log-row-rolls"?: number;
+  }
+}
 
 const RENDER_COUNT = "__rollinLogRenders";
 
@@ -48,7 +55,8 @@ function EntryRow({
     <TreeItem value={`entry-${entry.id}`}>
       <TreeItemLabel className="block py-space-3 outline-none data-[highlighted]:outline-2 data-[highlighted]:outline-offset-2">
         <span
-          className={`block${fresh ? " roll-arrive -mx-space-2 rounded-control bg-signal-ink/10 px-space-2 py-space-1" : ""}`}
+          style={{ "--log-row-rolls": "ok" in report ? report.ok.rolls.length : 1 }}
+          className={`block ${fresh ? "roll-arrive -mx-space-2 rounded-control bg-signal-ink/10 px-space-2 py-space-1" : "log-row"}`}
         >
           {"ok" in report && report.ok.preset !== null ? (
             <span className="block text-sm text-ink-muted">
@@ -145,6 +153,7 @@ export function RollLog({
   const stuck = useRef(true);
   const [away, setAway] = useState(false);
   useScrollEdges(scroller);
+  useDrawWhenIdle(content, entries);
   const count = entries.length;
 
   function onScroll() {
@@ -213,7 +222,11 @@ export function RollLog({
         data-roll-scroll=""
         className="scroll-fade min-h-0 flex-1 overflow-y-auto"
       >
-        <div ref={content} className="px-space-1 pt-space-1">
+        <div
+          ref={content}
+          data-draw-when-idle={canDrawWhenIdle ? "" : undefined}
+          className="px-space-1 pt-space-1"
+        >
           {count === 0 ? (
             emptyLog(onExample)
           ) : (

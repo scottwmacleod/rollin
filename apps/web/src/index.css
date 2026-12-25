@@ -233,6 +233,12 @@ button,
 .scroll-fade[data-edge-bottom] {
   --fade-bottom: 16px;
 }
+@supports (overflow-anchor: auto) {
+  [data-draw-when-idle] [role="treeitem"]:not(:focus) .log-row:not([data-drawn]) {
+    content-visibility: auto;
+    contain-intrinsic-block-size: auto calc(20px + 52px * var(--log-row-rolls));
+  }
+}
 
 @keyframes loading-blink {
   50% {
