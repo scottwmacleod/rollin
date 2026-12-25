@@ -250,6 +250,15 @@ button,
     contain-intrinsic-block-size: auto calc(20px + 52px * var(--log-row-rolls));
   }
 }
+@supports (overflow-clip-margin: 1px) {
+  [role="treeitem"]:not(:focus) {
+    contain: paint;
+    overflow-clip-margin: 10000px;
+  }
+  [role="treeitem"]:focus {
+    z-index: 1;
+  }
+}
 
 @keyframes loading-blink {
   50% {
