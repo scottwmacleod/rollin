@@ -21,8 +21,7 @@ const SAVED = {
 };
 
 async function openSaved(page: Page, more: Record<string, unknown> = {}) {
-  await openSeeded(page, { ...SAVED, ...more });
-  await expect(sidebar(page)).toContainText("fireball");
+  await openSeeded(page, { ...SAVED, ...more }, "fireball");
 }
 
 async function seedByHand(page: Page) {

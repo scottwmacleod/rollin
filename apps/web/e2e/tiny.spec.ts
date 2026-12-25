@@ -14,9 +14,7 @@ test("the header fits: the character name shows and no shortcut hints crowd it",
   await expectNoPageScroll(page);
 });
 
-test("the bottom bar fits: a usable field, and Save as preset is in the More menu", async ({
-  page,
-}) => {
+test("the bottom bar fits: a usable field, with Save as preset tucked away", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("group", { name: "Dice keypad" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Save as preset" })).toHaveCount(0);

@@ -62,15 +62,19 @@ async function expectControlBorders(page: Page, where: string) {
 }
 
 async function openPopulated(page: Page) {
-  await openSeeded(page, {
-    characters: {
-      active: "aria",
-      characters: [
-        { name: "default", vars: {}, presets: {} },
-        { name: "aria", title: "Aria", vars: { str: 3 }, presets: { attack: "d20+@str" } },
-      ],
+  await openSeeded(
+    page,
+    {
+      characters: {
+        active: "aria",
+        characters: [
+          { name: "default", vars: {}, presets: {} },
+          { name: "aria", title: "Aria", vars: { str: 3 }, presets: { attack: "d20+@str" } },
+        ],
+      },
     },
-  });
+    "attack",
+  );
   await page.getByLabel("Formula").fill("2d6+3");
   await page.getByLabel("Formula").press("Enter");
   await expect(log(page)).toContainText("2d6+3");

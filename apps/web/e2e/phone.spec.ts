@@ -217,12 +217,16 @@ test("after a roll the keypad starts a new formula, but a failed roll stays open
 test("the header gives the character its full name, with icon buttons beside it", async ({
   page,
 }) => {
-  await openSeeded(page, {
-    characters: {
-      active: "throkmaren",
-      characters: [{ name: "throkmaren", vars: {}, presets: {} }],
+  await openSeeded(
+    page,
+    {
+      characters: {
+        active: "throkmaren",
+        characters: [{ name: "throkmaren", vars: {}, presets: {} }],
+      },
     },
-  });
+    "throkmaren",
+  );
   const name = page.getByRole("button", { name: "Character: throkmaren" }).locator(".truncate");
   await expect(name).toHaveText("throkmaren");
   expect(await name.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);

@@ -13,7 +13,7 @@ export async function rollMany(page: Page, count: number) {
 }
 
 export async function openWithPresets(page: Page, count: number) {
-  await openSeeded(page, { globalPresets: numberedPresets(count) });
+  await openSeeded(page, { globalPresets: numberedPresets(count) }, "preset01");
 }
 
 export async function expectNoPageScroll(page: Page) {

@@ -169,12 +169,16 @@ test("a critical hit fills its total with the accent and keeps its label, in bot
   await page.addInitScript(() =>
     Object.assign(window, { __rollinDice: [{ sides: 20, face: 20 }] }),
   );
-  await openSeeded(page, {
-    characters: {
-      active: "aria",
-      characters: [{ name: "aria", vars: {}, presets: {}, system: "dnd5e" }],
+  await openSeeded(
+    page,
+    {
+      characters: {
+        active: "aria",
+        characters: [{ name: "aria", vars: {}, presets: {}, system: "dnd5e" }],
+      },
     },
-  });
+    "aria",
+  );
 
   await page.getByLabel("Formula").fill("d20+5 atk");
   await page.getByLabel("Formula").press("Enter");

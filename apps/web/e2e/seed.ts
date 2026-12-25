@@ -1,8 +1,13 @@
+import { expect } from "@playwright/test";
 import type { Page } from "@playwright/test";
 
 const ORIGIN = "http://127.0.0.1:4173";
 
-export async function openSeeded(page: Page, saved: Record<string, unknown>): Promise<void> {
+export async function openSeeded(
+  page: Page,
+  saved: Record<string, unknown>,
+  shownOnceLoaded: string,
+): Promise<void> {
   const state = {
     cookies: [],
     origins: [
@@ -29,6 +34,7 @@ export async function openSeeded(page: Page, saved: Record<string, unknown>): Pr
   await page.goto("about:blank");
   await page.context().setStorageState(state);
   await page.goto("/");
+  await expect(page.getByText(shownOnceLoaded).filter({ visible: true }).first()).toBeVisible();
 }
 
 export function numberedPresets(count: number): Record<string, string> {
