@@ -4,7 +4,7 @@ import { type FormEvent, useState } from "react";
 import { buildPartial, characterFilename, downloadBackup } from "./backup";
 import { nameProblem } from "./characterNames";
 import type { Roster, Rules } from "./characters";
-import { characterTitle, GAME_SYSTEMS, isCritRange } from "./characters";
+import { characterTitle, GAME_SYSTEMS, hasCritRange, isCritRange } from "./characters";
 import { FIELD, OVERLAY } from "./dialogStyles";
 import {
   Button,
@@ -19,6 +19,13 @@ import {
   FieldLabel,
   Input,
 } from "./ui";
+
+const SYSTEM_HELP: Record<GameSystem | "", string> = {
+  "": "Pick a game system to apply its crit rules.",
+  dnd5e:
+    "Under D&D 5e a natural 20 on an attack (a d20 roll with damage after it) is a critical hit and doubles the damage dice. Skill checks and saves never crit.",
+  pf2e: "Under Pathfinder 2e every damage roll also shows its critical hit total, twice the normal one. Use it when your attack is a critical success.",
+};
 
 export type CharacterDialogMode = { kind: "new" } | { kind: "edit"; name: string };
 
@@ -55,11 +62,12 @@ export function CharacterDialog({
   const title = name.trim();
   const problem = nameProblem(title, roster, editing);
   const crit = critText.trim() === "" ? 20 : Number(critText);
+  const showsCritRange = system !== "" && hasCritRange(system);
   const critProblem =
-    system !== "" && !isCritRange(crit) ? "crit range is a whole number from 2 to 20" : null;
+    showsCritRange && !isCritRange(crit) ? "crit range is a whole number from 2 to 20" : null;
   const rules: Rules = {
     ...(system === "" ? {} : { system }),
-    ...(system !== "" && crit < 20 ? { critRange: crit } : {}),
+    ...(showsCritRange && crit < 20 ? { critRange: crit } : {}),
   };
   const rulesChanged = rules.system !== existing?.system || rules.critRange !== existing?.critRange;
   const titleChanged = existing === undefined || title !== characterTitle(existing);
@@ -158,14 +166,10 @@ export function CharacterDialog({
                 </option>
               ))}
             </select>
-            <span className="text-sm text-ink-muted">
-              {system === ""
-                ? "Pick a game system to apply its crit rules."
-                : "Under D&D 5e a natural 20 on an attack (a d20 roll with damage after it) is a critical hit and doubles the damage dice. Skill checks and saves never crit."}
-            </span>
+            <span className="text-sm text-ink-muted">{SYSTEM_HELP[system]}</span>
           </div>
 
-          {system !== "" && (
+          {showsCritRange && (
             <Field
               name="critRange"
               invalid={critProblem === null ? undefined : true}

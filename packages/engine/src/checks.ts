@@ -2,7 +2,7 @@ import type { Arith, DiceTerm, Role, RollAst } from "./ast";
 import { hasDice } from "./ast";
 import type { Die, Node, Roll } from "./types";
 
-export type GameSystem = "dnd5e";
+export type GameSystem = "dnd5e" | "pf2e";
 
 export function d20Terms(expr: Arith): number {
   const { kind } = expr;
@@ -103,11 +103,23 @@ export interface CritRules {
   judge: (spec: RollAst, rolled: Roll, at: number) => void;
 }
 
+function pathfinderRules(rolls: Roll[]): CritRules {
+  return {
+    doubles: (spec) => spec.crit === true,
+    judge: (spec, rolled, at) => {
+      const current = rolls[at];
+      if (roleOf(spec) !== "damage" || rolled.kind === "count" || !current) return;
+      rolls[at] = { ...current, critTotal: rolled.total * 2 };
+    },
+  };
+}
+
 export function critRules(
   system: GameSystem | undefined,
   critRange: number,
   rolls: Roll[],
 ): CritRules {
+  if (system === "pf2e") return pathfinderRules(rolls);
   let pending: { at: number; verdict: "hit" | "miss" } | undefined;
   let attack: "hit" | "miss" | undefined;
   const role = (spec: RollAst): Role | undefined => (system ? roleOf(spec) : undefined);
