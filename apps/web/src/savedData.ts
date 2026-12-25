@@ -89,7 +89,7 @@ export function createSavedData(now = Date.now, firstVisit = DEFAULT_ROSTER): Sa
   function listen(opened: Storage): () => void {
     const stops = [
       opened.subscribe<unknown>(ROLL_LOG_KEY, (value) => {
-        update(() => ({ entries: cleanLog(value) }));
+        update((state) => ({ entries: cleanLog(value, state.entries) }));
       }),
       opened.subscribe<unknown>(SETTINGS_KEY, (value) => {
         update(() => ({ settings: parseSettings(value) }));

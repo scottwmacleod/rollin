@@ -73,6 +73,21 @@ describe("roll log entry check", () => {
     expect(cleanLog(undefined)).toEqual([]);
   });
 
+  it("cleanLog keeps the entry it already has when nothing in it changed", () => {
+    const known = [entry(1), entry(2)];
+    const cleaned = cleanLog(structuredClone([...known, entry(3)]), known);
+    expect(cleaned).toStrictEqual([...known, entry(3)]);
+    expect(cleaned[0]).toBe(known[0]);
+    expect(cleaned[1]).toBe(known[1]);
+  });
+
+  it("cleanLog takes the new entry when an id comes back with other dice", () => {
+    const old = { id: 2, input: "d20", report: { ok: { kind: "rolls", rolls: [{ total: 4 }] } } };
+    const next = { ...old, report: { ok: { kind: "rolls", rolls: [{ total: 5 }] } } };
+    expect(cleanLog([next], cleanLog([old]))).toStrictEqual<unknown>([next]);
+    expect(cleanLog([ok], cleanLog([old]))).toStrictEqual<unknown>([ok]);
+  });
+
   it("loadLog drops a saved bad entry", async () => {
     const storage = memoryStorage();
     await storage.set("rollLog", [{ id: 1, input: "d20" }, ok, "junk"]);
