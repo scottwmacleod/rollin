@@ -93,11 +93,16 @@ export async function closeStorage(page: Page, { cleared }: { cleared: boolean }
       apply: (start, self: IDBDatabase, args: Parameters<IDBDatabase["transaction"]>) => {
         database.transaction = transaction;
         self.close();
+        document.documentElement.dataset.storageClosed = "";
         if (isCleared) indexedDB.deleteDatabase("rollin");
         return Reflect.apply(start, self, args);
       },
     });
   }, cleared);
+}
+
+export async function appMetClosedStorage(page: Page): Promise<void> {
+  await expect(page.locator("html[data-storage-closed]")).toBeAttached();
 }
 
 export async function expectSavedRolls(page: Page, count: number | null): Promise<void> {
