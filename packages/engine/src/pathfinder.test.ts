@@ -51,6 +51,12 @@ describe("pathfinder 2e damage", () => {
     expect(attack?.critTotal).toBeUndefined();
   });
 
+  it("treats a roll marked crit as damage and doesn't double its dice", () => {
+    const [marked] = rolls(roll("1d8+4 crit", scriptedDice(draws([8, 5])), pf2e));
+    expect(marked).toMatchObject({ total: 9, critTotal: 18 });
+    expect(marked?.doubled).toBeUndefined();
+  });
+
   it("leaves damage alone under D&D 5e", () => {
     const report = roll("2d6+4", scriptedDice(draws([6, 3], [6, 5])), {
       character: { name: "aria", system: "dnd5e" },

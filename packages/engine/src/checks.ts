@@ -105,10 +105,11 @@ export interface CritRules {
 
 function pathfinderRules(rolls: Roll[]): CritRules {
   return {
-    doubles: (spec) => spec.crit === true,
+    doubles: () => false,
     judge: (spec, rolled, at) => {
       const current = rolls[at];
-      if (roleOf(spec) !== "damage" || rolled.kind === "count" || !current) return;
+      const damage = spec.crit === true || roleOf(spec) === "damage";
+      if (!damage || rolled.kind === "count" || !current) return;
       rolls[at] = { ...current, critTotal: rolled.total * 2 };
     },
   };
