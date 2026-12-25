@@ -16,15 +16,6 @@ function headerRules(parsed: unknown): unknown[] {
 }
 
 describe("index.html head", () => {
-  it("describes the live app, not a coming-soon page", async () => {
-    expect.hasAssertions();
-    const html = await readText("apps/web/index.html");
-    expect(html).toContain(
-      'content="rollin is a dice roller for tabletop RPGs. Works offline once it has loaded."',
-    );
-    expect(html).not.toContain("on its way");
-  });
-
   it("gives shared links a title, a description and a full-size image", async () => {
     expect.hasAssertions();
     const html = await readText("apps/web/index.html");

@@ -77,13 +77,16 @@ export function BackupSection({
   };
   const promptAt = asking?.at;
 
-  const refocus = useRef(false);
+  const [focusTo, setFocusTo] = useState<{ target: HTMLElement | null } | null>(null);
   useEffect(() => {
-    if (refocus.current && asking === null) {
-      refocus.current = false;
-      importButton.current?.focus();
-    }
-  });
+    focusTo?.target?.focus();
+  }, [focusTo]);
+
+  function endAdd() {
+    setAsking(null);
+    setPending(null);
+    setFocusTo({ target: importButton.current });
+  }
 
   useEffect(() => {
     if (promptAt !== undefined) prompt.current?.querySelector("button")?.focus();
@@ -140,9 +143,7 @@ export function BackupSection({
       );
     }
     hold(false);
-    refocus.current = true;
-    setAsking(null);
-    setPending(null);
+    endAdd();
   }
 
   async function startAdd() {
@@ -179,10 +180,8 @@ export function BackupSection({
 
   function cancelAdd() {
     if (busyRef.current) return;
-    setAsking(null);
-    setPending(null);
     setMessage("Cancelled. Nothing was changed.");
-    refocus.current = true;
+    endAdd();
   }
 
   const clash = asking?.clashes[asking.at];
