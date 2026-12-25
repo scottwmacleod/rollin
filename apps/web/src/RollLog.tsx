@@ -220,12 +220,12 @@ export function RollLog({
         ref={scroller}
         onScroll={onScroll}
         data-roll-scroll=""
-        className="scroll-fade min-h-0 flex-1 overflow-y-auto"
+        className="scroll-fade flex min-h-0 flex-1 flex-col overflow-y-auto"
       >
         <div
           ref={content}
           data-draw-when-idle={canDrawWhenIdle ? "" : undefined}
-          className="px-space-1 pt-space-1"
+          className={`shrink-0 px-space-1 pt-space-1 ${count > 0 ? "max-md:mt-auto" : ""}`}
         >
           {count === 0 ? (
             emptyLog(onExample)

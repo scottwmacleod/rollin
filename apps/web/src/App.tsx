@@ -57,7 +57,7 @@ import {
 } from "./ui";
 import type { Undo } from "./undo";
 import { changeUndoably, UNDO_WINDOW_MS } from "./undo";
-import { SMALL, TOUCH, useMedia, WIDE } from "./useMedia";
+import { SIDEWAYS_PHONE, SMALL, TOUCH, useMedia, WIDE } from "./useMedia";
 import { useSavedData } from "./useSavedData";
 import { useScrollEdges } from "./useScrollEdges";
 import { VariableDialog } from "./VariableDialog";
@@ -85,7 +85,11 @@ export function App() {
   useScrollEdges(sidebar, wide);
   const touch = useMedia(TOUCH);
   const small = useMedia(SMALL);
-  const keypadOn = settings.keypad === "on" || (settings.keypad === "auto" && touch);
+  const sideways = useMedia(SIDEWAYS_PHONE);
+  const [sidewaysKeypad, setSidewaysKeypad] = useState(false);
+  const keypadOn = sideways
+    ? sidewaysKeypad
+    : settings.keypad === "on" || (settings.keypad === "auto" && touch);
   const acting = roster === null ? null : activeCharacter(roster);
   const shownFailure =
     failure !== null && (failure.character === null || failure.character === acting?.name)
@@ -544,7 +548,7 @@ export function App() {
             entries={entries}
             treeRef={log}
             rolled={rolled}
-            compact={saveInMenu}
+            compact={saveInMenu || (sideways && keypadOn)}
             presets={wide ? "sidebar" : "menu"}
             onEscape={() => input.current?.focus()}
             onExample={(text) => {
@@ -596,7 +600,9 @@ export function App() {
         </div>
       </div>
 
-      {!wide && <div className="mx-auto w-full max-w-5xl shrink-0 px-space-4">{chips}</div>}
+      {!wide && !(sideways && keypadOn) && (
+        <div className="mx-auto w-full max-w-5xl shrink-0 px-space-4">{chips}</div>
+      )}
 
       <FormulaBar
         ref={formulaBar}
@@ -615,7 +621,10 @@ export function App() {
         }}
         onRoll={rollLine}
         onLeave={focusLog}
-        onKeypad={() => changeSettings({ ...settings, keypad: keypadOn ? "off" : "on" })}
+        onKeypad={() => {
+          if (sideways) setSidewaysKeypad(!keypadOn);
+          else changeSettings({ ...settings, keypad: keypadOn ? "off" : "on" });
+        }}
         onSave={newPreset}
         onClear={startClear}
       />

@@ -38,3 +38,10 @@ export async function expectNewestAboveFormulaBar(page: Page, formula: string) {
   expect(box.y + box.height).toBeLessThanOrEqual(bar.y + 1);
   expect(box.y).toBeGreaterThanOrEqual(0);
 }
+
+export async function gapUnderLog(page: Page): Promise<number> {
+  const entry = await log(page).getByRole("treeitem").last().boundingBox();
+  const chips = await page.getByRole("list", { name: "Preset shortcuts" }).boundingBox();
+  if (!entry || !chips) return Number.POSITIVE_INFINITY;
+  return Math.abs(chips.y - (entry.y + entry.height));
+}

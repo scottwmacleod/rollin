@@ -6,6 +6,7 @@ import { rollOnce, script } from "./helpers";
 import {
   expectNewestAboveFormulaBar,
   expectNoPageScroll,
+  gapUnderLog,
   log,
   openWithPresets,
   rollMany,
@@ -351,4 +352,53 @@ test.describe("swipe left to close the slide-over", () => {
     await page.keyboard.press("Escape");
     await expect(sheet).toHaveCount(0);
   });
+});
+
+test("a short roll log sits just above the preset buttons, and a long one still scrolls", async ({
+  page,
+}) => {
+  await openWithPresets(page, 3);
+  await rollOnce(page, "d6");
+  await expect(async () => {
+    expect(await gapUnderLog(page)).toBeLessThanOrEqual(8);
+  }).toPass({ timeout: 5000 });
+  await rollMany(page, 8);
+  await expect(async () => {
+    expect(await gapUnderLog(page)).toBeLessThanOrEqual(8);
+  }).toPass({ timeout: 5000 });
+  await page.locator("[data-roll-scroll]").evaluate((el) => {
+    el.scrollTo({ top: 0 });
+  });
+  await expect(log(page).getByRole("treeitem").first()).toBeInViewport({ ratio: 1 });
+});
+
+function hidesKeypadSideways(phone: string, width: number, height: number): void {
+  test(`${phone} held sideways hides the keypad until asked, and keeps the upright setting`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    await openWithPresets(page, 3);
+    const pad = page.getByRole("group", { name: "Dice keypad" });
+    const toggle = page.getByRole("button", { name: "Keypad" });
+    await rollOnce(page, "d6");
+    await expect(pad).toHaveCount(0);
+    await expect(log(page).getByRole("treeitem").last()).toBeInViewport({ ratio: 1 });
+
+    await toggle.tap();
+    await expect(pad.getByRole("button", { name: "Roll", exact: true })).toBeInViewport({
+      ratio: 1,
+    });
+    await expect(page.getByRole("heading", { name: "Roll log" })).toBeHidden();
+    await expectNoPageScroll(page);
+    await toggle.tap();
+    await expect(pad).toHaveCount(0);
+
+    await page.setViewportSize({ width: 390, height: 664 });
+    await expect(pad).toBeVisible();
+  });
+}
+
+test.describe("held sideways", () => {
+  hidesKeypadSideways("a small phone", 667, 325);
+  hidesKeypadSideways("a large phone", 814, 370);
 });

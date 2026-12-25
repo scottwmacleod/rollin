@@ -440,7 +440,7 @@
       "count": 1
     },
     "typescript/no-confusing-void-expression": {
-      "count": 6
+      "count": 5
     },
     "unicorn/prefer-at": {
       "count": 1
