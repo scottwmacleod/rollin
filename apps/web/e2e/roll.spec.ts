@@ -377,6 +377,39 @@ test("a roll in one tab appears in another, and Clear follows", async ({ context
   await expect(b.getByText("Rolls will appear here.")).toBeVisible();
 });
 
+test("a roll in another tab redraws only its own row, and Clear and Undo follow", async ({
+  context,
+}) => {
+  const a = await context.newPage();
+  const b = await context.newPage();
+  await a.goto("/");
+  await b.goto("/");
+  await expect(b.getByText("Rolls will appear here.")).toBeVisible();
+  const rows = log(b).getByRole("treeitem");
+  await rollOnce(a, "d2");
+  await rollOnce(a, "d4");
+  await rollOnce(a, "d6");
+  await rollOnce(a, "d8");
+  await rollOnce(a, "d10");
+  await rollOnce(a, "d12");
+  await expect(rows).toHaveCount(6);
+
+  await b.evaluate(() => Reflect.set(globalThis, "__rollinLogRenders", 0));
+  await rollOnce(a, "d20");
+  await expect(rows).toHaveCount(7);
+  await expect(rows.last()).toContainText("d20");
+  const renders = await b.evaluate(() => Number(Reflect.get(globalThis, "__rollinLogRenders")));
+  expect(renders).toBeGreaterThan(0);
+  expect(renders).toBeLessThan(5);
+
+  await openClear(a);
+  await a.getByRole("button", { name: "Yes, clear" }).click();
+  await expect(rows).toHaveCount(0);
+  await a.getByRole("button", { name: "Undo" }).click();
+  await expect(rows).toHaveCount(7);
+  await expect(rows.first()).toContainText("d2");
+});
+
 test("rolls are still saved after the browser closes the storage", async ({ page }) => {
   await page.goto("/");
   await rollOnce(page, "1d20");

@@ -1,3 +1,4 @@
+import { roll } from "@rollin/engine";
 import { describe, expect, it } from "vitest";
 
 import type { Entry } from "./Result";
@@ -5,6 +6,7 @@ import {
   addEntry,
   cleanLog,
   isEntry,
+  keepSame,
   loadLog,
   MAX_ENTRIES,
   mergeLoaded,
@@ -91,6 +93,19 @@ describe("adding rolls to the log", () => {
     const log = updaters.reduce((current, update) => update(current), [entry(1)]);
     expect(log.map((e) => e.id)).toEqual([1, 2, 3]);
     expect(log.map((e) => e.input)).toEqual(["d6", "d20", "d6"]);
+  });
+
+  it("keeps the entries on show that another tab's log also holds", () => {
+    const shown = [entry(1), entry(2)];
+    const kept = keepSame(shown, [entry(2), entry(3)]);
+    expect(kept).toStrictEqual([entry(2), entry(3)]);
+    expect(kept[0]).toBe(shown[1]);
+  });
+
+  it("takes another tab's roll over one on show that has the same id", () => {
+    const mine = { id: 1, input: "d6", report: roll("d6", () => 2) };
+    const theirs = { id: 1, input: "d6", report: roll("d6", () => 5) };
+    expect(keepSame([mine], [theirs])).toStrictEqual([theirs]);
   });
 
   it("puts rolls made before the load after the saved ones", () => {
