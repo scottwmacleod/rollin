@@ -27,7 +27,6 @@ interface Case {
 
 interface Area {
   area: string;
-  format_version: number;
   cases: Case[];
 }
 
@@ -63,7 +62,7 @@ const json = (value: unknown): unknown => JSON.parse(JSON.stringify(value));
 
 describe("the fixtures stay whole", () => {
   test("the fixtures hold a real number of cases", () => {
-    expect(areas.flatMap((a) => a.cases).length).toBeGreaterThan(50);
+    expect(areas.flatMap((a) => a.cases).length).toBeGreaterThanOrEqual(299);
   });
 });
 

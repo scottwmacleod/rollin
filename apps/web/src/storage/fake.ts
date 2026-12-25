@@ -1,3 +1,6 @@
+import type { Roster } from "../characters";
+import { createSavedData } from "../savedData";
+import type { SavedData } from "../savedData";
 import { memoryStorage } from "./memory";
 import type { Storage } from "./types";
 
@@ -81,4 +84,17 @@ export function opened(
     await settle();
     return { storage, kept };
   };
+}
+
+export async function startedWith(
+  initial: Record<string, unknown> = {},
+  now?: () => number,
+  firstVisit?: Roster,
+): Promise<{ fake: FakeStorage; saved: SavedData }> {
+  const fake = await fakeStorage(initial);
+  const saved = createSavedData(now, firstVisit);
+  saved.start(opened(fake.storage));
+  await settle();
+  await settle();
+  return { fake, saved };
 }

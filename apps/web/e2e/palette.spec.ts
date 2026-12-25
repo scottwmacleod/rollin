@@ -1,13 +1,13 @@
 import { expect, test } from "@playwright/test";
 
-import { axe } from "./axe";
-
-const log = (page: import("@playwright/test").Page) => page.getByRole("tree", { name: "Roll log" });
+import { expectClean } from "./axe";
+import { script } from "./helpers";
+import { log } from "./layout";
 
 test("a whole session runs from the keyboard, with the palette and completion", async ({
   page,
 }) => {
-  await page.addInitScript(() => Object.assign(window, { __rollinDice: [{ sides: 20, face: 9 }] }));
+  await script(page, [20, 9]);
   await page.goto("/");
   const formula = page.getByRole("textbox", { name: "Formula" });
   await expect(formula).toBeFocused();
@@ -17,8 +17,7 @@ test("a whole session runs from the keyboard, with the palette and completion", 
   await expect(palette).toBeVisible();
   const search = palette.getByRole("combobox");
   await expect(search).toBeFocused();
-  const results = await (await axe(page)).analyze();
-  expect(results.violations).toEqual([]);
+  await expectClean(page);
   await page.keyboard.press("Escape");
   await expect(palette).toBeHidden();
   await expect(formula).toBeFocused();
@@ -43,7 +42,7 @@ test("a whole session runs from the keyboard, with the palette and completion", 
   await formula.fill("d20+@s");
   const list = page.getByRole("listbox", { name: "Completions" });
   await expect(list.getByRole("option")).toHaveText(["@str"]);
-  await expect(await (await axe(page)).analyze()).toHaveProperty("violations", []);
+  await expectClean(page);
   await page.keyboard.press("Tab");
   await expect(formula).toHaveValue("d20+@str");
   await expect(list).toBeHidden();

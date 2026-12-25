@@ -22,16 +22,3 @@ Closes #
 <!-- product -->
 
 <!-- rollin: first PR here? See CONTRIBUTING.md. For anything bigger than a small fix, please open or find an issue first. -->
-
-## Kind of change
-
-<!-- Tick one. A maintainer applies the matching label, which decides where this lands in the release notes. -->
-- [ ] `enhancement`: something new for users
-- [ ] `bug`: fixes wrong behaviour
-- [ ] `internal`: tests, docs, tooling or refactoring, with no user-visible change
-
-## CI / release config impact
-
-<!-- Does this touch .github/workflows, release, publish, or secrets config? -->
-- [ ] No
-- [ ] Yes: <!-- what changed -->

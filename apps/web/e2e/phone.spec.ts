@@ -1,25 +1,19 @@
 import { expect, test } from "@playwright/test";
 import type { Locator } from "@playwright/test";
 
-import { axe } from "./axe";
+import { expectClean } from "./axe";
+import { rollOnce, script } from "./helpers";
 import {
   expectNewestAboveFormulaBar,
   expectNoPageScroll,
   log,
-  rollMany,
   openWithPresets,
+  rollMany,
 } from "./layout";
 import { openSeeded } from "./seed";
 
 test("the keypad builds a formula by tapping and rolls it", async ({ page }) => {
-  await page.addInitScript(() =>
-    Object.assign(window, {
-      __rollinDice: [
-        { sides: 6, face: 4 },
-        { sides: 6, face: 5 },
-      ],
-    }),
-  );
+  await script(page, [6, 4], [6, 5]);
   await page.goto("/");
   const pad = page.getByRole("group", { name: "Dice keypad" });
   await pad.getByRole("button", { name: "2", exact: true }).tap();
@@ -32,8 +26,7 @@ test("the keypad builds a formula by tapping and rolls it", async ({ page }) => 
   await expect(log(page)).toContainText("total 12");
   await expectNewestAboveFormulaBar(page, "2d6+3");
 
-  const results = await (await axe(page)).analyze();
-  expect(results.violations).toEqual([]);
+  await expectClean(page);
 });
 
 test("the keypad writes keep-highest and a second roll, and mixes with free typing", async ({
@@ -96,9 +89,10 @@ test("no shortcut hints show on a touch screen, however wide", async ({ page }) 
   await expect(page.getByRole("button", { name: "Settings" })).not.toContainText(/⌘|Ctrl/);
 });
 
-test("Save as preset is in a menu beside the formula field and opens the dialog filled in", async ({
+test("a preset chip rolls in one tap, with no sideways scrolling, double-tap zoom or small targets", async ({
   page,
 }) => {
+  await script(page, [20, 7]);
   await page.goto("/");
   await page.getByLabel("Formula").fill("d20+5");
   await expect(page.getByRole("button", { name: "Save as preset" })).toHaveCount(0);
@@ -108,17 +102,6 @@ test("Save as preset is in a menu beside the formula field and opens the dialog 
   await item.tap();
   const dialog = page.getByRole("dialog");
   await expect(dialog.getByLabel("Formula")).toHaveValue("d20+5");
-});
-
-test("a preset chip rolls in one tap, with no sideways scrolling, double-tap zoom or small targets", async ({
-  page,
-}) => {
-  await page.addInitScript(() => Object.assign(window, { __rollinDice: [{ sides: 20, face: 7 }] }));
-  await page.goto("/");
-  await page.getByLabel("Formula").fill("d20+5");
-  await page.getByRole("button", { name: "More" }).tap();
-  await page.getByRole("menuitem", { name: "Save as preset" }).tap();
-  const dialog = page.getByRole("dialog");
   await dialog.getByLabel("Name").fill("Attack");
   await dialog.getByRole("button", { name: "Save", exact: true }).tap();
   await expect(dialog).toBeHidden();
@@ -155,14 +138,12 @@ test("a preset chip rolls in one tap, with no sideways scrolling, double-tap zoo
   );
   expect(small).toEqual([]);
 
-  const results = await (await axe(page)).analyze();
-  expect(results.violations).toEqual([]);
+  await expectClean(page);
 });
 
 test("Clear is in the More menu on a phone, and asks first", async ({ page }) => {
   await page.goto("/");
-  await page.getByLabel("Formula").fill("d6");
-  await page.getByLabel("Formula").press("Enter");
+  await rollOnce(page, "d6");
   await page.getByRole("button", { name: "More" }).tap();
   const item = page.getByRole("menuitem", { name: "Clear roll log" });
   await expect.poll(async () => (await item.boundingBox())?.height).toBeGreaterThanOrEqual(44);
@@ -175,16 +156,7 @@ test("Clear is in the More menu on a phone, and asks first", async ({ page }) =>
 test("after a roll the keypad starts a new formula, but a failed roll stays open to fix", async ({
   page,
 }) => {
-  await page.addInitScript(() =>
-    Object.assign(window, {
-      __rollinDice: [
-        { sides: 6, face: 4 },
-        { sides: 6, face: 2 },
-        { sides: 6, face: 5 },
-        { sides: 6, face: 1 },
-      ],
-    }),
-  );
+  await script(page, [6, 4], [6, 2], [6, 5], [6, 3]);
   await page.goto("/");
   const pad = page.getByRole("group", { name: "Dice keypad" });
   const formula = page.getByLabel("Formula");
@@ -195,7 +167,7 @@ test("after a roll the keypad starts a new formula, but a failed roll stays open
 
   await expect(formula).toHaveValue("2d6");
   await pad.getByRole("button", { name: "Roll", exact: true }).tap();
-  await expect(log(page)).toContainText("total 6");
+  await expect(log(page)).toContainText("total 8");
 
   await pad.getByRole("button", { name: "plus" }).tap();
   await expect(formula).toHaveValue("2d6+");
@@ -212,6 +184,11 @@ test("after a roll the keypad starts a new formula, but a failed roll stays open
   await pad.getByRole("button", { name: "1", exact: true }).tap();
   await expect(formula).toHaveValue("2d6+1");
   await expect(page.locator("#formula-error")).toHaveCount(0);
+
+  await pad.getByRole("button", { name: "Roll", exact: true }).tap();
+  await expect(log(page)).toContainText("total 6");
+  await pad.getByRole("button", { name: "3", exact: true }).tap();
+  await expect(formula).toHaveValue("3");
 });
 
 test("the header gives the character its full name, with icon buttons beside it", async ({
@@ -250,14 +227,9 @@ test("the formula field doesn't take focus on load, so no system keyboard covers
 });
 
 test("a one-group roll keeps its total on the dice's line", async ({ page }) => {
-  await page.addInitScript(() =>
-    Object.assign(window, {
-      __rollinDice: [3, 1, 6, 2, 5, 4, 6, 2].map((face) => ({ sides: 6, face })),
-    }),
-  );
+  await script(page, [6, 3], [6, 1], [6, 6], [6, 2], [6, 5], [6, 4], [6, 6], [6, 2]);
   await page.goto("/");
-  await page.getByLabel("Formula").fill("8d6");
-  await page.getByLabel("Formula").press("Enter");
+  await rollOnce(page, "8d6");
   const entry = log(page).getByRole("treeitem").first();
   await expect(entry).toContainText("total 29");
   const dice = await entry.locator("[data-term]").boundingBox();
@@ -277,14 +249,7 @@ async function offCentre(mark: Locator, total: Locator): Promise<number> {
 }
 
 test("the natural 20 badge and the crit total sit on the total's line", async ({ page }) => {
-  await page.addInitScript(() =>
-    Object.assign(globalThis, {
-      __rollinDice: [
-        { sides: 20, face: 20 },
-        { sides: 8, face: 5 },
-      ],
-    }),
-  );
+  await script(page, [20, 20], [8, 5]);
   await page.goto("/");
   await page.getByRole("button", { name: /^Character:/u }).tap();
   const sheet = page.getByRole("dialog", { name: "Characters and presets" });
@@ -296,8 +261,7 @@ test("the natural 20 badge and the crit total sit on the total's line", async ({
   await expect(dialog).toBeHidden();
   await expect(sheet).toBeHidden();
 
-  await page.getByLabel("Formula").fill("d20+7, 1d8+4");
-  await page.getByLabel("Formula").press("Enter");
+  await rollOnce(page, "d20+7, 1d8+4");
   const totals = log(page).locator("[data-total]");
   await expect(totals).toHaveCount(2);
   const [badge, crit] = await Promise.all([

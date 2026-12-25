@@ -32,10 +32,9 @@ export async function expectNewestAboveFormulaBar(page: Page, formula: string) {
   await expect(entry).toBeVisible();
   const box = await entry.boundingBox();
   const bar = await page.locator("form").boundingBox();
-  const frame = await log(page).boundingBox();
   expect(box).not.toBeNull();
   expect(bar).not.toBeNull();
-  if (!box || !bar || !frame) return;
+  if (!box || !bar) return;
   expect(box.y + box.height).toBeLessThanOrEqual(bar.y + 1);
   expect(box.y).toBeGreaterThanOrEqual(0);
 }

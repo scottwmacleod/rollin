@@ -1,50 +1,30 @@
 import { expect, test } from "@playwright/test";
 
 import { BUILD_COMMIT } from "./buildCommit";
+import { expectSavedRolls, rollOnce, script } from "./helpers";
+import { log } from "./layout";
 
 test.use({ serviceWorkers: "allow" });
-
-const dice = (faces: number[]) =>
-  Object.assign(window, { __rollinDice: faces.map((face) => ({ sides: 6, face })) });
 
 test("after one visit the app reloads and rolls with the network off, log included", async ({
   page,
   context,
 }) => {
-  await page.addInitScript(dice, [4, 5, 2, 3]);
+  await script(page, [6, 4], [6, 5], [6, 2], [6, 3]);
   await page.goto("/");
   await page.evaluate(() => navigator.serviceWorker.ready);
   await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
 
-  await page.getByLabel("Formula").fill("2d6");
-  await page.getByLabel("Formula").press("Enter");
-  const log = page.getByRole("tree", { name: "Roll log" });
-  await expect(log).toContainText("total 9");
-  await expect
-    .poll(() =>
-      page.evaluate(
-        () =>
-          new Promise<boolean>((resolve) => {
-            const open = indexedDB.open("rollin");
-            open.onsuccess = () => {
-              const get = open.result.transaction("kv").objectStore("kv").get("rollLog");
-              get.onsuccess = () => {
-                open.result.close();
-                resolve(get.result !== undefined);
-              };
-            };
-          }),
-      ),
-    )
-    .toBe(true);
+  await rollOnce(page, "2d6");
+  await expect(log(page)).toContainText("total 9");
+  await expectSavedRolls(page, 1);
 
   await context.setOffline(true);
   await page.reload();
-  await expect(log).toContainText("total 9");
+  await expect(log(page)).toContainText("total 9");
 
-  await page.getByLabel("Formula").fill("2d6");
-  await page.getByLabel("Formula").press("Enter");
-  await expect(log.getByRole("treeitem")).toHaveCount(2);
+  await rollOnce(page, "2d6");
+  await expect(log(page).getByRole("treeitem")).toHaveCount(2);
 });
 
 test("serves a web app manifest with installable icons", async ({ page, request }) => {

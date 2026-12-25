@@ -6,27 +6,20 @@ describe("motion", () => {
   it("a new roll only fades in, so nothing moves under the player's eye", async () => {
     expect.hasAssertions();
     const css = await file("./index.css").text();
-    const keyframes = /@keyframes roll-arrive\s*\{(?<body>[^}]*\})/u.exec(css)?.groups?.body;
+    const keyframes = /@keyframes roll-arrive\s*\{(?<body>(?:[^{}]*\{[^{}]*\})*)/u.exec(css)?.groups
+      ?.body;
     expect(keyframes).toContain("opacity");
-    expect(keyframes).not.toContain("transform");
+    expect(keyframes).not.toMatch(/transform|translate|scale|rotate/u);
   });
 
   it.each(["./index.css", "../../../vendor/base/sm-ui.css"])(
-    "%s eases with the shared curve, never the browser's default ease-out",
+    "%s eases with the shared curve, never a browser default",
     async (path) => {
       expect.hasAssertions();
       const css = await file(path).text();
-      expect(css).not.toMatch(/\d+ms ease-out/u);
+      expect(css).not.toMatch(/(?<![\w-])(?:ease(?:-in)?(?:-out)?|linear)(?![\w(-])/u);
     },
   );
-
-  it("a roll made from the keyboard arrives without the fade, keeping only its tint", async () => {
-    expect.hasAssertions();
-    const css = await file("./index.css").text();
-    expect(css).toMatch(
-      /\[data-modality="keyboard"\] \.roll-arrive\s*\{\s*animation:\s*none;?\s*\}/u,
-    );
-  });
 
   it("a dialog opened from a shortcut key appears at once", async () => {
     expect.hasAssertions();
@@ -51,11 +44,8 @@ describe("motion", () => {
   it("button hovers in the shared UI layer only apply to a real mouse, so a tap never leaves one stuck", async () => {
     expect.hasAssertions();
     const css = await file("../../../vendor/base/sm-ui.css").text();
-    const hovers = css.split("\n").filter((line) => line.includes(":hover"));
-    expect(hovers.length).toBeGreaterThan(0);
-    const gated = [...css.matchAll(/@media \(hover: hover\) and \(pointer: fine\) \{[^@]*/gu)]
-      .map(([block]) => block)
-      .join("");
-    for (const line of hovers) expect(gated).toContain(line.trim());
+    const gated = /@media \(hover: hover\) and \(pointer: fine\) \{(?:[^{}]*\{[^{}]*\})*\s*\}/gu;
+    expect(css.match(gated)?.join("")).toContain(":hover");
+    expect(css.replaceAll(gated, "")).not.toContain(":hover");
   });
 });

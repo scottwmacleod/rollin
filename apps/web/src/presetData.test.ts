@@ -1,33 +1,16 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import type { Roster } from "./characters";
 import { addCharacter, CHARACTERS_KEY, DEFAULT_ROSTER } from "./characters";
 import { PRESETS_KEY, presetSaved } from "./presets";
-import type { SavedData } from "./savedData";
-import { createSavedData } from "./savedData";
-import { fakeStorage, opened, settle } from "./storage/fake";
+import { startedWith } from "./storage/fake";
 
 const aria: Roster = {
   active: "aria",
   characters: [{ name: "aria", vars: {}, presets: { sneak: "3d6" } }],
 };
 
-const stops: (() => void)[] = [];
-
-async function startedWith(initial: Record<string, unknown>) {
-  const fake = await fakeStorage(initial);
-  const saved: SavedData = createSavedData();
-  stops.push(saved.start(opened(fake.storage)));
-  await settle();
-  await settle();
-  return { fake, saved };
-}
-
 describe("changing presets and characters together", () => {
-  afterEach(() => {
-    for (const stop of stops.splice(0)) stop();
-  });
-
   it("moves a global preset onto a character in both stores", async () => {
     expect.hasAssertions();
     const { fake, saved } = await startedWith({

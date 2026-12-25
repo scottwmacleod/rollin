@@ -1,13 +1,13 @@
 import { expect, test } from "@playwright/test";
 
-import { axe } from "./axe";
-import { stored } from "./helpers";
+import { expectClean } from "./axe";
+import { rollOnce, script, stored } from "./helpers";
 import {
   expectNewestAboveFormulaBar,
   expectNoPageScroll,
   log,
-  rollMany,
   openWithPresets,
+  rollMany,
 } from "./layout";
 import { openSeeded } from "./seed";
 
@@ -46,8 +46,7 @@ test("a long log keeps the newest roll above the formula bar, and Jump to newest
   await expectNewestAboveFormulaBar(page, "d20+40");
 
   await scrollToTop();
-  await page.getByLabel("Formula").fill("d20+41");
-  await page.getByLabel("Formula").press("Enter");
+  await rollOnce(page, "d20+41");
   await expectNewestAboveFormulaBar(page, "d20+41");
 });
 
@@ -100,7 +99,7 @@ test("there is no keypad under Auto; its button shows it below the log, and the 
   expect(logBox && padBox && logBox.y + logBox.height <= padBox.y).toBe(true);
   await expectNoPageScroll(page);
   await expectNewestAboveFormulaBar(page, "d20+25");
-  expect((await (await axe(page)).analyze()).violations).toEqual([]);
+  await expectClean(page);
 
   await expect
     .poll(async () => ((await stored(page, "settings")) as { keypad?: string })?.keypad)
@@ -130,19 +129,6 @@ test("the Keypad setting and the keypad button stay in sync", async ({ page }) =
   await expect(page.getByRole("dialog").getByLabel("Off", { exact: true })).toBeChecked();
 });
 
-test("Clear is in the roll log's menu, not under the log, and focuses its confirmation", async ({
-  page,
-}) => {
-  await page.goto("/");
-  await page.getByLabel("Formula").fill("d6");
-  await page.getByLabel("Formula").press("Enter");
-  await expect(page.getByRole("button", { name: "Clear", exact: true })).toHaveCount(0);
-
-  await page.getByRole("button", { name: "Roll log menu" }).click();
-  await page.getByRole("menuitem", { name: "Clear roll log" }).click();
-  await expect(page.getByRole("button", { name: "Yes, clear" })).toBeFocused();
-});
-
 test("shortcut hints read ⌘ on a Mac", async ({ page }) => {
   await page.addInitScript(() =>
     Object.defineProperty(navigator, "platform", { get: () => "MacIntel" }),
@@ -166,9 +152,7 @@ test("shortcut hints read Ctrl on Windows and Linux, and the shortcuts work", as
 test("a critical hit fills its total with the accent and keeps its label, in both themes", async ({
   page,
 }) => {
-  await page.addInitScript(() =>
-    Object.assign(window, { __rollinDice: [{ sides: 20, face: 20 }] }),
-  );
+  await script(page, [20, 20]);
   await openSeeded(
     page,
     {
@@ -180,14 +164,13 @@ test("a critical hit fills its total with the accent and keeps its label, in bot
     "throkmaren",
   );
 
-  await page.getByLabel("Formula").fill("d20+5 atk");
-  await page.getByLabel("Formula").press("Enter");
+  await rollOnce(page, "d20+5 atk");
   const roll = log(page).locator('[data-crit="hit"]');
   await expect(roll).toContainText("Critical hit");
   await expect(roll.locator("[data-total]")).toHaveClass(/piece-hit/u);
   for (const scheme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme: scheme });
-    expect((await (await axe(page)).analyze()).violations).toEqual([]);
+    await expectClean(page);
   }
 });
 

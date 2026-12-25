@@ -56,7 +56,6 @@ Add or update tests with your change. Fix the cause of a failure rather than ski
 1. Fork the repository and branch from `main`.
 2. Keep the change focused. One pull request should do one thing.
 3. Fill in the pull request template and link the issue with `Closes #123`.
-4. Tick the kind of change (`enhancement`, `bug` or `internal`). A maintainer applies the label, and the release notes group changes by it.
 
 CI on pull requests from forks needs a maintainer's approval before it runs. That is a security setting, so please be patient. A maintainer reviews each pull request and merges it once the checks pass. We squash-merge, so your branch history doesn't matter, but the pull request title becomes the commit message. Please make it a clear one-line summary.
 

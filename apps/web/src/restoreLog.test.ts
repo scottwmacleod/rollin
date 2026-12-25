@@ -1,31 +1,14 @@
 import { roll } from "@rollin/engine";
-import { afterEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import { ROLL_LOG_KEY } from "./rollLog.ts";
-import type { SavedData } from "./savedData";
-import { createSavedData } from "./savedData";
-import { fakeStorage, opened, settle } from "./storage/fake";
+import { settle, startedWith } from "./storage/fake";
 
 const report = roll("3", () => 1);
-const stops: (() => void)[] = [];
-
-async function startedEmpty() {
-  const fake = await fakeStorage({});
-  const saved: SavedData = createSavedData();
-  stops.push(saved.start(opened(fake.storage)));
-  await settle();
-  await settle();
-  return { fake, saved };
-}
-
 describe("putting a cleared roll log back", () => {
-  afterEach(() => {
-    for (const stop of stops.splice(0)) stop();
-  });
-
   it("restores the rolls and saves them again", async () => {
     expect.hasAssertions();
-    const { fake, saved } = await startedEmpty();
+    const { fake, saved } = await startedWith();
     saved.addRoll("3", report);
     saved.addRoll("3", report);
     await settle();
@@ -40,7 +23,7 @@ describe("putting a cleared roll log back", () => {
 
   it("puts the cleared rolls back ahead of rolls made since", async () => {
     expect.hasAssertions();
-    const { saved } = await startedEmpty();
+    const { saved } = await startedWith();
     saved.addRoll("3", report);
     await settle();
     const before = saved.state().entries;

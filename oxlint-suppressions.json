@@ -48,7 +48,7 @@
       "count": 2
     },
     "unicorn/prefer-global-this": {
-      "count": 3
+      "count": 1
     }
   },
   "apps/web/e2e/axe.ts": {
@@ -94,10 +94,7 @@
       "count": 2
     },
     "unicorn/no-await-expression-member": {
-      "count": 10
-    },
-    "unicorn/prefer-global-this": {
-      "count": 1
+      "count": 2
     },
     "vitest/no-conditional-in-test": {
       "count": 2
@@ -108,21 +105,6 @@
   },
   "apps/web/e2e/crits.spec.ts": {
     "import/consistent-type-specifier-style": {
-      "count": 1
-    },
-    "max-params": {
-      "count": 1
-    },
-    "typescript/promise-function-async": {
-      "count": 1
-    },
-    "typescript/strict-boolean-expressions": {
-      "count": 2
-    },
-    "unicorn/no-await-expression-member": {
-      "count": 1
-    },
-    "unicorn/prefer-global-this": {
       "count": 1
     }
   },
@@ -150,7 +132,7 @@
   },
   "apps/web/e2e/layout.spec.ts": {
     "no-await-in-loop": {
-      "count": 3
+      "count": 2
     },
     "no-continue": {
       "count": 2
@@ -174,10 +156,7 @@
       "count": 1
     },
     "unicorn/no-await-expression-member": {
-      "count": 7
-    },
-    "unicorn/prefer-global-this": {
-      "count": 1
+      "count": 3
     },
     "vitest/no-conditional-in-test": {
       "count": 7
@@ -222,9 +201,6 @@
     "unicorn/consistent-function-scoping": {
       "count": 1
     },
-    "unicorn/no-await-expression-member": {
-      "count": 6
-    },
     "unicorn/prefer-global-this": {
       "count": 4
     },
@@ -252,13 +228,13 @@
       "count": 4
     },
     "typescript/promise-function-async": {
-      "count": 6
+      "count": 4
     },
     "unicorn/no-await-expression-member": {
       "count": 2
     },
     "unicorn/prefer-global-this": {
-      "count": 3
+      "count": 2
     },
     "vitest/no-conditional-in-test": {
       "count": 1
@@ -271,19 +247,7 @@
     "require-unicode-regexp": {
       "count": 4
     },
-    "typescript/await-thenable": {
-      "count": 1
-    },
-    "typescript/consistent-type-imports": {
-      "count": 1
-    },
-    "typescript/no-confusing-void-expression": {
-      "count": 1
-    },
     "unicorn/no-await-expression-member": {
-      "count": 3
-    },
-    "unicorn/prefer-global-this": {
       "count": 1
     }
   },
@@ -304,10 +268,7 @@
       "count": 1
     },
     "unicorn/no-await-expression-member": {
-      "count": 4
-    },
-    "unicorn/prefer-global-this": {
-      "count": 4
+      "count": 2
     },
     "vitest/no-conditional-in-test": {
       "count": 8
@@ -318,36 +279,24 @@
       "count": 1
     },
     "require-unicode-regexp": {
-      "count": 16
-    },
-    "typescript/consistent-type-imports": {
-      "count": 7
-    },
-    "typescript/no-unsafe-type-assertion": {
-      "count": 1
-    },
-    "typescript/promise-function-async": {
-      "count": 4
-    },
-    "unicorn/consistent-function-scoping": {
-      "count": 3
-    },
-    "unicorn/no-await-expression-member": {
       "count": 15
     },
-    "unicorn/prefer-global-this": {
-      "count": 8
-    },
-    "vitest/prefer-each": {
+    "typescript/consistent-type-imports": {
       "count": 2
+    },
+    "typescript/promise-function-async": {
+      "count": 1
+    },
+    "unicorn/consistent-function-scoping": {
+      "count": 1
+    },
+    "unicorn/prefer-global-this": {
+      "count": 1
     }
   },
   "apps/web/e2e/tiny.spec.ts": {
     "require-unicode-regexp": {
       "count": 3
-    },
-    "unicorn/no-await-expression-member": {
-      "count": 2
     },
     "vitest/no-conditional-in-test": {
       "count": 2
@@ -821,10 +770,10 @@
   },
   "apps/web/src/analytics.test.ts": {
     "vitest/prefer-strict-equal": {
-      "count": 3
+      "count": 2
     },
     "vitest/require-top-level-describe": {
-      "count": 3
+      "count": 2
     }
   },
   "apps/web/src/analytics.ts": {
@@ -833,29 +782,23 @@
     }
   },
   "apps/web/src/backup.test.ts": {
-    "import/consistent-type-specifier-style": {
-      "count": 3
-    },
     "max-lines": {
       "count": 1
     },
     "no-shadow": {
       "count": 1
     },
-    "require-await": {
-      "count": 1
-    },
     "require-unicode-regexp": {
       "count": 1
     },
     "typescript/no-unsafe-type-assertion": {
-      "count": 4
+      "count": 3
     },
     "unicorn/consistent-function-scoping": {
       "count": 2
     },
     "vitest/no-conditional-in-test": {
-      "count": 30
+      "count": 12
     },
     "vitest/prefer-describe-function-title": {
       "count": 1
@@ -864,16 +807,13 @@
       "count": 7
     },
     "vitest/prefer-expect-resolves": {
-      "count": 7
+      "count": 6
     },
     "vitest/prefer-lowercase-title": {
       "count": 1
     },
     "vitest/prefer-strict-equal": {
-      "count": 44
-    },
-    "vitest/require-to-throw-message": {
-      "count": 1
+      "count": 43
     }
   },
   "apps/web/src/backup.ts": {
@@ -1097,32 +1037,6 @@
       "count": 2
     }
   },
-  "apps/web/src/flat.test.ts": {
-    "import/no-nodejs-modules": {
-      "count": 2
-    },
-    "node/no-sync": {
-      "count": 2
-    },
-    "require-unicode-regexp": {
-      "count": 1
-    },
-    "unicorn/import-style": {
-      "count": 1
-    },
-    "unicorn/prefer-module": {
-      "count": 2
-    },
-    "vitest/no-conditional-in-test": {
-      "count": 1
-    },
-    "vitest/prefer-strict-equal": {
-      "count": 1
-    },
-    "vitest/require-top-level-describe": {
-      "count": 1
-    }
-  },
   "apps/web/src/hints.ts": {
     "typescript/consistent-return": {
       "count": 1
@@ -1298,7 +1212,7 @@
       "count": 2
     },
     "vitest/prefer-strict-equal": {
-      "count": 6
+      "count": 4
     }
   },
   "apps/web/src/settings.ts": {
@@ -1407,35 +1321,6 @@
       "count": 1
     },
     "unicorn/prefer-at": {
-      "count": 1
-    }
-  },
-  "apps/web/src/ui/ui.test.tsx": {
-    "import/no-nodejs-modules": {
-      "count": 2
-    },
-    "node/no-sync": {
-      "count": 3
-    },
-    "prefer-named-capture-group": {
-      "count": 1
-    },
-    "require-unicode-regexp": {
-      "count": 1
-    },
-    "unicorn/import-style": {
-      "count": 1
-    },
-    "unicorn/prefer-module": {
-      "count": 1
-    },
-    "vitest/no-conditional-in-test": {
-      "count": 1
-    },
-    "vitest/prefer-strict-equal": {
-      "count": 1
-    },
-    "vitest/require-top-level-describe": {
       "count": 1
     }
   },
@@ -1817,7 +1702,7 @@
       "count": 2
     },
     "vitest/no-conditional-expect": {
-      "count": 20
+      "count": 18
     },
     "vitest/no-conditional-in-test": {
       "count": 36
@@ -1845,9 +1730,6 @@
     "no-plusplus": {
       "count": 1
     },
-    "no-shadow": {
-      "count": 1
-    },
     "require-unicode-regexp": {
       "count": 2
     },
@@ -1858,7 +1740,7 @@
       "count": 1
     },
     "vitest/consistent-test-it": {
-      "count": 19
+      "count": 18
     },
     "vitest/no-conditional-in-test": {
       "count": 2
@@ -1867,7 +1749,7 @@
       "count": 2
     },
     "vitest/valid-expect": {
-      "count": 2
+      "count": 1
     }
   },
   "packages/engine/src/source.ts": {

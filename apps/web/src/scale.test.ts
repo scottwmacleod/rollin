@@ -9,6 +9,11 @@ const SPACED =
   /(?<![\w-])-?(?:p[xytblrse]?|m[xytblrse]?|gap(?:-[xy])?|space-[xy]|inset(?:-[xy])?|top|right|bottom|left)-(?<value>\d+(?:\.\d+)?|\[[^\]]*\])(?![\w./])/gu;
 const SIZED =
   /(?<![\w-])text-(?<value>xs|sm|base|lg|\d?xl|display(?:-xl)?|heading|title|subhead|label|lead|body(?:-sm)?|ui(?:-[a-z]+)?|\[[^\]]*\]|\([^)]*\))(?![\w-])/gu;
+const FLAT =
+  /(?<![\w-])(?:(?:drop-|inset-)?shadow(?:-[\w/.[\]]+)?|rounded(?!-(?:control|surface|full)(?![\w-]))(?:-[\w.[\]%()-]+)?)(?![\w-])/gu;
+const QUOTED = /"[^"\n]*"|`[^`]*`/gu;
+const WEIGHT =
+  /(?<![\w-])font-(?:thin|extralight|light|medium|extrabold|black|\[[^\]]*\])(?![\w-])/gu;
 const COLOUR_PREFIX =
   "(?:bg|text|border(?:-[xytblrse])?|outline|ring|inset-ring|fill|stroke|divide|decoration|caret|accent)";
 const COLOUR_LITERAL = /#[\dA-Fa-f]{3,8}\b|\b(?:rgba?|hsla?|oklch|oklab|lab|lch)\(|gradient/gu;
@@ -85,6 +90,20 @@ describe("one type scale", () => {
   it("sets text at 12, 14, 16 or 24px only", async () => {
     expect.hasAssertions();
     const found = await matches(await markup(), SIZED, (size) => !TYPE_SCALE.has(size));
+    expect(found).toStrictEqual([]);
+  });
+});
+
+describe("one flat look", () => {
+  it("uses no shadows, and rounds corners only with control, surface or full", async () => {
+    expect.hasAssertions();
+    const quoted = await matches(await sources(), QUOTED, (text) => text.search(FLAT) !== -1);
+    expect(quoted).toStrictEqual([]);
+  });
+
+  it("weights text only with font-normal, font-semibold or font-bold", async () => {
+    expect.hasAssertions();
+    const found = await matches(await markup(), WEIGHT, () => true);
     expect(found).toStrictEqual([]);
   });
 });

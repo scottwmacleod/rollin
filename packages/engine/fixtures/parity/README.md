@@ -72,14 +72,14 @@ ChaCha8. To check a case:
 
 Draws cover everything the engine rolls, including dice a reroll threw away
 and extra dice from explosions, so a case can have more draws than dice in the
-result. A compounded explosion (`!!`) or penetrating one (`!p`) is one die in
-the result with several draws behind it.
+result. A compounded explosion (`!!`) is one die in the result with several
+draws behind it. A penetrating one (`!p`) adds each extra die on its own.
 
 ### `expected`
 
 The shape is the engine's public result data (`packages/engine/src/types.ts`):
 
-- `ok`: an `OutputReport` for a roll. `rolls` is the list of roll results (the
+- `ok`: a `RollsReport` for a roll. `rolls` is the list of roll results (the
   `Roll` type: `formula`, `total`, `expr` tree, and `kind`, `label`,
   `iteration`, `crit` and `doubled` when set). `preset` is `[name, formula]`
   when the line rolled a preset, else `null`. `hints` and `lines` are

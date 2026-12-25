@@ -2,7 +2,7 @@
 
 Recorded on 2026-11-30. Scott wasn't sold on the square buttons, and chose a shadcn-like look built on UI SDK for all three sm_ products.
 
-**Corners.** One setting, UI SDK's `--ui-radius` (6px), sets every corner. Controls (buttons, inputs, list rows, menu items) use `rounded-control`, which is `--ui-radius`. Surfaces that hold controls (dialogs, menus, the palette, notices) use `rounded-surface`, 4px more, so the inner corner sits evenly inside the outer one. Dice and badges in a roll are `rounded-full`. `flat.test.ts` fails on any other corner, and on any shadow: the look stays flat.
+**Corners.** One setting, UI SDK's `--ui-radius` (6px), sets every corner. Controls (buttons, inputs, list rows, menu items) use `rounded-control`, which is `--ui-radius`. Surfaces that hold controls (dialogs, menus, the palette, notices) use `rounded-surface`, 4px more, so the inner corner sits evenly inside the outer one. Dice and badges in a roll are `rounded-full`. `scale.test.ts` fails on any other corner, and on any shadow: the look stays flat.
 
 **Button levels.** `vendor/base/sm-ui.css` maps UI SDK's colour slots (`--ui-*`) onto the sm_ tokens and styles any `[data-slot="button"]` (and dialog and menu triggers) that carries a `data-variant`. The `Button` in `src/ui` sets it from its `variant` prop:
 

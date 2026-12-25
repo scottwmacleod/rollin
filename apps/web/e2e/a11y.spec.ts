@@ -1,9 +1,9 @@
 import { expect, type Page, test } from "@playwright/test";
 
 import { expectClean, settleAnimations } from "./axe";
+import { rollOnce } from "./helpers";
+import { log } from "./layout";
 import { openSeeded } from "./seed";
-
-const log = (page: Page) => page.getByRole("tree", { name: "Roll log" });
 
 async function expectControlBorders(page: Page, where: string) {
   const weak = await page.evaluate(() => {
@@ -75,8 +75,7 @@ async function openPopulated(page: Page) {
     },
     "attack",
   );
-  await page.getByLabel("Formula").fill("2d6+3");
-  await page.getByLabel("Formula").press("Enter");
+  await rollOnce(page, "2d6+3");
   await expect(log(page)).toContainText("2d6+3");
   await settleAnimations(page);
 }
@@ -227,7 +226,6 @@ function movingTransitions(): string[] {
 test("reduced motion keeps quick fades but moves nothing", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
-  await page.getByLabel("Formula").fill("2d6");
-  await page.getByLabel("Formula").press("Enter");
+  await rollOnce(page, "2d6");
   expect(await page.evaluate(movingTransitions)).toStrictEqual([]);
 });

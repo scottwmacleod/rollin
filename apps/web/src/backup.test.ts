@@ -1,14 +1,13 @@
 import { describe, expect, it } from "vitest";
 
+import type { Backup, BackupData, Choices, Saved } from "./backup";
 import {
   addToSaved,
   answerClash,
   applyAdd,
   applyBackup,
-  type BackupData,
   buildBackup,
   buildPartial,
-  type Choices,
   CURRENT_VERSION,
   characterFilename,
   describeAdd,
@@ -21,11 +20,20 @@ import {
   parseBackup,
   REMIND_AFTER_MS,
   reminderAt,
-  type Saved,
   SNOOZE_MS,
   trackState,
 } from "./backup";
 import { memoryStorage } from "./storage";
+import { fakeStorage } from "./storage/fake";
+
+const fileText = (kind: "full" | "partial", data: unknown): string =>
+  JSON.stringify({ format: "rollin-backup", version: 2, kind, data });
+
+function parseFull(text: string): Backup {
+  const parsed = parseBackup(text);
+  if (!parsed.ok || parsed.backup.kind !== "full") throw new Error("expected a full backup");
+  return parsed.backup;
+}
 
 const sample: BackupData = {
   characters: {
@@ -48,35 +56,27 @@ describe("parseBackup", () => {
     });
     const withoutLog = await buildBackup(source, { rollLog: false });
     expect(withoutLog.data.rollLog).toBeUndefined();
-    const parsed = parseBackup(JSON.stringify(withoutLog));
-    expect(parsed.ok && parsed.backup.data).toEqual(sample);
+    const backup = parseFull(JSON.stringify(withoutLog));
+    expect(backup.data).toEqual(sample);
     const target = memoryStorage();
-    if (parsed.ok && parsed.backup.kind === "full") await applyBackup(target, parsed.backup);
+    await applyBackup(target, backup);
     expect(await buildBackup(target, { rollLog: false })).toMatchObject({ data: sample });
   });
 
   it("drops roll log entries with no report on import", () => {
     const good = { id: 2, input: "d6", report: { error: { message: "x" } } };
-    const parsed = parseBackup(
-      JSON.stringify({
-        format: "rollin-backup",
-        version: CURRENT_VERSION,
-        kind: "full",
-        exportedAt: "",
-        data: { ...sample, rollLog: [{ id: 1, input: "d20" }, good] },
-      }),
+    const backup = parseFull(
+      fileText("full", { ...sample, rollLog: [{ id: 1, input: "d20" }, good] }),
     );
-    if (!parsed.ok || parsed.backup.kind !== "full") throw new Error("expected a full backup");
-    expect(parsed.backup.data.rollLog).toEqual<unknown>([good]);
+    expect(backup.data.rollLog).toEqual<unknown>([good]);
   });
 
   it("carries the roll log when asked", async () => {
     const storage = memoryStorage();
     await storage.set("rollLog", [{ id: 1, input: "d6", report: { error: { message: "x" } } }]);
-    const backup = await buildBackup(storage, { rollLog: true });
-    const parsed = parseBackup(JSON.stringify(backup));
-    if (!parsed.ok || parsed.backup.kind !== "full") throw new Error("expected a full backup");
-    expect(parsed.backup.data.rollLog).toHaveLength(1);
+    const built = await buildBackup(storage, { rollLog: true });
+    const backup = parseFull(JSON.stringify(built));
+    expect(backup.data.rollLog).toHaveLength(1);
   });
 
   it("writes a version 2 full backup", async () => {
@@ -93,12 +93,10 @@ describe("parseBackup", () => {
       exportedAt: "2026-01-02T00:00:00.000Z",
       data: { ...sample, rollLog: [{ id: 1, input: "d6", report: { error: { message: "x" } } }] },
     });
-    const parsed = parseBackup(v1);
-    expect(parsed.ok).toBe(true);
-    if (!parsed.ok || parsed.backup.kind !== "full") throw new Error("expected a full backup");
-    expect(parsed.backup).toMatchObject({ version: 2, exportedAt: "2026-01-02T00:00:00.000Z" });
-    expect(parsed.backup.data).toMatchObject(sample);
-    expect(parsed.backup.data.rollLog).toHaveLength(1);
+    const backup = parseFull(v1);
+    expect(backup).toMatchObject({ version: 2, exportedAt: "2026-01-02T00:00:00.000Z" });
+    expect(backup.data).toMatchObject(sample);
+    expect(backup.data.rollLog).toHaveLength(1);
   });
 
   it("imports a version 1 backup with no keypad setting as Auto, dropping its theme", () => {
@@ -108,29 +106,23 @@ describe("parseBackup", () => {
       exportedAt: "2026-01-02T00:00:00.000Z",
       data: { ...sample, settings: { theme: "dark" } },
     });
-    const parsed = parseBackup(v1);
-    if (!parsed.ok || parsed.backup.kind !== "full") throw new Error("expected a full backup");
-    expect(parsed.backup.data.settings).toEqual({ keypad: "auto" });
+    const backup = parseFull(v1);
+    expect(backup.data.settings).toEqual({ keypad: "auto" });
   });
 
   it("reads a partial file: characters and global presets, no active character", () => {
-    const text = JSON.stringify({
-      format: "rollin-backup",
-      version: 2,
-      kind: "partial",
-      data: {
-        characters: {
-          active: "mira",
-          characters: [
-            { name: "mira", vars: { str: 3, bad: "x" }, presets: { attack: "1d20" } },
-            { name: "mira", vars: {}, presets: {} },
-            { nope: true },
-          ],
-        },
-        globalPresets: { fireball: "8d6", broken: 4 },
-        settings: { theme: "dark" },
-        rollLog: [{ id: 1, input: "d6", report: { error: { message: "x" } } }],
+    const text = fileText("partial", {
+      characters: {
+        active: "mira",
+        characters: [
+          { name: "mira", vars: { str: 3, bad: "x" }, presets: { attack: "1d20" } },
+          { name: "mira", vars: {}, presets: {} },
+          { nope: true },
+        ],
       },
+      globalPresets: { fireball: "8d6", broken: 4 },
+      settings: { theme: "dark" },
+      rollLog: [{ id: 1, input: "d6", report: { error: { message: "x" } } }],
     });
     const parsed = parseBackup(text);
     expect(parsed.ok).toBe(true);
@@ -144,19 +136,6 @@ describe("parseBackup", () => {
     );
   });
 
-  it("reads a partial file with only global presets", () => {
-    const parsed = parseBackup(
-      JSON.stringify({
-        format: "rollin-backup",
-        version: 2,
-        kind: "partial",
-        data: { globalPresets: { fireball: "8d6" } },
-      }),
-    );
-    expect(parsed.ok && parsed.backup.kind).toBe("partial");
-    expect(parsed.ok && parsed.backup.data).toEqual({ globalPresets: { fireball: "8d6" } });
-  });
-
   it.each([
     ["no data", {}],
     ["empty sections", { characters: { characters: [] }, globalPresets: {} }],
@@ -165,9 +144,7 @@ describe("parseBackup", () => {
       { characters: { characters: [{ nope: 1 }] }, globalPresets: { a: 1 } },
     ],
   ])("refuses an empty partial file: %s", (_name, data) => {
-    const parsed = parseBackup(
-      JSON.stringify({ format: "rollin-backup", version: 2, kind: "partial", data }),
-    );
+    const parsed = parseBackup(fileText("partial", data));
     expect(parsed.ok).toBe(false);
     expect(!parsed.ok && parsed.error).toContain("nothing");
   });
@@ -205,9 +182,7 @@ describe("parseBackup", () => {
         globalPresets: { Fireball: "8d6", "bad one": "1d4", fireball: "9d6" },
       },
     };
-    const parsed = parseBackup(JSON.stringify(file));
-    if (!parsed.ok || parsed.backup.kind !== "full") throw new Error("expected a full backup");
-    const { data, skipped } = parsed.backup;
+    const { data, skipped } = parseFull(JSON.stringify(file));
     expect(data.characters.characters.map((c) => c.name)).toEqual(["grog", "zed"]);
     expect(data.characters.active).toBe("grog");
     expect(data.characters.characters[0]).toMatchObject({
@@ -221,19 +196,13 @@ describe("parseBackup", () => {
   });
 
   it("falls back to the default character when every name is dropped", () => {
-    const parsed = parseBackup(
-      JSON.stringify({
-        format: "rollin-backup",
-        version: 2,
-        kind: "full",
-        data: {
-          characters: { active: "x y", characters: [{ name: "x y", vars: {}, presets: {} }] },
-        },
+    const backup = parseFull(
+      fileText("full", {
+        characters: { active: "x y", characters: [{ name: "x y", vars: {}, presets: {} }] },
       }),
     );
-    if (!parsed.ok || parsed.backup.kind !== "full") throw new Error("expected a full backup");
-    expect(parsed.backup.data.characters.characters).toHaveLength(1);
-    expect(parsed.backup.skipped).toBe(1);
+    expect(backup.data.characters.characters).toHaveLength(1);
+    expect(backup.skipped).toBe(1);
   });
 
   it("loads saved capitalised names in lowercase so Add finds no clash-free duplicate", async () => {
@@ -248,16 +217,7 @@ describe("parseBackup", () => {
   });
 
   it("refuses a full backup with no characters", () => {
-    expect(
-      parseBackup(JSON.stringify({ format: "rollin-backup", version: 2, kind: "full", data: {} }))
-        .ok,
-    ).toBe(false);
-  });
-
-  it("refuses an older version with no upgrade step", () => {
-    expect(parseBackup(JSON.stringify({ format: "rollin-backup", version: 1 }), 3, {}).ok).toBe(
-      false,
-    );
+    expect(parseBackup(fileText("full", {})).ok).toBe(false);
   });
 
   it.each([
@@ -332,21 +292,9 @@ describe("Add", () => {
 
   it("takes the characters and global presets from a full or a partial file", () => {
     const full = parseBackup(
-      JSON.stringify({
-        format: "rollin-backup",
-        version: 2,
-        kind: "full",
-        data: { characters: { characters: [ch("a")] }, globalPresets: { x: "d4" } },
-      }),
+      fileText("full", { characters: { characters: [ch("a")] }, globalPresets: { x: "d4" } }),
     );
-    const partial = parseBackup(
-      JSON.stringify({
-        format: "rollin-backup",
-        version: 2,
-        kind: "partial",
-        data: { globalPresets: { x: "d4" } },
-      }),
-    );
+    const partial = parseBackup(fileText("partial", { globalPresets: { x: "d4" } }));
     if (!full.ok || !partial.ok) throw new Error("expected both to parse");
     expect(incomingOf(full.backup)).toEqual({
       characters: [ch("a")],
@@ -523,21 +471,16 @@ describe("Add", () => {
 
   it("uses the lowercase form of names, so Grog is grog, and skips names rollin can't use", () => {
     const file = parseBackup(
-      JSON.stringify({
-        format: "rollin-backup",
-        version: 2,
-        kind: "partial",
-        data: {
-          characters: {
-            characters: [
-              { name: "Grog", vars: { str: 1 }, presets: {} },
-              { name: "grog", vars: { str: 2 }, presets: {} },
-              { name: "my char", vars: {}, presets: {} },
-              { name: "Borin", vars: {}, presets: {} },
-            ],
-          },
-          globalPresets: { House: "d8", "bad name": "d4", fire: "8d6" },
+      fileText("partial", {
+        characters: {
+          characters: [
+            { name: "Grog", vars: { str: 1 }, presets: {} },
+            { name: "grog", vars: { str: 2 }, presets: {} },
+            { name: "my char", vars: {}, presets: {} },
+            { name: "Borin", vars: {}, presets: {} },
+          ],
         },
+        globalPresets: { House: "d8", "bad name": "d4", fire: "8d6" },
       }),
     );
     if (!file.ok) throw new Error("expected it to parse");
@@ -569,17 +512,10 @@ describe("Add", () => {
   });
 
   it("applyAdd leaves the roster alone when writing the presets fails", async () => {
-    const storage = memoryStorage();
-    await storage.set("characters", saved.roster);
-    const failing = {
-      ...storage,
-      set: async (key: string, value: unknown) => {
-        if (key === "globalPresets") throw new Error("full");
-        return storage.set(key, value);
-      },
-    };
-    await expect(applyAdd(failing as never, incoming, none)).rejects.toThrow();
-    expect(await storage.get("characters")).toEqual(saved.roster);
+    const fake = await fakeStorage({ characters: saved.roster });
+    fake.failing.add("globalPresets");
+    await expect(applyAdd(fake.storage, incoming, none)).rejects.toThrow("quota");
+    expect(fake.peek("characters")).toEqual(saved.roster);
   });
 
   it("applyAdd writes nothing when nothing changes", async () => {

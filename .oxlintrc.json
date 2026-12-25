@@ -20,7 +20,7 @@
       {
         "patterns": [
           {
-            "group": ["@ui-sdk/*"],
+            "group": ["@ui-sdk/**"],
             "message": "Only apps/web/src/ui may import UI SDK. Use the wrapper it exports."
           }
         ]
