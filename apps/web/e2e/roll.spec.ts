@@ -156,6 +156,8 @@ test("the roll log is driven by keyboard alone", async ({ page }) => {
   await expect(log(page).getByRole("treeitem").nth(1)).toBeInViewport();
 
   await formula.press("Escape");
+  await expect(log(page).getByRole("treeitem").nth(1)).toBeFocused();
+  await page.keyboard.press("Home");
   await expect(log(page).getByRole("treeitem").first()).toBeFocused();
 
   await expect(log(page).getByRole("treeitem").first()).not.toHaveAttribute("aria-expanded");

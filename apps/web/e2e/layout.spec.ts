@@ -5,8 +5,10 @@ import { rollOnce, script, stored } from "./helpers";
 import {
   expectNewestAboveFormulaBar,
   expectNoPageScroll,
+  leftEdge,
   log,
   openWithPresets,
+  rightEdge,
   rollMany,
 } from "./layout";
 import { openSeeded } from "./seed";
@@ -40,6 +42,8 @@ test("a long log keeps the newest roll above the formula bar, and Jump to newest
   await expect(scroller).toHaveAttribute("data-edge-bottom", "");
   expect((await sidebar.boundingBox())?.y).toBe(before?.y);
   await expectNoPageScroll(page);
+
+  expect(await rightEdge(jump)).toBeLessThan(await leftEdge(page.locator("[data-total]").first()));
 
   await jump.click();
   await expect(jump).toHaveCount(0);

@@ -1,16 +1,47 @@
 import { expect, test } from "@playwright/test";
-import type { Locator } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 
 import { expectClean } from "./axe";
 import { rollOnce, script } from "./helpers";
 import {
+  expectDialogFits,
   expectNewestAboveFormulaBar,
   expectNoPageScroll,
   log,
   openWithPresets,
+  overlappingButtons,
+  rightEdge,
   rollMany,
 } from "./layout";
 import { openSeeded } from "./seed";
+
+async function expectEveryDialogFits(page: Page): Promise<void> {
+  await page.goto("/");
+  const dialog = page.getByRole("dialog");
+  await page.getByRole("button", { name: "Help" }).tap();
+  await expectDialogFits(page, "Done");
+  await dialog.getByRole("button", { name: "Done" }).tap();
+  await expect(dialog).toHaveCount(0);
+  await page.getByRole("button", { name: "Settings" }).tap();
+  await expectDialogFits(page, "Done");
+  await dialog.getByRole("button", { name: "Done" }).tap();
+  await expect(dialog).toHaveCount(0);
+
+  await openSeeded(
+    page,
+    {
+      characters: {
+        active: "aria",
+        characters: [{ name: "aria", title: "Aria", system: "dnd5e", vars: {}, presets: {} }],
+      },
+    },
+    "Aria",
+  );
+  await page.getByRole("button", { name: "Character: Aria" }).tap();
+  await dialog.getByRole("button", { name: "Edit Aria" }).tap();
+  await expect(dialog.getByLabel("Crit range")).toBeAttached();
+  await expectDialogFits(page, "Save");
+}
 
 test("the keypad builds a formula by tapping and rolls it", async ({ page }) => {
   await script(page, [6, 4], [6, 5]);
@@ -281,49 +312,47 @@ async function expectFullyOpen(sheet: Locator): Promise<void> {
     .toBe(0);
 }
 
+async function drag(
+  page: Page,
+  from: { x: number; y: number },
+  dx: number,
+  dy: number,
+  steps = 12,
+) {
+  const cdp = await page.context().newCDPSession(page);
+  const point = (i: number) => [
+    { x: from.x + (dx * i) / steps, y: from.y + (dy * i) / steps, id: 1 },
+  ];
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: point(0) });
+  for (let i = 1; i <= steps; i++) {
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: point(i) });
+    await page.waitForTimeout(16);
+  }
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  await cdp.detach();
+}
+
+async function openSlideOver(page: Page) {
+  await page.goto("/");
+  await page.getByRole("button", { name: /^Character:/ }).tap();
+  const sheet = page.getByRole("dialog", { name: "Characters and presets" });
+  await expect(sheet).toBeVisible();
+  await expectFullyOpen(sheet);
+  const box = await sheet.boundingBox();
+  if (!box) throw new Error("no slide-over");
+  return { sheet, box, from: { x: box.x + box.width * 0.7, y: box.y + box.height * 0.5 } };
+}
+
 test.describe("swipe left to close the slide-over", () => {
-  type Page = import("@playwright/test").Page;
-
-  async function drag(
-    page: Page,
-    from: { x: number; y: number },
-    dx: number,
-    dy: number,
-    steps = 12,
-  ) {
-    const cdp = await page.context().newCDPSession(page);
-    const point = (i: number) => [
-      { x: from.x + (dx * i) / steps, y: from.y + (dy * i) / steps, id: 1 },
-    ];
-    await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: point(0) });
-    for (let i = 1; i <= steps; i++) {
-      await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: point(i) });
-      await page.waitForTimeout(16);
-    }
-    await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
-    await cdp.detach();
-  }
-
-  async function open(page: Page) {
-    await page.goto("/");
-    await page.getByRole("button", { name: /^Character:/ }).tap();
-    const sheet = page.getByRole("dialog", { name: "Characters and presets" });
-    await expect(sheet).toBeVisible();
-    await expectFullyOpen(sheet);
-    const box = await sheet.boundingBox();
-    if (!box) throw new Error("no slide-over");
-    return { sheet, box, from: { x: box.x + box.width * 0.7, y: box.y + box.height * 0.5 } };
-  }
-
   test("a left drag past a third closes it", async ({ page }) => {
-    const { sheet, box, from } = await open(page);
+    const { sheet, box, from } = await openSlideOver(page);
     await drag(page, from, -box.width * 0.45, 0);
     await expect(sheet).toHaveCount(0);
     await expect(page.getByRole("button", { name: /^Character:/ })).toBeFocused();
   });
 
   test("a short slow drag springs back, and a vertical drag doesn't move it", async ({ page }) => {
-    const { sheet, box, from } = await open(page);
+    const { sheet, box, from } = await openSlideOver(page);
     await drag(page, from, -box.width * 0.15, 0, 20);
     await expect(sheet).toBeVisible();
     await expectFullyOpen(sheet);
@@ -334,7 +363,7 @@ test.describe("swipe left to close the slide-over", () => {
   });
 
   test("the close button, tapping outside and Escape still close it", async ({ page }) => {
-    const { sheet } = await open(page);
+    const { sheet } = await openSlideOver(page);
     const button = page.getByRole("button", { name: /^Character:/ });
     await sheet.getByRole("button", { name: "Close" }).tap();
     await expect(sheet).toHaveCount(0);
@@ -351,4 +380,23 @@ test.describe("swipe left to close the slide-over", () => {
     await page.keyboard.press("Escape");
     await expect(sheet).toHaveCount(0);
   });
+});
+
+test("dialogs fit a small phone and scroll to their last button", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await expectEveryDialogFits(page);
+});
+
+test("dialogs fit a sideways phone and scroll to their last button", async ({ page }) => {
+  await page.setViewportSize({ width: 734, height: 343 });
+  await expectEveryDialogFits(page);
+});
+
+test("the keypad's keys never overlap on the smallest phone", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto("/");
+  const pad = page.getByRole("group", { name: "Dice keypad" });
+  await expect(pad).toBeVisible();
+  expect(await overlappingButtons(pad)).toBe(0);
+  expect(await rightEdge(pad.getByRole("button", { name: "d100" }))).toBeLessThanOrEqual(304);
 });

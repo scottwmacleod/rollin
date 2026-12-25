@@ -249,19 +249,21 @@ export function RollLog({
         </div>
       </div>
       {away && count > 0 && (
-        <Button
-          type="button"
-          onClick={() => {
-            stuck.current = true;
-            setAway(false);
-            toBottom(scroller.current);
-          }}
-          variant="outline"
-          size="sm"
-          className="absolute right-space-3 bottom-space-3 bg-ground hover:bg-ink/5"
-        >
-          Jump to newest
-        </Button>
+        <div className="pointer-events-none absolute inset-x-0 bottom-space-3 flex max-w-160 justify-center">
+          <Button
+            type="button"
+            onClick={() => {
+              stuck.current = true;
+              setAway(false);
+              toBottom(scroller.current);
+            }}
+            variant="outline"
+            size="sm"
+            className="pointer-events-auto bg-ground hover:bg-ink/5"
+          >
+            Jump to newest
+          </Button>
+        </div>
       )}
     </div>
   );

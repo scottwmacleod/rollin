@@ -5,6 +5,7 @@
   --rollin-size-palette: min(36rem, calc(100vw - 2rem));
   --rollin-size-palette-offset: 15vh;
   --rollin-size-dialog: min(24rem, calc(100vw - 2rem));
+  --rollin-size-dialog-tall: calc(100dvh - 2rem);
   --rollin-size-slide-over: min(20rem, 88vw);
   --rollin-size-result-cells: min(100%, 10rem);
 }

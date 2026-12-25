@@ -334,7 +334,7 @@ export function App() {
     if (!items || items.length === 0) return;
     event.preventDefault();
     const current = log.current?.querySelector<HTMLElement>('[role="treeitem"][tabindex="0"]');
-    (current ?? items[items.length - 1])?.focus();
+    (current && current !== items[0] ? current : items[items.length - 1])?.focus();
   }
 
   function fillExample(text: string) {

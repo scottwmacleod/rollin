@@ -171,9 +171,6 @@ test("the keyboard reaches both ends of a log of tall rows", async ({ page }) =>
   await holdIdleWork(page);
   await openLog(page, TALL, TALL_COUNT);
   await page.getByLabel("Formula").press("Escape");
-  await expect(row(page, 1)).toBeFocused();
-  await expect(row(page, 1)).toBeInViewport();
-  await page.keyboard.press("End");
   await expect(row(page, TALL_COUNT)).toBeFocused();
   await expect(row(page, TALL_COUNT)).toBeInViewport({ ratio: 1 });
   await page.keyboard.press("ArrowUp");
@@ -191,10 +188,10 @@ test("every row but the focused one is drawn on its own, so a roll leaves the re
 }) => {
   await openLog(page, "d20", 3);
   await page.getByLabel("Formula").press("Escape");
-  await expect(row(page, 1)).toBeFocused();
-  await expect(row(page, 1)).toHaveCSS("contain", "none");
+  await expect(row(page, 3)).toBeFocused();
+  await expect(row(page, 3)).toHaveCSS("contain", "none");
+  await expect(row(page, 1)).toHaveCSS("contain", "paint");
   await expect(row(page, 2)).toHaveCSS("contain", "paint");
-  await expect(row(page, 3)).toHaveCSS("contain", "paint");
 });
 
 test("a log of big repeats stops drawing unasked at 1,000 lines", async ({ page }) => {

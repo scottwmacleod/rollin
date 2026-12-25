@@ -1,4 +1,5 @@
-import { expect, type Page } from "@playwright/test";
+import { expect } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 
 import { numberedPresets, openSeeded } from "./seed";
 
@@ -37,4 +38,37 @@ export async function expectNewestAboveFormulaBar(page: Page, formula: string) {
   if (!box || !bar) return;
   expect(box.y + box.height).toBeLessThanOrEqual(bar.y + 1);
   expect(box.y).toBeGreaterThanOrEqual(0);
+}
+
+export const leftEdge = async (item: Locator): Promise<number> =>
+  item.evaluate((el) => el.getBoundingClientRect().left);
+
+export const rightEdge = async (item: Locator): Promise<number> =>
+  item.evaluate((el) => el.getBoundingClientRect().right);
+
+export async function expectDialogFits(page: Page, lastButton: string): Promise<void> {
+  const dialog = page.getByRole("dialog");
+  const last = dialog.getByRole("button", { name: lastButton, exact: true });
+  await last.scrollIntoViewIfNeeded();
+  await expect(last).toBeInViewport({ ratio: 1 });
+  const outside = await dialog.evaluate((el) => {
+    const { top, bottom } = el.getBoundingClientRect();
+    return {
+      above: Math.max(0, -top),
+      below: Math.max(0, bottom - window.innerHeight),
+      sideways: el.scrollWidth - el.clientWidth,
+    };
+  });
+  expect(outside).toStrictEqual({ above: 0, below: 0, sideways: 0 });
+}
+
+export async function overlappingButtons(group: Locator): Promise<number> {
+  return group.getByRole("button").evaluateAll((all) => {
+    const boxes = all.map((el) => el.getBoundingClientRect());
+    return boxes.filter((a, i) =>
+      boxes
+        .slice(i + 1)
+        .some((b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom),
+    ).length;
+  });
 }

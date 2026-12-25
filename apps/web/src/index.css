@@ -22,6 +22,7 @@
   --container-slide-over: var(--rollin-size-slide-over);
   --container-result-cells: var(--rollin-size-result-cells);
   --spacing-palette-offset: var(--rollin-size-palette-offset);
+  --spacing-dialog-tall: var(--rollin-size-dialog-tall);
 }
 
 @font-face {
