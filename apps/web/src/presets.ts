@@ -1,5 +1,5 @@
 import type { Roster } from "./characters";
-import { cleanPresets, removeCharacterPreset, setCharacterPreset } from "./characters";
+import { cleanPresets, cleanRoster, removeCharacterPreset, setCharacterPreset } from "./characters";
 import type { Storage } from "./storage";
 
 export const PRESETS_KEY = "globalPresets";
@@ -80,4 +80,14 @@ export async function loadPresets(storage: Storage): Promise<PresetMap> {
 
 export function dropsAPreset(before: PresetMap, after: PresetMap): boolean {
   return Object.keys(before).some((name) => !Object.hasOwn(after, name));
+}
+
+export function changedParts(
+  before: PresetData,
+  after: PresetData,
+): { presets?: PresetMap; roster?: Roster } {
+  return {
+    ...(after.globalPresets !== before.globalPresets && { presets: after.globalPresets }),
+    ...(after.roster !== before.roster && { roster: cleanRoster(after.roster) }),
+  };
 }

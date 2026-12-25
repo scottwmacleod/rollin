@@ -216,6 +216,17 @@ button,
   }
 }
 
+@property --fade-top {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@property --fade-bottom {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
 .scroll-fade {
   --fade-top: 0px;
   --fade-bottom: 0px;
@@ -232,6 +243,21 @@ button,
 }
 .scroll-fade[data-edge-bottom] {
   --fade-bottom: 16px;
+}
+@supports (overflow-anchor: auto) {
+  [data-draw-when-idle] [role="treeitem"]:not(:focus) .log-row:not([data-drawn]) {
+    content-visibility: auto;
+    contain-intrinsic-block-size: auto calc(20px + 52px * var(--log-row-rolls));
+  }
+}
+@supports (overflow-clip-margin: 1px) {
+  [data-draw-when-idle] [role="treeitem"]:not(:focus) {
+    contain: paint;
+    overflow-clip-margin: 10000px;
+  }
+  [data-draw-when-idle] [role="treeitem"]:focus {
+    z-index: 1;
+  }
 }
 
 @keyframes loading-blink {
