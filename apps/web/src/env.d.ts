@@ -1,5 +1,3 @@
-declare const __APP_VERSION__: string;
-
 declare module "*/sm-posthog.js" {
   export function startPostHog(config: {
     token: string;

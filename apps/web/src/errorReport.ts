@@ -59,9 +59,14 @@ export function buildReport(
   ].join("\n");
 }
 
+export function scriptName(url: string): string {
+  const { pathname } = new URL(url);
+  return pathname.slice(pathname.lastIndexOf("/") + 1);
+}
+
 export function currentContext(): ReportContext {
   return {
-    version: __APP_VERSION__,
+    version: scriptName(import.meta.url),
     userAgent: navigator.userAgent,
     time: new Date().toISOString(),
   };

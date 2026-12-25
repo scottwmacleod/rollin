@@ -4,6 +4,17 @@ import { join, relative, sep } from "node:path";
 
 import type { Plugin } from "vite";
 
+import vercel from "../../../vercel.json" with { type: "json" };
+
+export function workerVersion(
+  files: ReadonlyMap<string, string | Uint8Array>,
+  headers: unknown,
+): string {
+  const hash = createHash("sha256");
+  for (const [name, content] of files) hash.update(name).update(content);
+  return hash.update(JSON.stringify(headers)).digest("hex").slice(0, 12);
+}
+
 export function offlineWorker(): Plugin {
   let outDir = "";
   return {
@@ -19,16 +30,20 @@ export function offlineWorker(): Plugin {
         .filter((f) => f !== "sw.js" && !f.endsWith(".map"))
         .sort();
       const precache = files.filter((f) => !f.endsWith(".woff") && f !== "og-image.png");
-      const hash = createHash("sha256");
-      for (const f of files) hash.update(f).update(readFileSync(join(outDir, f)));
-      const version = hash.digest("hex").slice(0, 12);
+      const version = workerVersion(
+        new Map(files.map((f) => [f, readFileSync(join(outDir, f))])),
+        vercel.headers,
+      );
       const template = readFileSync(new URL("./sw.template.js", import.meta.url), "utf8");
-      const urls = ["/", ...precache.filter((f) => f !== "index.html").map((f) => `/${f}`)];
+      const requests = [
+        'new Request("/", { cache: "reload" })',
+        ...precache.filter((f) => f !== "index.html").map((f) => JSON.stringify(`/${f}`)),
+      ];
       writeFileSync(
         join(outDir, "sw.js"),
         template
           .replace("__VERSION__", version)
-          .replace("__PRECACHE__", JSON.stringify(urls, null, 2)),
+          .replace("__PRECACHE__", `[\n  ${requests.join(",\n  ")}\n]`),
       );
     },
   };

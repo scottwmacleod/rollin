@@ -31,7 +31,8 @@ test.describe("unexpected errors", () => {
 
     const copied = await page.evaluate<string>("navigator.clipboard.readText()");
     expect(copied).toContain("rollin error details");
-    expect(copied).toContain("Version: ");
+    const script = await page.locator('script[src^="/assets/index-"]').getAttribute("src");
+    expect(copied).toContain(`Version: ${script?.replace("/assets/", "")}\n`);
     expect(copied).toContain("Browser: ");
     expect(copied).toContain("Error: Error");
     for (const forbidden of [SECRET, "gorbag", "d20+@", "Aria"]) {

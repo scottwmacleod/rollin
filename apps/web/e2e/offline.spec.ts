@@ -1,5 +1,7 @@
 import { expect, test } from "@playwright/test";
 
+import { BUILD_COMMIT } from "./buildCommit";
+
 test.use({ serviceWorkers: "allow" });
 
 const dice = (faces: number[]) =>
@@ -66,6 +68,23 @@ test("serves the share image without adding it to the offline download", async (
   const worker = await workerResponse.text();
   expect(worker).toContain("/icons/icon-192.png");
   expect(worker).not.toContain("og-image.png");
+});
+
+test("the built files don't name the commit, so an unchanged app isn't a new version", async ({
+  request,
+}) => {
+  const response = await request.get("/sw.js");
+  const worker = await response.text();
+  const scripts = Array.from(worker.matchAll(/\/assets\/[\w.-]+\.js/gu), ([path]) => path);
+  const pages = await Promise.all(
+    ["/", ...scripts].map(async (path) => {
+      const page = await request.get(path);
+      return page.text();
+    }),
+  );
+  const built = [worker, ...pages].join("\n");
+  expect(built).toContain("rollin error details");
+  expect(built).not.toContain(BUILD_COMMIT.slice(0, 7));
 });
 
 test("a new deploy shows an update prompt, and reloading picks it up", async ({ page }) => {
