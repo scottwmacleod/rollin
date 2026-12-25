@@ -1073,9 +1073,6 @@
   "apps/web/src/env.d.ts": {
     "import/unambiguous": {
       "count": 1
-    },
-    "promise/prefer-await-to-callbacks": {
-      "count": 1
     }
   },
   "apps/web/src/errorReport.test.ts": {
