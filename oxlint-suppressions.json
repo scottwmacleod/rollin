@@ -715,9 +715,6 @@
     "no-nested-ternary": {
       "count": 1
     },
-    "react/no-unescaped-entities": {
-      "count": 2
-    },
     "react/todo": {
       "count": 2
     },
