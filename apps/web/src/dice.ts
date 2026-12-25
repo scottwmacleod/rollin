@@ -2,16 +2,29 @@ import { type DieSource, type Draw, scriptedDice } from "@rollin/engine";
 
 const RANGE = 2 ** 32;
 
-export const cryptoDice: DieSource = (sides) => {
-  const limit = RANGE - (RANGE % sides);
-  const draw = new Uint32Array(1);
-  let value: number;
-  do {
-    crypto.getRandomValues(draw);
-    value = draw[0] as number;
-  } while (value >= limit);
-  return 1 + (value % sides);
-};
+const POOL_WORDS = 256;
+
+export function pooledDice(fill: (words: Uint32Array<ArrayBuffer>) => void): DieSource {
+  const pool = new Uint32Array(POOL_WORDS);
+  let next = pool.length;
+  return (sides) => {
+    const limit = RANGE - (RANGE % sides);
+    let value: number;
+    do {
+      if (next === pool.length) {
+        fill(pool);
+        next = 0;
+      }
+      value = pool[next] as number;
+      next += 1;
+    } while (value >= limit);
+    return 1 + (value % sides);
+  };
+}
+
+export const cryptoDice: DieSource = pooledDice((words) => {
+  crypto.getRandomValues(words);
+});
 
 declare global {
   interface Window {
