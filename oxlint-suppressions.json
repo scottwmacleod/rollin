@@ -358,16 +358,16 @@
   },
   "apps/web/playwright.config.ts": {
     "bun/no-env-at-module-scope": {
-      "count": 5
+      "count": 4
     },
     "no-implicit-coercion": {
       "count": 1
     },
     "node/no-process-env": {
-      "count": 5
+      "count": 4
     },
     "typescript/strict-boolean-expressions": {
-      "count": 4
+      "count": 3
     }
   },
   "apps/web/scripts/check-no-test-hooks.mjs": {

@@ -1,5 +1,7 @@
 import { expect, test } from "@playwright/test";
 
+test.use({ serviceWorkers: "allow" });
+
 const dice = (faces: number[]) =>
   Object.assign(window, { __rollinDice: faces.map((face) => ({ sides: 6, face })) });
 
