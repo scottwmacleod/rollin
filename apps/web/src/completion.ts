@@ -19,7 +19,8 @@ function matching(names: readonly string[], typed: string): string[] {
 
 export function complete(line: string, caret: number, data: CompletionData): Completion {
   const before = line.slice(0, caret);
-  const start = Math.max(before.search(/\S*$/u), 0);
+  let start = before.length;
+  while (start > 0 && /\S/u.test(before.charAt(start - 1))) start -= 1;
   const typed = before.slice(start);
   const at = typed.lastIndexOf("@");
   if (at >= 0) {
