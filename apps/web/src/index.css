@@ -234,7 +234,7 @@ button,
   --fade-bottom: 16px;
 }
 @supports (overflow-anchor: auto) {
-  [role="treeitem"]:not(:focus) .log-row:not([data-drawn]) {
+  [data-draw-when-idle] [role="treeitem"]:not(:focus) .log-row:not([data-drawn]) {
     content-visibility: auto;
     contain-intrinsic-block-size: auto calc(20px + 52px * var(--log-row-rolls));
   }

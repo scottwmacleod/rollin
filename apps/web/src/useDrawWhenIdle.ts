@@ -3,6 +3,8 @@ import type { RefObject } from "react";
 
 import type { Entry } from "./Result";
 
+export const canDrawWhenIdle = "requestIdleCallback" in globalThis;
+
 const STEP_LINES = 20;
 const MOST_LINES = 1000;
 
@@ -27,14 +29,13 @@ function drawWhenIdle(rows: Element[]): () => void {
   };
   if (waiting.length > 0) idle = requestIdleCallback(step);
   return () => {
-    cancelIdleCallback(idle);
+    if (idle !== 0) cancelIdleCallback(idle);
   };
 }
 
 export function useDrawWhenIdle(log: RefObject<HTMLElement | null>, entries: Entry[]): void {
   useEffect(() => {
-    const canWait = entries.length > 0 && "requestIdleCallback" in globalThis;
-    if (!log.current || !canWait) return drawWhenIdle([]);
+    if (!log.current || !canDrawWhenIdle || entries.length === 0) return drawWhenIdle([]);
     log.current.querySelector(".roll-arrive")?.toggleAttribute("data-drawn", true);
     if (!log.current.querySelector(".log-row:not([data-drawn])")) return drawWhenIdle([]);
     const rows = newest([...log.current.querySelectorAll(".log-row")], MOST_LINES);

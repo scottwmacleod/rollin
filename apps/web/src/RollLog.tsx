@@ -23,7 +23,7 @@ import {
   TreeItem,
   TreeItemLabel,
 } from "./ui";
-import { useDrawWhenIdle } from "./useDrawWhenIdle";
+import { canDrawWhenIdle, useDrawWhenIdle } from "./useDrawWhenIdle";
 import { useScrollEdges } from "./useScrollEdges";
 
 declare module "react" {
@@ -222,7 +222,11 @@ export function RollLog({
         data-roll-scroll=""
         className="scroll-fade min-h-0 flex-1 overflow-y-auto"
       >
-        <div ref={content} className="px-space-1 pt-space-1">
+        <div
+          ref={content}
+          data-draw-when-idle={canDrawWhenIdle ? "" : undefined}
+          className="px-space-1 pt-space-1"
+        >
           {count === 0 ? (
             emptyLog(onExample)
           ) : (

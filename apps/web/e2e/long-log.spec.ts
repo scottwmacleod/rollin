@@ -114,6 +114,22 @@ test("a full log draws its other rows by itself, so a screen reader has them all
   await expect(newer(page)).toHaveCount(0);
 });
 
+test("a browser that can't draw while idle, like Safari, draws every row and rolls", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    Reflect.deleteProperty(globalThis, "requestIdleCallback");
+    Reflect.deleteProperty(globalThis, "cancelIdleCallback");
+  });
+  await openLog(page, "d20", COUNT);
+  expect(await page.evaluate("'requestIdleCallback' in window")).toBe(false);
+  expect(await page.evaluate(drawnRows)).toBe(COUNT);
+  await page.getByLabel("Formula").fill("d6");
+  await page.getByLabel("Formula").press("Enter");
+  await expect(rows(page).last()).toContainText("d6");
+  await expect(rows(page).last()).toBeInViewport({ ratio: 1 });
+});
+
 test("a row that takes focus is drawn at once, however far away it was", async ({ page }) => {
   await holdIdleWork(page);
   await openLog(page, "d20", COUNT);
