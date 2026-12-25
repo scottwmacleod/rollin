@@ -54,6 +54,7 @@ function browserPaths() {
   return { PW_CHROMIUM_PATH, PUPPETEER_EXECUTABLE_PATH };
 }
 
+const SHOWN_LINES = 120;
 const NEEDED_BY_THE_REST = /\b(?:build|stage)\b/;
 
 const quoted = (options) => options.map((option) => /^[\w./=:-]+$/.test(option) ? option : `'${option.replaceAll("'", `'\\''`)}'`).join(" ");
@@ -103,7 +104,7 @@ function newFindings(output) {
   const known = new Set(findings.filter(({ mine }) => mine).map(({ key }) => key));
   const shown = findings.filter(({ mine, key }) => mine || !known.has(key));
   const older = findings.length - shown.length;
-  const note = older > 0 ? [`(${older} older finding(s) of the same kinds in these files are allowed and not shown. Fix only the ones above.)`] : [];
+  const note = older > 0 ? [`(${older} more finding(s) of the same kinds are on lines you didn't change, so they're usually older ones that are allowed. Fix the ones above first.)`] : [];
   const advice = ADVICE.filter(([rules]) => shown.some(({ key }) => rules.test(key))).map(([, text]) => `(${text})`);
   return [...shown.map(({ line }) => line), ...advice, ...note, ...rest].join("\n");
 }
@@ -129,7 +130,9 @@ function runSteps(name, steps, env) {
     if (status === 0) continue;
     failed += 1;
     const output = step.startsWith("bun lint") ? newFindings(stdout) : stdout;
-    console.log(output.trimEnd().split("\n").slice(-120).map((line) => line.slice(0, 400)).join("\n"));
+    const lines = output.trimEnd().split("\n");
+    if (lines.length > SHOWN_LINES) console.log(`(${lines.length - SHOWN_LINES} earlier line(s) left out. Run the step on its own to see them.)`);
+    console.log(lines.slice(-SHOWN_LINES).map((line) => line.slice(0, 400)).join("\n"));
     if (NEEDED_BY_THE_REST.test(step)) break;
   }
   if (name === "check") console.log(failed === 0 ? "Everything passed." : `${failed} step(s) failed.`);
@@ -140,7 +143,7 @@ function runScript(name, steps = scripts[`${name}:all`].split(" && ")) {
   const remembers = !process.env.CI && name === "check";
   const folder = pinnedBunFolder();
   const env = { ...process.env, ...browserPaths(), PATH: [folder, resolve("node_modules/.bin"), process.env.PATH].filter(Boolean).join(delimiter) };
-  if (!process.env.CI && given.length === 0 && ["check", "lint"].includes(name)) tidy(env);
+  if (!process.env.CI && !process.env.SM_PUSHING && given.length === 0 && ["check", "lint"].includes(name)) tidy(env);
   const before = remembers ? filesOnDisk() : "";
   const status = runSteps(name, steps, env);
   if (before !== "") {

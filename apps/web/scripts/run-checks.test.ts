@@ -152,6 +152,16 @@ describe("running the checks", () => {
     expect(stdout).not.toContain("a.ts:1:1");
   });
 
+  it("tidies files in a check but never while pushing", () => {
+    const pkg = readFileSync(path.join(repo, "package.json"), "utf8");
+    const tidies = '"scripts":{"format:all":"touch .git/tidied",';
+    write("package.json", pkg.replace('"scripts":{', tidies));
+    expect(push()).toBe(0);
+    expect(existsSync(path.join(repo, ".git/tidied"))).toBe(false);
+    expect(check()).toBe(0);
+    expect(existsSync(path.join(repo, ".git/tidied"))).toBe(true);
+  });
+
   it("refuses options it would otherwise drop", () => {
     expect(run(repo, ["bun", "run", "check", "--fix"]).status).toBe(1);
   });
