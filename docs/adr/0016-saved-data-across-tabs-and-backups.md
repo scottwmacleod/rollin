@@ -4,6 +4,8 @@ Recorded on 2026-11-21 from the code comments they replace.
 
 **One store, latest save wins.** The app saves through one small `Storage` interface (`apps/web/src/storage`), backed by IndexedDB. If IndexedDB is missing or blocked, as in some private modes, the app falls back to memory and says so. Each save is announced to other tabs over a BroadcastChannel carrying the new value, so the latest save wins everywhere.
 
+**A closed connection opens again.** A browser can close the IndexedDB connection while the page is open: Safari does it to apps left in the background. Every save after that used to fail until a reload, so later rolls were lost. The next read or save now connects again first (2026-12-25).
+
 **Read before write.** Changing characters, presets or a backup Add reads what's saved just before writing, so a change another tab saved a moment ago is kept, not overwritten.
 
 **Roll log.** The log is saved after a roll or the first load, from committed state, so rolls handled in one batch are all saved; a roll made before storage opens waits for it. Rolls made before the saved log loads are kept after the saved ones and renumbered to follow them. An entry's id is one past the largest saved, so ids never collide with another tab's. The save, and telling other tabs, wait until the roll is on screen, because copying 500 rolls held the roll up (2026-12-25). Leaving or hiding the page, a change from another tab or an import saves a waiting roll at once, and clearing the log drops the wait so an old log can't come back.

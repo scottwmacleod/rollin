@@ -17,17 +17,47 @@ function done(tx: IDBTransaction): Promise<void> {
   });
 }
 
-export async function openIndexedDbStorage(name = "rollin"): Promise<Storage> {
+async function connect(name: string): Promise<IDBDatabase> {
   const open = indexedDB.open(name, 1);
   open.onupgradeneeded = () => open.result.createObjectStore(STORE);
-  const db = await request(open);
+  return request(open);
+}
+
+export async function openIndexedDbStorage(name = "rollin"): Promise<Storage> {
+  let db = await connect(name);
+  let reconnecting: Promise<IDBDatabase> | null = null;
+
+  async function reconnect(): Promise<void> {
+    reconnecting ??= connect(name);
+    try {
+      db = await reconnecting;
+    } finally {
+      reconnecting = null;
+    }
+  }
+
+  async function transaction<T>(
+    mode: IDBTransactionMode,
+    run: (tx: IDBTransaction) => Promise<T>,
+  ): Promise<T> {
+    let tx: IDBTransaction;
+    try {
+      tx = db.transaction(STORE, mode);
+    } catch {
+      await reconnect();
+      tx = db.transaction(STORE, mode);
+    }
+    return run(tx);
+  }
+
   const channel = typeof BroadcastChannel === "undefined" ? null : new BroadcastChannel(name);
 
   const write = async (apply: (store: IDBObjectStore) => void) => {
-    const tx = db.transaction(STORE, "readwrite");
-    apply(tx.objectStore(STORE));
-    tx.commit();
-    await done(tx);
+    await transaction("readwrite", async (tx) => {
+      apply(tx.objectStore(STORE));
+      tx.commit();
+      await done(tx);
+    });
   };
 
   const announce = (key: string, value: unknown) => {
@@ -35,8 +65,12 @@ export async function openIndexedDbStorage(name = "rollin"): Promise<Storage> {
   };
 
   return {
-    get: async <T>(key: string) =>
-      (await request(db.transaction(STORE).objectStore(STORE).get(key))) as T | undefined,
+    async get<T>(key: string) {
+      const value: unknown = await transaction("readonly", async (tx) =>
+        request<unknown>(tx.objectStore(STORE).get(key)),
+      );
+      return value as T | undefined;
+    },
     async set(key, value) {
       await write((store) => store.put(value, key));
       announce(key, value);
