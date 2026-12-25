@@ -12,6 +12,7 @@ Scott asked on 2026-12-06 to use shadcn/ui's new UI SDK base in scottmacleod.co,
 
 - UI SDK is on the latest release, 0.1.0-beta.24 (it was beta.2 when this ADR was first written). The upgrade added about 13 kB of gzipped JavaScript (187.2 to 200.1 kB across `dist`). Scott wants the latest versions and doesn't want the size limit to block that (2026-12-06), so the JS limit in `ci.yml` went from 190 to 210 kB.
 - `cn` is `cva`'s `cx`, without `tailwind-merge`, to keep the bundle small.
+- `readyPopups` makes one closed tooltip as the app starts (2026-12-25). UI SDK leaves its page-wide popup styles until a tooltip or menu is first used, and writing them then restyled the whole roll log. A tooltip given `open` does that set-up straight away. It has no elements, so nothing is shown or announced.
 - The variants stay in CSS rather than Tailwind classes, because the button's transitions mix durations and `@shadcn/lint` forbids arbitrary values.
 
 ## Cost
