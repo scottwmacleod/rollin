@@ -113,7 +113,7 @@ function tidy(env) {
 function runSteps(name, steps, env) {
   let failed = 0;
   for (const step of steps) {
-    if (process.env.CI) {
+    if (process.env.CI || given.includes("--watch")) {
       if (spawnSync("sh", ["-c", step], { env, stdio: "inherit" }).status !== 0) return 1;
       continue;
     }
@@ -123,7 +123,11 @@ function runSteps(name, steps, env) {
     failed += 1;
     const output = step.startsWith("bun lint") ? newFindings(stdout) : stdout;
     const lines = output.trimEnd().split("\n");
-    if (lines.length > SHOWN_LINES) console.log(`(${lines.length - SHOWN_LINES} earlier line(s) left out. Run the step on its own to see them.)`);
+    if (lines.length > SHOWN_LINES) {
+      const full = join(mkdtempSync(join(tmpdir(), "sm-output-")), "full.txt");
+      writeFileSync(full, output);
+      console.log(`(${lines.length - SHOWN_LINES} earlier line(s) left out. The full output is in ${full})`);
+    }
     const failedTests = lines.slice(0, -SHOWN_LINES).filter((line) => line.startsWith("(fail)"));
     if (failedTests.length > 0) console.log(failedTests.join("\n"));
     console.log(lines.slice(-SHOWN_LINES).map((line) => line.slice(0, 400)).join("\n"));
