@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 
 import { expectClean } from "./axe";
 import { openPanel, presetRow, rollOnce, script, stored } from "./helpers";
@@ -19,6 +19,30 @@ async function expectCleanInBothThemes(page: Page): Promise<void> {
   await expectClean(page);
   await page.emulateMedia({ colorScheme: "dark" });
   await expectClean(page);
+}
+
+const ringIsCut = (el: Element): boolean => {
+  const REACH = 4;
+  const ring = el.getBoundingClientRect();
+  const clips = (box: Element): boolean => {
+    if (getComputedStyle(box).overflowX === "visible") return false;
+    const edge = box.getBoundingClientRect();
+    return (
+      ring.top - REACH < edge.top ||
+      ring.bottom + REACH > edge.bottom ||
+      ring.left - REACH < edge.left ||
+      ring.right + REACH > edge.right
+    );
+  };
+  for (let box = el.parentElement; box !== null; box = box.parentElement) {
+    if (clips(box)) return true;
+  }
+  return false;
+};
+
+async function cutRings(buttons: Locator): Promise<boolean[]> {
+  const all = await buttons.all();
+  return Promise.all(all.map(async (button) => button.evaluate(ringIsCut)));
 }
 
 test("a long log keeps the newest roll above the formula bar, and Jump to newest brings it back", async ({
@@ -192,6 +216,33 @@ test("a critical hit fills the big roll with the accent, then its total in the f
   await expect(roll.locator("[data-total]")).toHaveClass(/piece-hit/u);
   await expect(page.locator("[data-mood]")).toHaveAttribute("data-mood", "miss");
   await expectCleanInBothThemes(page);
+});
+
+test("a total of many digits shows whole beside another roll", async ({ page }) => {
+  await script(page, [10, 9], [20, 8]);
+  await page.goto("/");
+  await rollOnce(page, "d10*10000000, d20");
+  const totals = log(page).locator("[data-total]");
+  await expect(totals).toHaveCount(2);
+  const area = page.locator("[data-rolls] .scroll-fade");
+  expect(await leftEdge(totals.first())).toBeGreaterThanOrEqual(await leftEdge(area));
+  expect(await rightEdge(totals.first())).toBeLessThan(await leftEdge(totals.last()));
+  expect(await rightEdge(totals.last())).toBeLessThanOrEqual(await rightEdge(area));
+});
+
+test("focus rings show whole on the shortcuts and in the panel's lists", async ({ page }) => {
+  const aria = { name: "aria", title: "Aria", vars: { dex: 2 }, presets: { stab: "d20" } };
+  await openSeeded(page, { characters: { active: "aria", characters: [aria] } }, "stab");
+  const row = page.locator("[data-shortcuts]").getByRole("button");
+  await expect(row).toHaveCount(3);
+  expect(await cutRings(row)).toStrictEqual([false, false, false]);
+  const panel = await openPanel(page);
+  await panel.evaluate(async (el) => {
+    await Promise.all(el.getAnimations().map(async (a) => a.finished));
+  });
+  const lists = panel.getByRole("listitem").getByRole("button");
+  await expect(lists.first()).toBeVisible();
+  expect(await cutRings(lists)).not.toContain(true);
 });
 
 test("resizing to a narrow window keeps the formula and the log", async ({ page }) => {

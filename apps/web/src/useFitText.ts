@@ -13,10 +13,16 @@ function atRest(el: HTMLElement, measure: () => void): void {
   for (const [i, animation] of moving.entries()) animation.currentTime = times[i] ?? null;
 }
 
+const fitsAcross = (el: Element): boolean => el.scrollWidth <= el.clientWidth + 1;
+
 function shrinkToFit(el: HTMLElement): void {
+  const rolls = [...el.querySelectorAll(".big-roll-one")];
   for (const step of STEPS) {
     el.style.setProperty("--fit", step);
-    const fits = el.scrollHeight <= el.clientHeight + 1 && el.scrollWidth <= el.clientWidth + 1;
+    const fits =
+      el.scrollHeight <= el.clientHeight + 1 &&
+      fitsAcross(el) &&
+      rolls.every((roll) => fitsAcross(roll));
     if (fits) return;
   }
 }

@@ -520,8 +520,8 @@ button,
   right: -3px;
   display: grid;
   place-items: center;
-  width: 16px;
-  height: 16px;
+  width: clamp(12px, calc(var(--size) * 0.4), 16px);
+  aspect-ratio: 1;
   border: 1px solid var(--sm-ink);
   border-radius: 99px;
   background: var(--sm-ground);
@@ -573,6 +573,8 @@ button,
 .shortcuts-presets,
 .shortcuts-variables {
   flex: none;
+  margin: 0;
+  padding: 0;
 }
 .shortcuts-space {
   height: 56px;
@@ -669,6 +671,7 @@ button,
     display: flex;
     flex-direction: column;
     gap: 16px;
+    align-items: safe center;
     justify-content: flex-start;
   }
   .big-roll-name {
@@ -687,14 +690,18 @@ button,
     justify-content: space-between;
     overflow: visible;
   }
+  .shortcuts-presets,
+  .shortcuts-variables {
+    margin: -4px;
+    overflow-x: auto;
+    padding: 4px;
+  }
   .shortcuts-presets {
     flex: 0 1 auto;
     min-width: 0;
-    overflow-x: auto;
   }
   .shortcuts-variables {
     max-width: 40%;
-    overflow-x: auto;
   }
 }
 @media (width >= 48rem) and (width < 69rem) and (height >= 500px) {

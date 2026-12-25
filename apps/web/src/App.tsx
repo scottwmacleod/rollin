@@ -228,6 +228,7 @@ export function App() {
     close("clear-log");
     const cleared = entries;
     saved.clearLog();
+    setRolled({ id: null });
     setUndo({
       message: "Roll log cleared.",
       restore: () => {

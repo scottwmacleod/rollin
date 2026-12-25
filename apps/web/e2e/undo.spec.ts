@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 import { expectClean } from "./axe";
-import { pressInPanel, script } from "./helpers";
+import { pressInPanel, rollOnce, script } from "./helpers";
 import { log } from "./layout";
 
 test("clearing the roll log can be undone", async ({ page }) => {
@@ -23,6 +23,23 @@ test("clearing the roll log can be undone", async ({ page }) => {
   await notice.getByRole("button", { name: "Undo" }).click();
   await expect(log(page)).toContainText("9");
   await expect(notice).toBeHidden();
+});
+
+test("undoing a clear brings back the latest roll big, not one picked before it", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await rollOnce(page, "d20");
+  await rollOnce(page, "d6");
+  const earlier = page.getByRole("region", { name: "Earlier roll" });
+  await log(page).getByRole("treeitem").first().click();
+  await expect(earlier).toBeVisible();
+  await page.getByRole("button", { name: "Roll log menu" }).click();
+  await page.getByRole("menuitem", { name: "Clear roll log" }).click();
+  await page.getByRole("button", { name: "Yes, clear" }).click();
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(log(page).getByRole("treeitem")).toHaveCount(2);
+  await expect(earlier).toHaveCount(0);
 });
 
 test("removing a variable can be undone", async ({ page }) => {

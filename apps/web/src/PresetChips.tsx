@@ -28,7 +28,7 @@ export function PresetChips({
     >
       <ul
         aria-label="Preset shortcuts"
-        className="shortcuts-presets m-0 flex list-none gap-space-2 p-0 scrollbar-thin"
+        className="shortcuts-presets flex list-none gap-space-2 scrollbar-thin"
       >
         {presets.map(({ name, formula }) => (
           <li key={name} className="shrink-0">
@@ -59,7 +59,7 @@ export function PresetChips({
       {vars.length > 0 && (
         <ul
           aria-label="Variable shortcuts"
-          className="shortcuts-variables m-0 flex list-none items-center gap-space-2 p-0 scrollbar-thin"
+          className="shortcuts-variables flex list-none items-center gap-space-2 scrollbar-thin"
         >
           {vars.map(([name, value]) => (
             <li key={name} className="shrink-0">
