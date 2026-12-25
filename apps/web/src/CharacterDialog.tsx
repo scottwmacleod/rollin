@@ -3,7 +3,7 @@ import { type FormEvent, useState } from "react";
 
 import { buildPartial, characterFilename, downloadBackup } from "./backup";
 import { nameProblem } from "./characterNames";
-import type { Roster, Rules } from "./characters";
+import type { Roster, Rules, SavedCharacter } from "./characters";
 import { characterTitle, GAME_SYSTEMS, hasCritRange, isCritRange } from "./characters";
 import { FIELD, OVERLAY } from "./dialogStyles";
 import {
@@ -29,12 +29,6 @@ const SYSTEM_HELP: Record<GameSystem | "", string> = {
 
 export type CharacterDialogMode = { kind: "new" } | { kind: "edit"; name: string };
 
-export interface SavedCharacter {
-  from: string | null;
-  rules: Rules;
-  title: string;
-}
-
 export function CharacterDialog({
   mode,
   roster,
@@ -50,9 +44,7 @@ export function CharacterDialog({
 }) {
   const editing = mode.kind === "edit" ? mode.name : null;
   const existing = editing === null ? undefined : roster.characters.find((c) => c.name === editing);
-  const [name, setName] = useState(
-    existing === undefined ? (editing ?? "") : characterTitle(existing),
-  );
+  const [name, setName] = useState(existing === undefined ? "" : characterTitle(existing));
   const [system, setSystem] = useState<GameSystem | "">(existing?.system ?? "");
   const [critText, setCritText] = useState(existing?.critRange ? String(existing.critRange) : "");
   const [confirming, setConfirming] = useState(false);
@@ -89,7 +81,7 @@ export function CharacterDialog({
 
   function exportCharacter() {
     if (existing === undefined) return;
-    downloadBackup(buildPartial({ characters: [existing] }), characterFilename(existing.name));
+    downloadBackup(buildPartial(existing), characterFilename(existing.name));
     setExported(`Exported ${characterTitle(existing)}.`);
   }
 

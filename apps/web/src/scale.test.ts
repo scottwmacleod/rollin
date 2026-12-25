@@ -102,6 +102,25 @@ describe("five colours", () => {
     expect(found).toStrictEqual([]);
   });
 
+  it("every brand variable in use is defined", async () => {
+    expect.hasAssertions();
+    const core = await read("../../vendor/base/sm-core.css");
+    const defined = new Set(
+      [...core.matchAll(/(?<name>--sm-[\w-]+):/gu)].map((m) => m.groups?.name),
+    );
+    const files = [
+      ...(await markup()),
+      "src/index.css",
+      ...["sm-core.css", "sm-tailwind.css", "sm-ui.css"].map((f) => `../../vendor/base/${f}`),
+    ];
+    const missing = await matches(
+      files,
+      /var\((?<value>--sm-[\w-]+)/gu,
+      (name) => !defined.has(name),
+    );
+    expect(missing).toStrictEqual([]);
+  });
+
   it("has no raw colours or gradients in the app's code", async () => {
     expect.hasAssertions();
     const found = await colourLiterals();

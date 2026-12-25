@@ -35,7 +35,7 @@ the same thing here; arithmetic is an addition on top.
 | `4d6dl1>=5`, `6d10r1!=10kh4>=8f1`                   | Order of operations: reroll, explode, keep/drop, then success counting                                                                                                           |
 | `d20adv`, `d20dis`                                  | Advantage / disadvantage: roll two d20s and keep the highest / lowest; exactly `2d20kh1` / `2d20kl1`                                                                             |
 | `d20adv+8`, `(d20dis+3)*2`, `d20r1adv`, `d10adv>=7` | `adv`/`dis` combine with modifiers: reroll and explode go before it, a success clause after                                                                                      |
-| `d%`, `2d%`, `3d%dl1`                               | Percentile: `d%` is a d100, same results as `d100` under the same seed, and takes the same modifiers                                                                             |
+| `d%`, `2d%`, `3d%dl1`                               | Percentile: `d%` is a d100, the same as `d100`, and takes the same modifiers                                                                                                     |
 | `15`                                                | A bare number is its own total                                                                                                                                                   |
 | `2d6+1d4+3`, `d20+d4-2`                             | Add and subtract any dice groups and numbers                                                                                                                                     |
 | `d20*2`, `10/4`                                     | Multiply and divide; they bind tighter than `+` and `-`                                                                                                                          |
@@ -153,13 +153,13 @@ An error about a variable's value underlines the `@name` and says what it was. A
 
 A **preset** is a named formula saved once and rolled by name. A preset belongs to a character, or is **global** and available to every character. A character's own preset shadows a global preset of the same name.
 
-Presets resolve their variables **when rolled**, not when saved, so changing `str` changes `atk`. Saving checks the formula's syntax only when it uses `@` (the variable may not exist yet); a formula without `@` is checked fully.
+Presets resolve their variables **when rolled**, not when saved, so changing `str` changes `atk`. A formula that uses `@` is checked when you save it too, except for errors that depend on a variable's value, which wait until the roll.
 
 **Names** are stored lowercase and must match `[a-z][a-z0-9_-]*`. A name is rejected when it is `roll` (which can come before a preset's name), a reserved dice keyword (`adv dis dl dh kl kh r rr p f d`), or would itself parse as a dice formula (`d20`, `D6`).
 
 ## Characters
 
-There is always one active character, and a character called `default` always exists, so plain use needs no setup.
+There is always at least one character, and one is always active. A new browser starts with one called `default`, so plain use needs no setup.
 
 ## Game systems
 
@@ -171,9 +171,9 @@ Only attacks crit. A check with no damage after it, such as a skill check or sav
 
 ```
 d20+5, 1d8+3, 2d6 # sneak
-d20+5  [20] + 5  →  25  CRITICAL HIT
-1d8+3  [8, 3] + 3  →  14  (dice doubled)
-2d6  [1, 6, 4, 4]  →  15  (dice doubled)  # sneak
+d20+5  [20] + 5  →  25  Critical hit
+1d8+3  [8, 3] + 3  →  14  Dice doubled
+2d6  [1, 6, 4, 4]  →  15  Dice doubled  # sneak
 ```
 
 Under `pf2e`, a critical hit doubles the whole damage total, and whether an attack crits depends on the DC, which rollin doesn't know. So no roll is judged a critical hit or miss, and nothing is rolled twice. Instead every damage roll (a roll with dice and no d20, or marked `dmg`) also shows its critical hit total, twice the normal one, beside it. Use whichever the GM calls. A roll marked `crit` counts as damage and shows its crit total too; its dice are not doubled. A natural 20 or 1 is still flagged.
@@ -186,9 +186,9 @@ d20+7  [20] + 7  →  27  natural 20
 
 An `atk` or `dmg` word after a roll, before any `# label`, sets its role instead of inferring it: `d20+5 atk, 1d8 dmg`. A roll marked `atk` is an attack even with no damage after it. Without a system the words change nothing. Each `Nx` repeat pairs its attacks and damage afresh.
 
-A character can widen its critical hits with a **crit range**, the lowest kept d20 that counts (`19` means 19-20, as for a Champion fighter). It takes an integer from 2 to 20, defaults to 20, and applies under a system only; a natural 1 stays the only critical miss. The die is highlighted only on a natural 20 or 1, so a 19 shows `CRITICAL HIT` without the highlight.
+A character can widen its critical hits with a **crit range**, the lowest kept d20 that counts (`19` means 19-20, as for a Champion fighter). It takes an integer from 2 to 20, defaults to 20, and applies under a system only; a natural 1 stays the only critical miss. The die is highlighted only on a natural 20 or 1, so a 19 shows `Critical hit` without the highlight.
 
-A `crit` word after a roll (before any `# label`, and in either order with `atk` / `dmg`) doubles that roll's dice by hand, with or without a system: `1d8+3 crit` rolls `2d8+3`. It marks the roll `(dice doubled)`, but never as a critical hit, which is only for a natural roll. A roll with no dice is unchanged, and it overrides the attack pairing: the `crit` roll doubles whatever the attack was.
+A `crit` word after a roll (before any `# label`, and in either order with `atk` / `dmg`) doubles that roll's dice by hand, with or without a system: `1d8+3 crit` rolls `2d8+3`. It marks the roll `Dice doubled`, but never as a critical hit, which is only for a natural roll. A roll with no dice is unchanged, and it overrides the attack pairing: the `crit` roll doubles whatever the attack was.
 
 ### The d20 check rule
 

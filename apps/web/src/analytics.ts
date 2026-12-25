@@ -1,39 +1,16 @@
-import type { Node, Roll } from "@rollin/engine";
-import { useSyncExternalStore } from "react";
+import type { Roll } from "@rollin/engine";
+import { diceNodes } from "@rollin/engine";
 
-import { capture, flag, onFlags } from "../../../vendor/base/tooling/analytics/sm-posthog.js";
-
-export function useFlag(key: string): string | boolean | undefined {
-  return useSyncExternalStore(onFlags, () => flag(key));
-}
+import { capture } from "../../../vendor/base/tooling/analytics/sm-posthog.js";
 
 export type RollSource = "input" | "preset" | "history";
 
-function collect(node: Node, found: { count: number; sides: Set<number> }): void {
-  switch (node.type) {
-    case "dice":
-      found.count += node.dice.length;
-      found.sides.add(node.sides);
-      return;
-    case "neg":
-      collect(node.operand, found);
-      return;
-    case "group":
-      collect(node.inner, found);
-      return;
-    case "chain":
-      collect(node.first, found);
-      for (const link of node.rest) collect(link.node, found);
-      return;
-    case "number":
-      return;
-  }
-}
-
 export function diceStats(rolls: Roll[]): { dice: number; sides: number[] } {
-  const found = { count: 0, sides: new Set<number>() };
-  for (const roll of rolls) collect(roll.expr, found);
-  return { dice: found.count, sides: [...found.sides].sort((a, b) => a - b) };
+  const groups = rolls.flatMap((roll) => diceNodes(roll.expr));
+  return {
+    dice: groups.reduce((sum, group) => sum + group.dice.length, 0),
+    sides: [...new Set(groups.map((group) => group.sides))].sort((a, b) => a - b),
+  };
 }
 
 export function captureRoll(rolls: Roll[], from: RollSource): void {

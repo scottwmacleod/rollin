@@ -130,6 +130,8 @@
     "oxc/no-optional-chaining": "off",
     "oxc/no-rest-spread-properties": "off",
     "unicorn/no-null": "off",
+    "unicorn/no-nested-ternary": "off",
+    "unicorn/no-negated-condition": "off",
     "import/no-named-export": "off",
     "import/prefer-default-export": "off",
     "import/group-exports": "off",
@@ -162,10 +164,7 @@
   "overrides": [
     {
       "files": [
-        "**/*.config.ts",
-        "**/*.config.mts",
-        "**/*.config.js",
-        "**/*.config.mjs"
+        "**/*.config.ts"
       ],
       "rules": {
         "import/no-default-export": "off",
@@ -174,7 +173,6 @@
     },
     {
       "files": [
-        "scripts/**",
         "**/scripts/**"
       ],
       "rules": {

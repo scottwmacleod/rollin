@@ -5,6 +5,7 @@ import { caretLines } from "./caret";
 import { errorText } from "./errorText";
 import type { PresetPlace } from "./hints";
 import { hintText } from "./hints";
+import { Icon } from "./Icon";
 
 export interface Entry {
   id: number;
@@ -23,7 +24,7 @@ export function spoken(roll: Roll): string {
   return parts.join(", ");
 }
 
-export function CritMarks({ roll }: { roll: Roll }) {
+function CritMarks({ roll }: { roll: Roll }) {
   const natural = roll.crit === undefined ? naturalOf(roll) : null;
   if (roll.crit === undefined && !roll.doubled && natural === null) return null;
   return (
@@ -54,57 +55,22 @@ export function CritMarks({ roll }: { roll: Roll }) {
   );
 }
 
-export function Outcome({ outcome }: { outcome?: "success" | "failure" }) {
-  if (outcome === "success") {
-    return (
-      <span>
-        {" "}
-        <svg
-          viewBox="0 0 16 16"
-          width="12"
-          height="12"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth={1.5}
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden="true"
-          focusable="false"
-          className="inline-block shrink-0 align-middle"
-        >
-          <path d="M3 8.5 6.5 12 13 4.5" />
-        </svg>{" "}
-        success
-      </span>
-    );
-  }
-  if (outcome === "failure") {
-    return (
-      <span>
-        {" "}
-        <svg
-          viewBox="0 0 16 16"
-          width="12"
-          height="12"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth={1.5}
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden="true"
-          focusable="false"
-          className="inline-block shrink-0 align-middle"
-        >
-          <path d="M4 4 12 12M12 4 4 12" />
-        </svg>{" "}
-        failure
-      </span>
-    );
-  }
-  return null;
+const OUTCOME_MARK = { success: "M3 8.5 6.5 12 13 4.5", failure: "M4 4 12 12M12 4 4 12" };
+
+function Outcome({ outcome }: { outcome?: "success" | "failure" }) {
+  if (outcome === undefined) return null;
+  return (
+    <span>
+      {" "}
+      <Icon size={12}>
+        <path d={OUTCOME_MARK[outcome]} />
+      </Icon>{" "}
+      {outcome}
+    </span>
+  );
 }
 
-export function outcomeClass(outcome?: "success" | "failure"): string {
+function outcomeClass(outcome?: "success" | "failure"): string {
   return outcome === "success" ? "text-signal-ink" : outcome === "failure" ? "text-ink" : "";
 }
 

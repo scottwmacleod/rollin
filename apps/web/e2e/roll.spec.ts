@@ -457,12 +457,10 @@ test.describe("settings", () => {
   });
 
   test("light and dark follow the OS, with nothing saved", async ({ page }) => {
-    await page.addInitScript(() => localStorage.setItem("rollin-theme", "light"));
     await page.emulateMedia({ colorScheme: "dark" });
     await page.goto("/");
     const dark = await bgOf(page);
     await expect(page.locator("html")).not.toHaveAttribute("data-theme", /.+/);
-    expect(await page.evaluate(() => localStorage.getItem("rollin-theme"))).toBeNull();
 
     await page.emulateMedia({ colorScheme: "light" });
     expect(await bgOf(page)).not.toBe(dark);

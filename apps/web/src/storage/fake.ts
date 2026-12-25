@@ -73,15 +73,6 @@ export async function settle(): Promise<void> {
   });
 }
 
-export async function failureOf(work: Promise<unknown>): Promise<unknown> {
-  try {
-    await work;
-    return null;
-  } catch (error) {
-    return error;
-  }
-}
-
 export function opened(
   storage: Storage,
   kept = true,

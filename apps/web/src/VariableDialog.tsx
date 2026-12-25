@@ -1,4 +1,4 @@
-import { MAX_INT, validateVariableName } from "@rollin/engine";
+import { validateVariableName } from "@rollin/engine";
 import { type FormEvent, useState } from "react";
 
 import type { Character } from "./characters";
@@ -24,7 +24,7 @@ export function parseValue(text: string): number | null {
   const trimmed = text.trim();
   if (!/^[-+]?\d+$/.test(trimmed)) return null;
   const n = Number(trimmed);
-  return Number.isSafeInteger(n) && Math.abs(n) <= MAX_INT ? (n === 0 ? 0 : n) : null;
+  return Number.isSafeInteger(n) ? (n === 0 ? 0 : n) : null;
 }
 
 export function VariableDialog({
@@ -49,11 +49,9 @@ export function VariableDialog({
   const typed = name.trim().replace(/^@/, "");
   const stored = validateVariableName(typed);
   const nameProblem =
-    typed === ""
+    typed === "" || stored !== null
       ? null
-      : stored === null
-        ? "names start with a letter and use only letters, digits or '_'"
-        : null;
+      : "names start with a letter and use only letters, digits or '_'";
   const replaces = stored !== null && stored !== editing && stored in character.vars;
   const parsed = parseValue(value);
   const valueProblem = value.trim() === "" || parsed !== null ? null : "must be a whole number";

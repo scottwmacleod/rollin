@@ -1,12 +1,5 @@
 {
-  "$schema": "https://biomejs.dev/schemas/2.6.9/schema.json",
   "extends": ["./vendor/base/tooling/biome.base.json"],
-  "overrides": [
-    {
-      "includes": ["**/*.css"],
-      "linter": { "rules": { "complexity": { "noImportantStyles": "off" } } },
-    },
-  ],
   "files": {
     "includes": [
       "packages/**",

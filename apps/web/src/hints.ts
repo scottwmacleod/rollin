@@ -12,14 +12,8 @@ export function hintText(hint: Hint, presets: PresetPlace): string {
       return presets === "sidebar"
         ? "Your presets are in the sidebar."
         : "Your presets are in the character menu at the top.";
-    case "create_character":
-      return `Create “${hint.name}” with New character.`;
     case "set_variable":
       return `Add @${hint.name} to ${hint.character} with New variable.`;
-    case "delete_global_preset":
-      return `“${hint.name}” is a preset for every character. Delete it from the presets list.`;
-    case "use_help_flag":
-      return "Open the command palette to see everything you can do.";
     case "defined_variables":
       return hint.names.length === 0
         ? "This character has no variables yet."
@@ -28,9 +22,5 @@ export function hintText(hint: Hint, presets: PresetPlace): string {
       return hint.suggestion === null
         ? "Use * to multiply."
         : `Use * to multiply. Did you mean ${hint.suggestion}?`;
-    case "add_preset":
-      return "Add one with New preset.";
-    case "add_variable":
-      return "Add one with New variable.";
   }
 }

@@ -9,6 +9,7 @@ import {
 } from "react";
 
 import type { PresetPlace } from "./hints";
+import { MoreIcon } from "./MoreIcon";
 import { type Entry, ErrorBody, RollLine } from "./Result";
 import { SmCredit } from "./SmCredit";
 import {
@@ -193,23 +194,7 @@ export function RollLog({
               aria-label="Roll log menu"
               className={buttonVariants({ variant: "ghost", size: "icon-sm" })}
             >
-              <svg
-                viewBox="0 0 16 16"
-                width="16"
-                height="16"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth={1.5}
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-                focusable="false"
-                className="inline-block shrink-0 align-middle"
-              >
-                <circle cx="3.5" cy="8" r="0.75" fill="currentColor" />
-                <circle cx="8" cy="8" r="0.75" fill="currentColor" />
-                <circle cx="12.5" cy="8" r="0.75" fill="currentColor" />
-              </svg>
+              <MoreIcon />
             </MenuTrigger>
             <MenuContent className="pop min-w-40 rounded-surface border border-line bg-ground p-space-1 text-sm text-ink">
               <MenuItem

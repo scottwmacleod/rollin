@@ -1,4 +1,5 @@
-import { type Arith, fails, isCount, type RollAst, type Select, succeeds, test } from "./ast";
+import type { Arith, RollAst, Select, Success } from "./ast";
+import { fails, isCount, succeeds, test } from "./ast";
 import { markNatural } from "./checks";
 import type { DieSource } from "./dice";
 import { divisionByZero, limitExceeded, overflow } from "./errors";
@@ -10,10 +11,24 @@ const reason = (clause: string, from: number | undefined): Reason => ({
   ...(from === undefined ? {} : { from }),
 });
 
-const total = (node: Node): number => (node.type === "number" ? node.value : nodeTotal(node));
-
-function nodeTotal(node: Exclude<Node, { type: "number" }>): number {
+function total(node: Node): number {
+  if (node.type === "number") return node.value;
   return node.type === "dice" ? node.subtotal : node.total;
+}
+
+function countOutcomes(kept: Die[], success: Success) {
+  let successes = 0;
+  let failures = 0;
+  for (const die of kept) {
+    if (succeeds(success, die.value)) {
+      die.outcome = "success";
+      successes += 1;
+    } else if (fails(success, die.value)) {
+      die.outcome = "failure";
+      failures += 1;
+    }
+  }
+  return { subtotal: successes - failures, kind: "count" as const, successes, failures };
 }
 
 export function evaluate(roll: RollAst, dice: DieSource, double = false): Roll {
@@ -103,41 +118,16 @@ export function evaluate(roll: RollAst, dice: DieSource, double = false): Roll {
         }
         if (term.select) applyDrops(faces, term.select, term.clauses.select ?? "");
         const kept = faces.filter((die) => die.status === "kept" || die.status === "exploded");
-        const modifiers = term.modifiers.length > 0 ? { modifiers: term.modifiers } : {};
-        const success = term.success;
-        if (success) {
-          let successes = 0;
-          let failures = 0;
-          for (const die of kept) {
-            if (succeeds(success, die.value)) {
-              die.outcome = "success";
-              successes += 1;
-            } else if (fails(success, die.value)) {
-              die.outcome = "failure";
-              failures += 1;
-            }
-          }
-          return {
-            type: "dice",
-            term: term.text,
-            sides: term.sides,
-            ...modifiers,
-            ...(term.special ? { special: term.special } : {}),
-            dice: faces,
-            subtotal: successes - failures,
-            kind: "count",
-            successes,
-            failures,
-          };
-        }
         return {
           type: "dice",
           term: term.text,
           sides: term.sides,
-          ...modifiers,
+          ...(term.modifiers.length > 0 ? { modifiers: term.modifiers } : {}),
           ...(term.special ? { special: term.special } : {}),
           dice: faces,
-          subtotal: kept.reduce((sum, die) => sum + die.value, 0),
+          ...(term.success
+            ? countOutcomes(kept, term.success)
+            : { subtotal: kept.reduce((sum, die) => sum + die.value, 0) }),
         };
       }
       case "neg": {
@@ -196,7 +186,7 @@ function apply(op: BinOp, lhs: number, rhs: number, span: Span, rhsSpan: Span): 
 }
 
 function applyDrops(dice: Die[], { kind, n }: Select, clause: string): void {
-  const live = dice.flatMap((die, i) => (die.status === "rerolled" ? [] : [i]));
+  const live = dice.filter((die) => die.status !== "rerolled");
   const pool = live.length;
   const [lowest, highest] =
     kind === "drop_lowest"
@@ -206,12 +196,9 @@ function applyDrops(dice: Die[], { kind, n }: Select, clause: string): void {
         : kind === "keep_highest"
           ? [pool - n, 0]
           : [0, pool - n];
-  const order = live.sort((a, b) => (dice[a]?.value ?? 0) - (dice[b]?.value ?? 0));
-  for (const i of [...order.slice(0, lowest), ...order.slice(pool - highest)]) {
-    const die = dice[i];
-    if (die) {
-      die.status = "dropped";
-      die.reason = { clause };
-    }
+  const order = live.sort((a, b) => a.value - b.value);
+  for (const die of [...order.slice(0, lowest), ...order.slice(pool - highest)]) {
+    die.status = "dropped";
+    die.reason = { clause };
   }
 }

@@ -9,7 +9,7 @@ import {
   MAX_ENTRIES,
   mergeLoaded,
   nextEntryId,
-  saveLog,
+  ROLL_LOG_KEY,
 } from "./rollLog.ts";
 import { memoryStorage } from "./storage";
 
@@ -23,20 +23,18 @@ describe("roll log persistence", () => {
   it("round-trips and starts empty", async () => {
     const storage = memoryStorage();
     expect(await loadLog(storage)).toEqual([]);
-    await saveLog(storage, [entry(1), entry(2)]);
+    await storage.set(ROLL_LOG_KEY, [entry(1), entry(2)]);
     expect((await loadLog(storage)).map((e) => e.id)).toEqual([1, 2]);
   });
 
-  it("keeps only the newest 500", async () => {
-    const storage = memoryStorage();
-    await saveLog(
-      storage,
-      Array.from({ length: 520 }, (_, i) => entry(i + 1)),
-    );
-    const saved = await loadLog(storage);
+  it("keeps only the newest 500", () => {
+    const saved = cleanLog(Array.from({ length: 520 }, (_, i) => entry(i + 1)));
     expect(saved).toHaveLength(MAX_ENTRIES);
     expect(saved[0]?.id).toBe(21);
     expect(saved.at(-1)?.id).toBe(520);
+    const added = addEntry(saved, "d6", entry(0).report);
+    expect(added).toHaveLength(MAX_ENTRIES);
+    expect(added.at(-1)?.id).toBe(521);
   });
 
   it("picks an id past the largest saved", () => {

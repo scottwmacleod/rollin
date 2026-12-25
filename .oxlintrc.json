@@ -1,15 +1,7 @@
 {
   "extends": ["./vendor/base/tooling/oxlintrc.base.json"],
   "jsPlugins": ["@shadcn/lint"],
-  "ignorePatterns": [
-    "**/dist",
-    "**/dist-e2e",
-    "**/playwright-report",
-    "**/test-results",
-    "apps/web/src/generated",
-    "packages/engine/fixtures",
-    "vendor"
-  ],
+  "ignorePatterns": ["vendor"],
   "rules": {
     "react/jsx-filename-extension": [
       "error",
