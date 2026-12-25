@@ -24,6 +24,7 @@ import {
   TreeItemLabel,
 } from "./ui";
 import { canDrawWhenIdle, useDrawWhenIdle } from "./useDrawWhenIdle";
+import { useKeepPlace, useNewestFirst } from "./useNewestFirst";
 import { useScrollEdges } from "./useScrollEdges";
 
 declare module "react" {
@@ -121,6 +122,7 @@ const NEAR_BOTTOM = 48;
 
 export interface Rolled {
   id: number | null;
+  early: boolean;
 }
 
 function toBottom(el: HTMLElement | null) {
@@ -129,6 +131,9 @@ function toBottom(el: HTMLElement | null) {
 
 export function RollLog({
   entries,
+  loaded,
+  whole,
+  onEnter,
   treeRef,
   rolled,
   onEscape,
@@ -139,6 +144,9 @@ export function RollLog({
   presets,
 }: {
   entries: Entry[];
+  loaded: boolean;
+  whole: boolean;
+  onEnter: () => void;
   treeRef: Ref<HTMLDivElement>;
   rolled: Rolled | null;
   onEscape: () => void;
@@ -153,8 +161,11 @@ export function RollLog({
   const stuck = useRef(true);
   const [away, setAway] = useState(false);
   useScrollEdges(scroller);
-  useDrawWhenIdle(content, entries);
+  const shown = useNewestFirst(entries, { loaded, whole });
+  useDrawWhenIdle(content, shown);
   const count = entries.length;
+  const freshId = rolled?.early === !loaded ? rolled.id : null;
+  useKeepPlace(scroller, content, shown);
 
   function onScroll() {
     const el = scroller.current;
@@ -228,19 +239,21 @@ export function RollLog({
           className="px-space-1 pt-space-1"
         >
           {count === 0 ? (
-            emptyLog(onExample)
+            <div className={loaded ? "" : "invisible"}>{emptyLog(onExample)}</div>
           ) : (
             <Tree
               ref={treeRef}
               aria-label="Roll log"
+              aria-busy={shown.length < count}
+              onFocus={onEnter}
               onKeyDown={onKeyDown}
               className="flex max-w-160 flex-col divide-y divide-dashed divide-line"
             >
-              {entries.map((entry) => (
+              {shown.map((entry) => (
                 <EntryItem
                   key={entry.id}
                   entry={entry}
-                  fresh={entry.id === rolled?.id}
+                  fresh={entry.id === freshId}
                   presets={presets}
                 />
               ))}

@@ -80,11 +80,14 @@ export function App() {
   const latestOverlays = useRef<Overlays<HTMLElement>>(NO_OVERLAY);
   const overlay = overlays.open;
   const [rolled, setRolled] = useState<Rolled | null>(null);
+  const [logEntered, setLogEntered] = useState(false);
   const [failure, setFailure] = useState<{ report: ErrorReport; character: string | null } | null>(
     null,
   );
   const confirmYes = useRef<HTMLButtonElement>(null);
-  const [focusTo, setFocusTo] = useState<{ target: HTMLElement | null } | null>(null);
+  const [focusTo, setFocusTo] = useState<{ target: Pick<HTMLElement, "focus"> | null } | null>(
+    null,
+  );
   const input = useRef<HTMLTextAreaElement>(null);
   const formulaBar = useRef<FormulaBarHandle>(null);
   const log = useRef<HTMLDivElement>(null);
@@ -257,7 +260,8 @@ export function App() {
       setFailure(null);
       captureRoll(report.ok.rolls, from);
       saved.addRoll(text, report);
-      setRolled({ id: saved.state().entries.at(-1)?.id ?? null });
+      const now = saved.state();
+      setRolled({ id: now.entries.at(-1)?.id ?? null, early: now.roster === null });
       const { preset } = report.ok;
       const what = preset === null ? text : `${preset[0]} (${preset[1]})`;
       setAnnouncement(`Rolled ${what}: ${report.ok.rolls.map(spoken).join(", ")}`);
@@ -339,10 +343,19 @@ export function App() {
     }
   }
 
+  function focusOldestRoll() {
+    log.current?.querySelector<HTMLElement>('[role="treeitem"]')?.focus();
+  }
+
   function focusLog(event: KeyboardEvent) {
     const items = log.current?.querySelectorAll<HTMLElement>('[role="treeitem"]');
     if (!items || items.length === 0) return;
     event.preventDefault();
+    if (!logEntered) {
+      setLogEntered(true);
+      setFocusTo({ target: { focus: focusOldestRoll } });
+      return;
+    }
     const current = log.current?.querySelector<HTMLElement>('[role="treeitem"][tabindex="0"]');
     (current ?? items[items.length - 1])?.focus();
   }
@@ -552,6 +565,11 @@ export function App() {
         <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-space-2">
           <RollLog
             entries={entries}
+            loaded={roster !== null}
+            whole={logEntered}
+            onEnter={() => {
+              setLogEntered(true);
+            }}
             treeRef={log}
             rolled={rolled}
             compact={saveInMenu}
