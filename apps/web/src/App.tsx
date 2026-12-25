@@ -87,6 +87,7 @@ export function App() {
   const small = useMedia(SMALL);
   const sideways = useMedia(SIDEWAYS_PHONE);
   const [sidewaysKeypad, setSidewaysKeypad] = useState(false);
+  if (sidewaysKeypad && !sideways) setSidewaysKeypad(false);
   const keypadOn = sideways
     ? sidewaysKeypad
     : settings.keypad === "on" || (settings.keypad === "auto" && touch);
@@ -619,7 +620,10 @@ export function App() {
         onType={() => {
           setFailure(null);
         }}
-        onRoll={rollLine}
+        onRoll={(text, from) => {
+          setSidewaysKeypad(false);
+          return rollLine(text, from);
+        }}
         onLeave={focusLog}
         onKeypad={() => {
           if (sideways) setSidewaysKeypad(!keypadOn);

@@ -390,11 +390,27 @@ function hidesKeypadSideways(phone: string, width: number, height: number): void
     });
     await expect(page.getByRole("heading", { name: "Roll log" })).toBeHidden();
     await expectNoPageScroll(page);
-    await toggle.tap();
+    await pad.getByRole("button", { name: "d20", exact: true }).tap();
+    await pad.getByRole("button", { name: "Roll", exact: true }).tap();
     await expect(pad).toHaveCount(0);
+    await expect(log(page).locator("[data-total]")).toHaveCount(2);
+    await expect(log(page).locator("[data-total]").last()).toBeInViewport({ ratio: 1 });
 
-    await page.setViewportSize({ width: 390, height: 664 });
+    await page.getByLabel("Formula").fill("d20+@nope");
+    await toggle.tap();
+    await pad.getByRole("button", { name: "Roll", exact: true }).tap();
+    await expect(page.locator("#formula-error")).toBeInViewport({ ratio: 1 });
+    await expect(page.getByRole("button", { name: "Roll", exact: true })).toBeInViewport({
+      ratio: 1,
+    });
+
+    await toggle.tap();
     await expect(pad).toBeVisible();
+    await page.setViewportSize({ width: 390, height: 664 });
+    await expect(page.getByRole("list", { name: "Preset shortcuts" })).toBeVisible();
+    await expect(pad).toBeVisible();
+    await page.setViewportSize({ width, height });
+    await expect(pad).toHaveCount(0);
   });
 }
 
