@@ -1,6 +1,14 @@
 import type { ErrorReport } from "@rollin/engine";
 import { roll } from "@rollin/engine";
-import { type FormEvent, type KeyboardEvent, useEffect, useMemo, useRef, useState } from "react";
+import {
+  type FormEvent,
+  type KeyboardEvent,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 
 import { captureRoll, type RollSource } from "./analytics";
 import { downloadBackup } from "./backup";
@@ -42,6 +50,7 @@ import {
 import { PresetSidebar } from "./PresetSidebar";
 import { useUpdate } from "./pwa";
 import { ErrorBody, spoken } from "./Result";
+import type { Rolled } from "./RollLog";
 import { RollLog } from "./RollLog";
 import { SettingsDialog } from "./SettingsDialog";
 import { useSwipeClose } from "./swipeClose";
@@ -80,13 +89,13 @@ export function App() {
   const [overlays, setOverlays] = useState<Overlays<HTMLElement>>(NO_OVERLAY);
   const latestOverlays = useRef<Overlays<HTMLElement>>(NO_OVERLAY);
   const overlay = overlays.open;
-  const [rollCount, setRollCount] = useState(0);
+  const [rolled, setRolled] = useState<Rolled | null>(null);
   const [failure, setFailure] = useState<{ report: ErrorReport; character: string | null } | null>(
     null,
   );
   const confirmYes = useRef<HTMLButtonElement>(null);
-  const pendingFocus = useRef<HTMLElement | null>(null);
-  const pendingCaret = useRef<number | null>(null);
+  const [focusTo, setFocusTo] = useState<{ target: HTMLElement | null } | null>(null);
+  const [caretTo, setCaretTo] = useState<{ at: number } | null>(null);
   const input = useRef<HTMLTextAreaElement>(null);
   const log = useRef<HTMLDivElement>(null);
   const sidebar = useRef<HTMLDivElement>(null);
@@ -125,10 +134,10 @@ export function App() {
     }),
     [entries, available, acting],
   );
-  function changeBox(next: FormulaBox) {
+  const changeBox = useCallback((next: FormulaBox) => {
     latestBox.current = next;
     setBox(next);
-  }
+  }, []);
 
   const shown = useMemo(() => suggestions(box, boxContext.data), [box, boxContext.data]);
 
@@ -166,23 +175,19 @@ export function App() {
   function closeAndReturn(which: Overlay["type"]) {
     const before = latestOverlays.current;
     close(which);
-    if (before.open.type === which) pendingFocus.current = focusBack(before, input.current);
+    if (before.open.type === which) setFocusTo({ target: focusBack(before, input.current) });
   }
 
   useEffect(preloadPalette, []);
   useEffect(() => trackModality(document, document.documentElement), []);
 
   useEffect(() => {
-    const back = pendingFocus.current;
-    pendingFocus.current = null;
-    back?.focus();
-  }, [overlays]);
+    focusTo?.target?.focus();
+  }, [focusTo]);
 
   useEffect(() => {
-    const at = pendingCaret.current;
-    pendingCaret.current = null;
-    if (at !== null) input.current?.setSelectionRange(at, at);
-  }, [box]);
+    if (caretTo !== null) input.current?.setSelectionRange(caretTo.at, caretTo.at);
+  }, [caretTo]);
 
   useEffect(() => {
     if (!box.focused) return;
@@ -193,7 +198,7 @@ export function App() {
     };
     document.addEventListener("selectionchange", follow);
     return () => document.removeEventListener("selectionchange", follow);
-  }, [box.focused, boxContext]);
+  }, [box.focused, boxContext, changeBox]);
 
   const confirming = overlay.type === "clear-log";
 
@@ -301,7 +306,7 @@ export function App() {
     setFailure(null);
     captureRoll(report.ok.rolls, from);
     saved.addRoll(text, report);
-    setRollCount((n) => n + 1);
+    setRolled({ id: saved.state().entries.at(-1)?.id ?? null });
     const { preset } = report.ok;
     const what = preset === null ? text : `${preset[0]} (${preset[1]})`;
     setAnnouncement(`Rolled ${what}: ${report.ok.rolls.map(spoken).join(", ")}`);
@@ -396,7 +401,7 @@ export function App() {
     if (result.handled) keyboard?.preventDefault();
     const { effect } = result;
     if (effect?.type === "caret") {
-      pendingCaret.current = effect.at;
+      setCaretTo({ at: effect.at });
       input.current?.focus();
     }
     if (effect?.type === "roll" && !rollLine(effect.text, effect.from)) {
@@ -410,7 +415,7 @@ export function App() {
   function fillExample(text: string) {
     close("help");
     send({ type: "type", text });
-    pendingCaret.current = text.length;
+    setCaretTo({ at: text.length });
   }
 
   function tapKeypad(text: string) {
@@ -618,7 +623,7 @@ export function App() {
           <RollLog
             entries={entries}
             treeRef={log}
-            rollCount={rollCount}
+            rolled={rolled}
             compact={saveInMenu}
             presets={wide ? "sidebar" : "menu"}
             onEscape={() => input.current?.focus()}

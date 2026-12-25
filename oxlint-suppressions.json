@@ -806,7 +806,7 @@
       "count": 1
     },
     "react/set-state-in-effect": {
-      "count": 2
+      "count": 1
     },
     "typescript/consistent-return": {
       "count": 1
@@ -819,9 +819,6 @@
     },
     "typescript/strict-boolean-expressions": {
       "count": 2
-    },
-    "unicorn/prefer-at": {
-      "count": 1
     }
   },
   "apps/web/src/SettingsDialog.tsx": {
