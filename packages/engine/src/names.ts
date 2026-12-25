@@ -58,12 +58,15 @@ function reasonFor(rule: NameRule, raw: string): string {
   }
 }
 
+const couldBeDice = (shapedName: string) => /^d[0-9]/u.test(shapedName);
+
 export function validatePresetName(raw: string): { name: string } | { error: NameError } {
   const name = raw.toLowerCase();
   const fail = (rule: NameRule) => ({ error: { name: raw, rule, reason: reasonFor(rule, raw) } });
   if (!isNameShaped(name)) return fail("shape");
   if (name === RESERVED_WORD) return fail("reserved_word");
   if (DICE_KEYWORDS.includes(name)) return fail("dice_keyword");
+  if (!couldBeDice(name)) return { name };
   try {
     parse(new Source(name));
     return fail("parses_as_formula");
