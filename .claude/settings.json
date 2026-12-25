@@ -2,11 +2,6 @@
   "enabledPlugins": {
     "mattpocock-skills@claude-plugins-official": true
   },
-  "enabledMcpjsonServers": ["shadcn"],
-  "env": {
-    "CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS": "1",
-    "CLAUDE_CODE_EXPERIMENTAL_CODE_MODE": "1"
-  },
   "permissions": {
     "allow": [
       "Bash(git status *)",
@@ -40,7 +35,6 @@
       "Bash(gh run view *)",
       "Bash(gh run list *)",
       "Bash(gh run rerun *)",
-      "Bash(just *)",
       "Bash(git rm *)",
       "Bash(git mv *)",
       "Bash(git restore *)"
@@ -66,6 +60,19 @@
       "Bash(gh api *-X *)",
       "Bash(gh api *--method*)",
       "Bash(rm -rf *)"
+    ]
+  },
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/check-edit.sh"
+          }
+        ]
+      }
     ]
   }
 }

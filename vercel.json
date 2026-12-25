@@ -1,7 +1,7 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
-  "installCommand": "curl -fsSL https://bun.sh/install | bash -s bun-v1.4.5 && ~/.bun/bin/bun install --frozen-lockfile",
+  "installCommand": "curl -fsSL https://bun.sh/install | bash -s bun-v1.5.0 && ~/.bun/bin/bun install --frozen-lockfile",
   "buildCommand": "~/.bun/bin/bun --bun run build",
   "outputDirectory": "apps/web/dist",
   "rewrites": [
@@ -32,7 +32,11 @@
         },
         {
           "key": "Content-Security-Policy",
-          "value": "frame-ancestors 'self' https://scottmacleod.co https://www.scottmacleod.co"
+          "value": "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self' blob:; base-uri 'none'; form-action 'self'; frame-ancestors 'self' https://scottmacleod.co https://www.scottmacleod.co; upgrade-insecure-requests"
+        },
+        {
+          "key": "Strict-Transport-Security",
+          "value": "max-age=63072000; includeSubDomains"
         },
         {
           "key": "Cross-Origin-Opener-Policy",

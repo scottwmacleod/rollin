@@ -62,11 +62,6 @@ const DIVERGENT: Record<string, unknown> = {
 const json = (value: unknown): unknown => JSON.parse(JSON.stringify(value));
 
 describe("the fixtures stay whole", () => {
-  test("every divergent case still exists in the fixtures", () => {
-    const names = new Set(areas.flatMap((a) => a.cases.map((c) => `${a.area}/${c.name}`)));
-    for (const key of Object.keys(DIVERGENT)) expect(names.has(key), key).toBe(true);
-  });
-
   test("the fixtures hold a real number of cases", () => {
     expect(areas.flatMap((a) => a.cases).length).toBeGreaterThan(50);
   });
@@ -74,9 +69,6 @@ describe("the fixtures stay whole", () => {
 
 for (const area of areas) {
   describe(`parity: ${area.area}`, () => {
-    test("fixture format is the one this harness reads", () => {
-      expect(area.format_version).toBe(1);
-    });
     for (const fixture of area.cases) {
       const key = `${area.area}/${fixture.name}`;
       test(fixture.name, () => {

@@ -55,27 +55,27 @@ export function HelpDialog({
           }
         />
       </DialogTrigger>
-      <DialogBackdrop className="fixed inset-0 bg-ground/60" />
+      <DialogBackdrop className="scrim fixed inset-0 bg-ground/60" />
       <DialogContent
         finalFocus={finalFocus}
-        className="fixed top-1/2 left-1/2 flex w-dialog -translate-x-1/2 -translate-y-1/2 flex-col rounded-surface border border-line-strong bg-surface p-5 text-ink"
+        className="dialog-pop fixed top-1/2 left-1/2 flex w-dialog -translate-x-1/2 -translate-y-1/2 flex-col rounded-surface border border-line bg-ground p-space-5 text-ink"
       >
-        <DialogTitle className="m-0 text-lg font-semibold">Formula help</DialogTitle>
-        <DialogDescription className="mt-1 mb-3 text-sm text-ink-body">
+        <DialogTitle className="m-0 text-base font-semibold">Formula help</DialogTitle>
+        <DialogDescription className="mt-space-1 mb-space-3 text-sm text-ink">
           Pick an example to put it in the formula box. Letters can be upper or lower case.
         </DialogDescription>
-        <div className="scroll-fade -mx-1 flex max-h-96 flex-col gap-4 overflow-y-auto px-1">
+        <div className="scroll-fade -mx-space-1 flex max-h-96 flex-col gap-space-4 overflow-y-auto px-space-1">
           {FORMULA_HELP.map((section, index) => (
             <section key={section.title} aria-labelledby={`help-${String(index)}`}>
               <h3
                 id={`help-${String(index)}`}
-                className="m-0 mb-1 text-sm font-semibold text-ink-body"
+                className="m-0 mb-space-1 text-sm font-semibold text-ink"
               >
                 {section.title}
               </h3>
               <ul className="m-0 flex list-none flex-col p-0">
                 {section.rows.map((row) => (
-                  <li key={row.formula} className="flex items-center gap-3 text-sm">
+                  <li key={row.formula} className="flex items-center gap-space-3 text-sm">
                     <Button
                       type="button"
                       variant="ghost"
@@ -84,18 +84,18 @@ export function HelpDialog({
                       onClick={() => {
                         onUse(row.formula);
                       }}
-                      className="w-32 shrink-0 justify-start px-2 font-mono"
+                      className="w-32 shrink-0 justify-start px-space-2 font-mono"
                     >
                       {row.formula}
                     </Button>
-                    <span className="text-ink-body">{row.meaning}</span>
+                    <span className="text-ink">{row.meaning}</span>
                   </li>
                 ))}
               </ul>
             </section>
           ))}
         </div>
-        <div className="mt-4 flex justify-end">
+        <div className="mt-space-4 flex justify-end">
           <DialogClose render={<Button type="button" variant="primary" size="sm" />}>
             Done
           </DialogClose>

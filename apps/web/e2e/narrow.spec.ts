@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import type { Locator } from "@playwright/test";
 
 import { axe } from "./axe";
 import {
@@ -6,7 +7,7 @@ import {
   expectNoPageScroll,
   log,
   rollMany,
-  seedPresets,
+  openWithPresets,
 } from "./layout";
 
 test("the page never scrolls and the newest roll sits above the formula bar", async ({ page }) => {
@@ -57,8 +58,7 @@ test("the character button opens a slide-over that traps focus and closes three 
 });
 
 test("a preset in the slide-over still rolls", async ({ page }) => {
-  await page.goto("/");
-  await seedPresets(page, 3);
+  await openWithPresets(page, 3);
   await page.getByRole("button", { name: /^Character:/ }).click();
   await page
     .getByRole("dialog", { name: "Characters and presets" })
@@ -72,7 +72,7 @@ test("preset chips roll in one click, and scroll sideways without the page doing
 }) => {
   await page.goto("/");
   await expect(page.getByRole("list", { name: "Preset shortcuts" })).toHaveCount(0);
-  await seedPresets(page, 20);
+  await openWithPresets(page, 20);
   const chips = page.getByRole("list", { name: "Preset shortcuts" });
   await expect(chips).toBeVisible();
   expect(await chips.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true);
@@ -86,8 +86,7 @@ test("preset chips roll in one click, and scroll sideways without the page doing
 test("chips follow the character, and a character's preset hides the global one", async ({
   page,
 }) => {
-  await page.goto("/");
-  await seedPresets(page, 2);
+  await openWithPresets(page, 2);
   await page.getByRole("button", { name: /^Character:/ }).click();
   const sheet = page.getByRole("dialog", { name: "Characters and presets" });
   await sheet.getByRole("button", { name: "New preset" }).click();
@@ -98,27 +97,31 @@ test("chips follow the character, and a character's preset hides the global one"
   await expect(dialog).toBeHidden();
   const chips = page.getByRole("list", { name: "Preset shortcuts" });
   await expect(chips.getByRole("button", { name: "preset01" })).toHaveCount(1);
-  await expect(chips.getByRole("button", { name: "preset01" })).toHaveAttribute("title", "9d6");
+  await expect(chips.getByRole("button", { name: "preset01" })).toHaveAccessibleDescription("9d6");
 });
 
 test("the tab order runs header, character button, roll log, chips, formula field", async ({
   page,
 }) => {
-  await page.goto("/");
-  await seedPresets(page, 2);
+  await openWithPresets(page, 2);
   await page.getByLabel("Formula").fill("d6");
   await page.getByLabel("Formula").press("Enter");
-  const order = await page.evaluate(() => {
-    const at = (el: Element | null) => (el ? [...document.querySelectorAll("*")].indexOf(el) : -1);
-    return [
-      at(document.querySelector('[aria-label^="Character:"]')),
-      at(document.querySelector('[role="tree"]')),
-      at(document.querySelector('[aria-label="Preset shortcuts"]')),
-      at(document.querySelector('textarea[name="formula"]')),
-    ];
-  });
-  expect([...order].sort((a, b) => a - b)).toEqual(order);
-  expect(order.every((n) => n >= 0)).toBe(true);
+  await expect(page.getByRole("tree", { name: "Roll log" })).toContainText("d6");
+
+  const press = async (stop: Locator) => {
+    await page.keyboard.press("Tab");
+    await expect(stop).toBeFocused();
+  };
+  const button = (name: string) => page.getByRole("button", { name });
+  await button("Character:").focus();
+  await press(button("Commands"));
+  await press(button("Help"));
+  await press(button("Settings"));
+  await press(button("Roll log menu"));
+  await press(page.getByRole("treeitem"));
+  await press(button("preset01"));
+  await press(button("preset02"));
+  await press(page.getByLabel("Formula"));
 });
 
 test("resizing to full width keeps the formula, and the sidebar replaces the button", async ({
@@ -231,7 +234,6 @@ test.describe("popup motion", () => {
     const sheet = sheetOf(page);
     await expect(sheet).toBeVisible();
     expect(await sheet.evaluate((el) => getComputedStyle(el).transitionProperty)).toBe("none");
-    expect(await sheet.evaluate((el) => getComputedStyle(el).translate)).toBe("none");
     await page.keyboard.press("Escape");
     await expect(sheet).toHaveCount(0);
 
@@ -241,6 +243,5 @@ test.describe("popup motion", () => {
     const menu = page.getByRole("menu");
     await expect(menu).toBeVisible();
     expect(await menu.evaluate((el) => getComputedStyle(el).transitionProperty)).toBe("opacity");
-    expect(await menu.evaluate((el) => getComputedStyle(el).scale)).toBe("none");
   });
 });

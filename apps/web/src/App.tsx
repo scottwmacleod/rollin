@@ -25,6 +25,7 @@ import { CompletionList } from "./FormulaCompletion";
 import { HelpDialog } from "./HelpDialog";
 import { pastFormulas } from "./history";
 import { Keypad } from "./Keypad";
+import { trackModality } from "./modality";
 import type { Overlay, Overlays } from "./overlay";
 import { closed, focusBack, NO_OVERLAY, opened } from "./overlay";
 import { type PaletteRow, paletteRows } from "./palette";
@@ -169,6 +170,7 @@ export function App() {
   }
 
   useEffect(preloadPalette, []);
+  useEffect(() => trackModality(document, document.documentElement), []);
 
   useEffect(() => {
     const back = pendingFocus.current;
@@ -458,7 +460,7 @@ export function App() {
 
   return (
     <main className="flex h-dvh flex-col overflow-hidden">
-      <header className="mx-auto flex w-full max-w-5xl shrink-0 items-center gap-2 px-4 py-1 md:py-4">
+      <header className="mx-auto flex w-full max-w-5xl shrink-0 items-center gap-space-2 px-space-4 py-space-1 md:py-space-4">
         <span className="shrink-0">
           <svg
             data-wordmark
@@ -484,7 +486,7 @@ export function App() {
           </svg>
         </span>
         <h1 className="sr-only">rollin</h1>
-        <div className="ml-auto flex min-w-0 items-center gap-1 md:gap-2">
+        <div className="ml-auto flex min-w-0 items-center gap-space-1 md:gap-space-2">
           {!wide && (
             <Dialog open={overlay.type === "side"} onOpenChange={openSide}>
               <DialogTrigger
@@ -520,10 +522,10 @@ export function App() {
               <DialogBackdrop className="scrim fixed inset-0 bg-ground/60" />
               <DialogContent
                 {...swipe}
-                className="slide-over touch-pan-y fixed inset-y-0 left-0 flex w-slide-over flex-col gap-4 overflow-y-auto border-r border-line-strong bg-surface p-4 text-ink"
+                className="slide-over touch-pan-y fixed inset-y-0 left-0 flex w-slide-over flex-col gap-space-4 overflow-y-auto border-r border-line bg-ground p-space-4 text-ink"
               >
-                <div className="flex items-center justify-between gap-2">
-                  <DialogTitle className="m-0 text-lg font-semibold">
+                <div className="flex items-center justify-between gap-space-2">
+                  <DialogTitle className="m-0 text-base font-semibold">
                     Characters and presets
                   </DialogTitle>
                   <DialogClose render={<Button type="button" variant="ghost" size="sm" />}>
@@ -566,7 +568,7 @@ export function App() {
       {update.available && (
         <div
           role="status"
-          className="mx-auto mb-2 flex w-full max-w-5xl shrink-0 flex-wrap items-center gap-3 rounded-surface border border-line-strong bg-surface px-3 py-2 text-sm"
+          className="mx-auto mb-space-2 flex w-full max-w-5xl shrink-0 flex-wrap items-center gap-space-3 rounded-surface border border-line bg-ground px-space-3 py-space-2 text-sm"
         >
           <span>A new version of rollin is ready.</span>
           <Button type="button" onClick={update.reload} variant="primary" size="sm">
@@ -578,7 +580,7 @@ export function App() {
       {backupDue && (
         <div
           role="status"
-          className="mx-auto mb-2 flex w-full max-w-5xl shrink-0 flex-wrap items-center gap-3 rounded-surface border border-line-strong bg-surface px-3 py-2 text-sm"
+          className="mx-auto mb-space-2 flex w-full max-w-5xl shrink-0 flex-wrap items-center gap-space-3 rounded-surface border border-line bg-ground px-space-3 py-space-2 text-sm"
         >
           <span>Your characters and presets live only in this browser. Save a backup file?</span>
           <Button type="button" onClick={() => void exportNow()} variant="primary" size="sm">
@@ -593,7 +595,7 @@ export function App() {
       {undo !== null && (
         <div
           role="status"
-          className="mx-auto mb-2 flex w-full max-w-5xl shrink-0 flex-wrap items-center gap-3 rounded-surface border border-line-strong bg-surface px-3 py-2 text-sm"
+          className="mx-auto mb-space-2 flex w-full max-w-5xl shrink-0 flex-wrap items-center gap-space-3 rounded-surface border border-line bg-ground px-space-3 py-space-2 text-sm"
         >
           <span>{undo.message}</span>
           <Button type="button" onClick={runUndo} variant="primary" size="sm">
@@ -602,17 +604,17 @@ export function App() {
         </div>
       )}
 
-      <div className="mx-auto flex min-h-0 w-full max-w-5xl flex-1 gap-8 px-4">
+      <div className="mx-auto flex min-h-0 w-full max-w-5xl flex-1 gap-space-6 px-space-4">
         {wide && (
           <div
             data-sidebar=""
             ref={sidebar}
-            className={`scroll-fade flex w-64 shrink-0 flex-col gap-6 overflow-y-auto pr-1 pb-4 ${roster === null ? "invisible" : ""}`}
+            className={`scroll-fade flex w-64 shrink-0 flex-col gap-space-5 overflow-y-auto pr-space-1 pb-space-4 ${roster === null ? "invisible" : ""}`}
           >
             {panels}
           </div>
         )}
-        <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2">
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-space-2">
           <RollLog
             entries={entries}
             treeRef={log}
@@ -629,7 +631,7 @@ export function App() {
                 <div
                   role="group"
                   aria-label="Confirm clear"
-                  className="flex flex-wrap items-center gap-3 text-sm"
+                  className="flex flex-wrap items-center gap-space-3 text-sm"
                 >
                   <span>Clear the whole roll log?</span>
                   <Button
@@ -663,7 +665,7 @@ export function App() {
       </div>
 
       {!wide && (
-        <div className="mx-auto w-full max-w-5xl shrink-0 px-4">
+        <div className="mx-auto w-full max-w-5xl shrink-0 px-space-4">
           <PresetChips
             presets={available}
             onRoll={(name) => {
@@ -674,15 +676,15 @@ export function App() {
       )}
 
       <form onSubmit={submit} className="shrink-0 border-t border-line bg-ground">
-        <div className="mx-auto flex w-full max-w-5xl flex-col gap-2 px-4 py-1 md:py-3">
+        <div className="mx-auto flex w-full max-w-5xl flex-col gap-space-2 px-space-4 py-space-1 md:py-space-3">
           {shownFailure !== null && (
             <div id="formula-error" data-formula-error>
               <ErrorBody error={shownFailure} presets={wide ? "sidebar" : "menu"} />
             </div>
           )}
-          <div className="flex items-end gap-1 md:gap-2">
-            <Field name="formula" className="relative flex min-w-0 flex-1 flex-col gap-1">
-              <FieldLabel className="text-sm text-ink-body max-md:sr-only">Formula</FieldLabel>
+          <div className="flex items-end gap-space-1 md:gap-space-2">
+            <Field name="formula" className="relative flex min-w-0 flex-1 flex-col gap-space-1">
+              <FieldLabel className="text-sm text-ink max-md:sr-only">Formula</FieldLabel>
               <Textarea
                 value={formula}
                 rows={1}
@@ -709,7 +711,7 @@ export function App() {
                 aria-activedescendant={
                   shown.open ? `formula-completions-${shown.active}` : undefined
                 }
-                className="min-h-10 max-md:min-h-11 max-h-40 w-full resize-none rounded-control border border-control-line bg-surface px-3 py-2 max-md:py-2.5 font-mono text-ink aria-invalid:border-danger placeholder:text-ink-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal-ink"
+                className="min-h-10 max-md:min-h-11 max-h-40 w-full resize-none rounded-control border border-ink-muted/75 bg-ground px-space-3 py-space-2 max-md:py-space-3 font-mono text-ink aria-invalid:border-signal-ink placeholder:text-ink-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal-ink"
               />
               {shown.open && (
                 <CompletionList
@@ -727,7 +729,7 @@ export function App() {
               onClick={() => changeSettings({ ...settings, keypad: keypadOn ? "off" : "on" })}
               variant="outline"
               size="icon-lg"
-              className="aria-pressed:border-signal-ink aria-pressed:bg-signal-tint aria-pressed:text-signal-ink"
+              className="aria-pressed:border-signal-ink aria-pressed:bg-signal-ink/10 aria-pressed:text-signal-ink"
             >
               <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false">
                 {[3, 8, 13].flatMap((x) =>
@@ -771,19 +773,19 @@ export function App() {
                 <MenuContent
                   side="top"
                   align="end"
-                  className="pop min-w-44 rounded-surface border border-line-strong bg-surface p-1 text-ui text-ink"
+                  className="pop min-w-44 rounded-surface border border-line bg-ground p-space-1 text-sm text-ink"
                 >
                   <MenuItem
                     value="save"
                     disabled={saveDisabled}
-                    className="flex min-h-11 cursor-default items-center rounded-control px-3 data-[highlighted]:bg-surface-hover aria-disabled:text-ink-muted"
+                    className="flex min-h-11 cursor-default items-center rounded-control px-space-3 data-[highlighted]:bg-ink/5 aria-disabled:text-ink-muted"
                   >
                     Save as preset
                   </MenuItem>
                   <MenuItem
                     value="clear"
                     disabled={entries.length === 0}
-                    className="flex min-h-11 cursor-default items-center rounded-control px-3 data-[highlighted]:bg-surface-hover aria-disabled:text-ink-muted"
+                    className="flex min-h-11 cursor-default items-center rounded-control px-space-3 data-[highlighted]:bg-ink/5 aria-disabled:text-ink-muted"
                   >
                     Clear roll log
                   </MenuItem>

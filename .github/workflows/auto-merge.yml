@@ -1,7 +1,7 @@
 name: auto-merge
 
 on:
-  pull_request:
+  pull_request_target:
     branches: [main]
     types: [opened, synchronize, ready_for_review, reopened, labeled, unlabeled]
 
@@ -14,5 +14,6 @@ jobs:
     uses: ./.github/workflows/reusable-auto-merge.yml
     with:
       hold-label: hold
+      gate-paths: '^(\.github/|\.claude/(settings[^/]*\.json|hooks/)|hk\.pkl$|REVIEW\.md$|([^/]+/)*package\.json$|bunfig\.toml$|\.oxlintrc\.json$|\.oxfmtrc\.json$|biome\.jsonc?$|oxlint-suppressions\.json$|vendor/base/tooling/|packages/engine/fixtures/parity/|apps/web/scripts/(e2e-select|check-no-test-hooks))'
     secrets:
       merge-token: ${{ secrets.SM_MERGE_TOKEN }}

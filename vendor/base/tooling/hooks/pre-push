@@ -1,4 +1,6 @@
 #!/bin/sh
-if command -v hk >/dev/null 2>&1; then exec hk run pre-push "$@"; fi
-if command -v node >/dev/null 2>&1; then exec node "$(dirname "$0")/fallback.mjs" pre-push "$@"; fi
-exec bun "$(dirname "$0")/fallback.mjs" pre-push "$@"
+cd "$(git rev-parse --show-toplevel)" || exit 1
+bun vendor/base/tooling/run.mjs --already-passed && exit 0
+script=check
+if grep -q '"pre-push":' package.json; then script=pre-push; fi
+exec bun run --silent "$script"

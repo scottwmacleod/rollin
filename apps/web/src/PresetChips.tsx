@@ -1,5 +1,5 @@
 import type { PresetEntry } from "./presets";
-import { Button } from "./ui";
+import { Button, Hint } from "./ui";
 
 export function PresetChips({
   presets,
@@ -12,13 +12,15 @@ export function PresetChips({
   return (
     <ul
       aria-label="Preset shortcuts"
-      className="m-0 flex list-none gap-2 overflow-x-auto p-0 py-1 md:py-2 scrollbar-thin"
+      className="m-0 flex list-none gap-space-2 overflow-x-auto p-0 py-space-1 md:py-space-2 scrollbar-thin"
     >
       {presets.map(({ name, formula }) => (
         <li key={name} className="shrink-0">
-          <Button type="button" title={formula} onClick={() => onRoll(name)} variant="outline">
-            {name}
-          </Button>
+          <Hint text={formula} mono>
+            <Button type="button" onClick={() => onRoll(name)} variant="outline">
+              {name}
+            </Button>
+          </Hint>
         </li>
       ))}
     </ul>

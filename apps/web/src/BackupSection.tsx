@@ -199,22 +199,22 @@ export function BackupSection({
       : 0;
 
   return (
-    <section className="mt-5 flex flex-col gap-3 border-t border-line pt-4">
-      <h3 className="m-0 text-sm font-semibold text-ink-body">Your data</h3>
+    <section className="mt-space-5 flex flex-col gap-space-3 border-t border-line pt-space-4">
+      <h3 className="m-0 text-sm font-semibold text-ink">Your data</h3>
       <p className="m-0 text-sm text-ink-muted">
         Characters, variables, presets and settings. Browsers can clear their storage, so keep a
         backup file.
       </p>
-      <label className="flex items-center gap-2 text-sm">
+      <label className="flex items-center gap-space-2 text-sm">
         <input
           type="checkbox"
           checked={includeLog}
           onChange={(e) => setIncludeLog(e.target.checked)}
-          className="accent-signal"
+          className="accent-signal-ink"
         />
         Include the roll log
       </label>
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap gap-space-2">
         <Button type="button" onClick={() => void exportFile()} variant="secondary" size="sm">
           Export backup
         </Button>
@@ -238,7 +238,7 @@ export function BackupSection({
         />
       </div>
       {!asking && pending?.kind === "full" && (
-        <div role="group" aria-label="Confirm import" className="flex flex-col gap-2 text-sm">
+        <div role="group" aria-label="Confirm import" className="flex flex-col gap-space-2 text-sm">
           <p className="m-0">
             This backup holds {describeSummary(summarise(pending.data))}.
             {describeSkipped(pending.skipped ?? 0)} Replace my data swaps out your characters,
@@ -246,7 +246,7 @@ export function BackupSection({
             {pending.data.rollLog !== undefined ? " and your roll log" : ""}. Add to my data brings
             in only its characters and global presets.
           </p>
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-space-2">
             <Button
               type="button"
               onClick={() => void startAdd()}
@@ -272,7 +272,7 @@ export function BackupSection({
         </div>
       )}
       {!asking && pending?.kind === "partial" && (
-        <div role="group" aria-label="Partial file" className="flex flex-col gap-2 text-sm">
+        <div role="group" aria-label="Partial file" className="flex flex-col gap-space-2 text-sm">
           <p className="m-0">
             This is a partial file. It holds {describePartialSummary(pending.data)}.
           </p>
@@ -280,7 +280,7 @@ export function BackupSection({
             Add to my data brings them in and leaves everything else as it is. Replace needs a full
             backup, because a partial file can't replace everything you have.
           </p>
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-space-2">
             <Button
               type="button"
               onClick={() => void startAdd()}
@@ -310,7 +310,7 @@ export function BackupSection({
           ref={prompt}
           role="group"
           aria-labelledby="add-clash-label"
-          className="flex flex-col gap-2 text-sm"
+          className="flex flex-col gap-space-2 text-sm"
         >
           <p id="add-clash-label" className="m-0">
             You already have {clash.kind === "character" ? "a character" : "a global preset"} called{" "}
@@ -322,7 +322,7 @@ export function BackupSection({
             The file's:{" "}
             {describeContent(clash, asking.incoming.characters, asking.incoming.globalPresets)}.
           </p>
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-space-2">
             <Button
               type="button"
               onClick={() => answer("keep-mine")}
@@ -352,12 +352,12 @@ export function BackupSection({
             </Button>
           </div>
           {remaining > 1 && (
-            <label className="flex items-center gap-2 max-md:min-h-11">
+            <label className="flex items-center gap-space-2 max-md:min-h-11">
               <input
                 type="checkbox"
                 checked={sameForAll}
                 onChange={(e) => setSameForAll(e.target.checked)}
-                className="accent-signal"
+                className="accent-signal-ink"
               />
               Do the same for the other {remaining - 1}{" "}
               {clash.kind === "character"
@@ -369,14 +369,14 @@ export function BackupSection({
                   : "global presets"}
             </label>
           )}
-          <div className="flex gap-2">
+          <div className="flex gap-space-2">
             <Button type="button" onClick={cancelAdd} disabled={busy} variant="secondary" size="sm">
               Cancel
             </Button>
           </div>
         </div>
       )}
-      <p role="status" className="m-0 min-h-5 text-sm text-ink-body">
+      <p role="status" className="m-0 min-h-5 text-sm text-ink">
         {message}
       </p>
     </section>

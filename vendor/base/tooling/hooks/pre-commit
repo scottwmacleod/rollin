@@ -1,4 +1,10 @@
 #!/bin/sh
-if command -v hk >/dev/null 2>&1; then exec hk run pre-commit "$@"; fi
-if command -v node >/dev/null 2>&1; then exec node "$(dirname "$0")/fallback.mjs" pre-commit "$@"; fi
-exec bun "$(dirname "$0")/fallback.mjs" pre-commit "$@"
+set -e
+cd "$(git rev-parse --show-toplevel)"
+staged=$(git diff --cached --name-only --diff-filter=ACMR)
+[ -n "$staged" ] || exit 0
+folder=$(bun vendor/base/tooling/run.mjs --bun-folder)
+if [ -n "$folder" ]; then export PATH="$folder:$PATH"; fi
+bun fmt --no-script --staged
+bun lint --no-script --staged --pass-on-unpruned-suppressions
+echo "$staged" | xargs bun --bun x biome lint --no-errors-on-unmatched

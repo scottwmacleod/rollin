@@ -13,32 +13,198 @@ permissions:
   contents: read
   pull-requests: read
 
-jobs:
-  web:
-    uses: ./.github/workflows/reusable-web-ci.yml
-    with:
-      package-manager: bun
-      checks: bun run tokens:check
-      typecheck-command: bun run typecheck
-      e2e: true
-      e2e-shards: 3
-      skip-paths: '^(docs/|\.claude/|\.github/workflows/(auto-merge|audit|behind|dependabot-automerge|tsc)\.yml$|skills-lock\.json$|LICENSE$|[^/]+\.md$)'
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
-  budgets:
-    uses: ./.github/workflows/reusable-budgets.yml
-    permissions:
-      contents: read
-      pull-requests: write
-    with:
-      package-manager: bun
-      dist-dir: apps/web/dist
-      js-kb: 210
-      css-kb: 55
+env:
+  SKIP_PATHS: '^(docs/|LICENSE$|[^/]+\.md$)'
+
+jobs:
+  e2e:
+    name: e2e ${{ matrix.shard }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6]
+    steps:
+      - &plan
+        name: Skip a docs-only PR
+        id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          echo "SM_STARTED=$(date +%s)" >> "$GITHUB_ENV"
+          run=true
+          if [ -n "$PR" ] && files=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/files" --jq '.[] | .filename, (.previous_filename // empty)') && [ -n "$files" ]; then
+            if ! echo "$files" | grep -Ev "$SKIP_PATHS" > /dev/null; then
+              run=false
+              echo "Every changed file matches SKIP_PATHS; nothing to check."
+            fi
+          fi
+          echo "run=$run" >> "$GITHUB_OUTPUT"
+
+      - &checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.plan.outputs.run == 'true'
+        with:
+          persist-credentials: false
+
+      - &bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        id: bun
+        if: steps.plan.outputs.run == 'true'
+        with:
+          bun-version-file: package.json
+
+      - &modules
+        name: Restore node_modules
+        id: modules
+        if: steps.plan.outputs.run == 'true'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ./node_modules
+            ./*/node_modules
+            ./*/*/node_modules
+          key: sm-modules-${{ runner.os }}-bun${{ steps.bun.outputs.bun-version }}-${{ hashFiles('bun.lock') }}
+
+      - &install
+        name: Install dependencies
+        id: install
+        if: steps.plan.outputs.run == 'true' && steps.modules.outputs.cache-hit != 'true'
+        run: bun install --frozen-lockfile
+
+      - name: Playwright version
+        id: playwright
+        if: steps.plan.outputs.run == 'true'
+        run: echo "version=$(jq -r .version node_modules/playwright-core/package.json)" >> "$GITHUB_OUTPUT"
+
+      - name: Restore Chromium
+        id: chromium
+        if: steps.plan.outputs.run == 'true'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: sm-chromium-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+
+      - name: Install Chromium
+        if: steps.plan.outputs.run == 'true' && steps.chromium.outputs.cache-hit != 'true'
+        run: bunx playwright install --only-shell chromium
+
+      - name: Install any library Chromium is missing
+        if: steps.plan.outputs.run == 'true'
+        run: |
+          browser=$(find ~/.cache/ms-playwright -name chrome-headless-shell -type f -print -quit)
+          test -n "$browser"
+          if ldd "$browser" | grep 'not found'; then bunx playwright install-deps chromium-headless-shell; fi
+
+      - name: Browser tests
+        if: steps.plan.outputs.run == 'true'
+        run: bun run e2e --shard=${{ matrix.shard }}/${{ strategy.job-total }}
+
+      - name: Within budget
+        if: always() && steps.plan.outputs.run == 'true'
+        run: .github/scripts/within-budget.sh 60
+
+      - name: Save Chromium
+        if: github.event_name != 'pull_request' && matrix.shard == 1 && steps.chromium.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ steps.chromium.outputs.cache-primary-key }}
+
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - *plan
+      - *checkout
+      - *bun
+      - *modules
+      - *install
+
+      - name: Drift, types and lint
+        if: steps.plan.outputs.run == 'true'
+        run: bun run tokens:check && bun run typecheck && bun run lint
+
+      - name: Unit tests
+        if: steps.plan.outputs.run == 'true'
+        run: bun run test
+
+      - name: Within budget
+        if: always() && steps.plan.outputs.run == 'true'
+        run: .github/scripts/within-budget.sh 45
 
   ci:
-    needs: [web, budgets]
-    if: always()
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      contents: read
+      pull-requests: write
     steps:
-      - run: test "${{ needs.web.result }}" = success && test "${{ needs.budgets.result }}" = success
+      - name: Warm Chrome for Lighthouse
+        run: |
+          chrome=$(dirname "$(readlink -f "$(command -v google-chrome)")")/chrome
+          nohup sh -c 'cat "$1" > /dev/null; echo $? > "$2"' sh "$chrome" "$RUNNER_TEMP/sm-chrome-warm" > /dev/null 2>&1 &
+      - *plan
+      - *checkout
+      - *bun
+      - *modules
+      - *install
+
+      - name: Build
+        if: steps.plan.outputs.run == 'true'
+        run: bun run build
+
+      - name: Restore main's bundle size
+        if: steps.plan.outputs.run == 'true' && github.event_name == 'pull_request'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .sm-size
+          key: sm-size-${{ github.repository }}-${{ github.event.pull_request.base.sha }}
+          restore-keys: sm-size-${{ github.repository }}-
+
+      - name: Bundle size
+        if: steps.plan.outputs.run == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          JS_KB: 210
+          CSS_KB: 55
+        run: .github/scripts/bundle-size.sh apps/web/dist
+
+      - name: Lighthouse
+        if: steps.plan.outputs.run == 'true'
+        run: .github/scripts/lighthouse.sh apps/web/dist
+
+      - name: Within budget
+        if: always() && steps.plan.outputs.run == 'true'
+        run: .github/scripts/within-budget.sh 60
+
+      - name: Checks and browser tests passed
+        if: steps.plan.outputs.run == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: .github/scripts/wait-for-jobs.sh '^(checks|e2e [0-9]+)$' 7
+
+      - name: Save main's bundle size
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .sm-size
+          key: sm-size-${{ github.repository }}-${{ github.sha }}
+
+      - name: Save node_modules
+        if: github.event_name != 'pull_request' && steps.install.outcome == 'success'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ./node_modules
+            ./*/node_modules
+            ./*/*/node_modules
+          key: ${{ steps.modules.outputs.cache-primary-key }}

@@ -22,3 +22,4 @@ export { Tree, TreeItem, TreeItemLabel } from "@ui-sdk/react/tree";
 export { Button } from "./button";
 export { buttonVariants, cn } from "./variants";
 export { Field, FieldError, FieldLabel, Input, Textarea } from "./input";
+export { Hint } from "./tooltip";

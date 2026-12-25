@@ -106,11 +106,11 @@ export function CharacterDialog({
 
   return (
     <Dialog open closeOnOutsidePress={false} onOpenChange={(open) => !open && onClose()}>
-      <DialogBackdrop className="fixed inset-0 bg-ground/60" />
+      <DialogBackdrop className="scrim fixed inset-0 bg-ground/60" />
       <DialogContent className={OVERLAY}>
-        <form onSubmit={save} className="flex flex-col gap-4">
-          <div className="flex flex-col gap-1">
-            <DialogTitle className="m-0 text-lg font-semibold">
+        <form onSubmit={save} className="flex flex-col gap-space-4">
+          <div className="flex flex-col gap-space-1">
+            <DialogTitle className="m-0 text-base font-semibold">
               {existing === undefined ? "New character" : `Edit ${characterTitle(existing)}`}
             </DialogTitle>
             <DialogDescription className="m-0 text-sm text-ink-muted">
@@ -123,9 +123,9 @@ export function CharacterDialog({
           <Field
             name="name"
             invalid={problem === null ? undefined : true}
-            className="flex flex-col gap-1"
+            className="flex flex-col gap-space-1"
           >
-            <FieldLabel className="text-sm text-ink-body">Name</FieldLabel>
+            <FieldLabel className="text-sm text-ink">Name</FieldLabel>
             <Input
               value={name}
               onValueChange={(v) => {
@@ -140,14 +140,14 @@ export function CharacterDialog({
               className={FIELD}
             />
             {problem !== null && (
-              <FieldError match className="text-sm text-danger">
+              <FieldError match className="text-sm text-signal-ink">
                 {problem}
               </FieldError>
             )}
           </Field>
 
-          <div className="flex flex-col gap-1">
-            <label htmlFor="game-system" className="text-sm text-ink-body">
+          <div className="flex flex-col gap-space-1">
+            <label htmlFor="game-system" className="text-sm text-ink">
               Game system
             </label>
             <select
@@ -173,9 +173,9 @@ export function CharacterDialog({
             <Field
               name="critRange"
               invalid={critProblem === null ? undefined : true}
-              className="flex flex-col gap-1"
+              className="flex flex-col gap-space-1"
             >
-              <FieldLabel className="text-sm text-ink-body">Crit range</FieldLabel>
+              <FieldLabel className="text-sm text-ink">Crit range</FieldLabel>
               <Input
                 value={critText}
                 onValueChange={(v) => {
@@ -191,7 +191,7 @@ export function CharacterDialog({
                 The lowest d20 that is a critical hit; 19 means 19 to 20. Leave empty for 20.
               </span>
               {critProblem !== null && (
-                <FieldError match className="text-sm text-danger">
+                <FieldError match className="text-sm text-signal-ink">
                   {critProblem}
                 </FieldError>
               )}
@@ -202,7 +202,7 @@ export function CharacterDialog({
             <div
               role="group"
               aria-label="Confirm delete"
-              className="flex flex-wrap items-center gap-3 text-sm"
+              className="flex flex-wrap items-center gap-space-3 text-sm"
             >
               <span>Delete {editing}, with its variables and presets?</span>
               <Button
@@ -219,13 +219,13 @@ export function CharacterDialog({
               </Button>
             </div>
           ) : (
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-space-2">
               {canDelete && (
                 <Button
                   type="button"
                   onClick={() => setConfirming(true)}
                   variant="ghost"
-                  className="text-danger"
+                  className="text-signal-ink"
                 >
                   Delete
                 </Button>
@@ -249,12 +249,12 @@ export function CharacterDialog({
           )}
 
           {existing !== undefined && !confirming && (
-            <div className="flex flex-col gap-1 text-sm text-ink-muted">
+            <div className="flex flex-col gap-space-1 text-sm text-ink-muted">
               <span>
                 Export downloads this character as saved, without any unsaved changes here. Add the
                 file from Settings on another device.
               </span>
-              <span role="status" className="min-h-5 text-ink-body">
+              <span role="status" className="min-h-5 text-ink">
                 {exported}
               </span>
             </div>

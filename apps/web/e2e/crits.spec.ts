@@ -24,11 +24,15 @@ const script = (page: Page, dice: [number, number][]) =>
   );
 
 test.describe("D&D 5e checks and crits", () => {
-  test("a natural 20 attack doubles the damage dice that follow", async ({ page }) => {
+  test("a natural 20 attack doubles the damage dice that follow, and a natural 1 leaves them alone", async ({
+    page,
+  }) => {
     await script(page, [
       [20, 20],
       [8, 6],
       [8, 5],
+      [20, 1],
+      [8, 4],
     ]);
     await page.goto("/");
     await newCharacter(page, "aria", "dnd5e");
@@ -46,22 +50,15 @@ test.describe("D&D 5e checks and crits", () => {
       "Rolled d20+5, 1d8+3: total 25, critical hit, total 14, damage dice doubled",
     );
 
-    const results = await (await axe(page)).analyze();
-    expect(results.violations).toEqual([]);
-  });
-
-  test("a natural 1 is a critical miss and leaves the damage alone", async ({ page }) => {
-    await script(page, [
-      [20, 1],
-      [8, 4],
-    ]);
-    await page.goto("/");
-    await newCharacter(page, "aria", "dnd5e");
     await page.getByLabel("Formula").fill("d20+5, 1d8+3");
     await page.getByLabel("Formula").press("Enter");
-    await expect(log(page)).toContainText("Critical miss");
-    await expect(log(page)).not.toContainText("Dice doubled");
+    const miss = result.getByRole("treeitem").nth(1);
+    await expect(miss).toContainText("Critical miss");
+    await expect(miss).not.toContainText("Dice doubled");
     await expect(page.getByRole("status")).toContainText("critical miss");
+
+    const results = await (await axe(page)).analyze();
+    expect(results.violations).toEqual([]);
   });
 
   test("a natural 20 on a check with no damage is not a critical hit", async ({ page }) => {

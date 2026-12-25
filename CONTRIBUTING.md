@@ -27,13 +27,14 @@ The decisions behind these are in [`docs/adr/`](docs/adr/).
 
 ## Setting up
 
-You need [Bun](https://bun.sh) 1.4.5 (the version in `package.json`'s `packageManager`), which installs packages and runs every script. We use [`just`](https://github.com/casey/just) as the task runner, but every recipe is a short list of `bun` commands you can run yourself.
+You need [Bun](https://bun.sh) 1.5.0 (the version in `package.json`'s `packageManager`), which installs packages and runs every script.
 
 ```sh
 git clone https://github.com/scottwmacleod/rollin
 cd rollin
 bun install
-just web-dev    # or: bun run dev
+bun --bun x playwright install chromium    # once, for the browser tests
+bun run dev
 ```
 
 ## Checks
@@ -41,12 +42,12 @@ just web-dev    # or: bun run dev
 Before you open a pull request, run:
 
 ```sh
-just check
+bun run check
 ```
 
-This runs the same gates as CI: the design-token drift check, typecheck, `bun lint`, Biome (for CSS), `bun fmt`, the unit and property tests, and the browser tests with axe accessibility checks (`just web-check` is the same thing).
+This runs the same gates as CI: the design-token drift check, typecheck, `bun lint`, Biome (for CSS), `bun fmt`, the unit and property tests, and the browser tests with axe accessibility checks.
 
-If you changed `ui/tokens.json`, run `just tokens` to regenerate `ui/tokens.css`.
+If you changed `ui/tokens.json`, run `bun run tokens` to regenerate `ui/tokens.css`.
 
 Add or update tests with your change. Fix the cause of a failure rather than skipping or loosening a test.
 
