@@ -6,6 +6,7 @@ import {
   useEffect,
   useLayoutEffect,
   useMemo,
+  useReducer,
   useRef,
   useState,
 } from "react";
@@ -70,10 +71,14 @@ import type { Rolled } from "./usePickedRoll";
 import { useSavedData } from "./useSavedData";
 import { VariableDialog } from "./VariableDialog";
 
+function nextAnnouncement(last: { count: number }, text: string) {
+  return { text, count: last.count + 1 };
+}
+
 export function App() {
   countRender("app");
   const [{ entries, kept, settings, backupDue, presets, roster }, saved] = useSavedData();
-  const [announcement, setAnnouncement] = useState("");
+  const [announcement, announce] = useReducer(nextAnnouncement, { text: "", count: 0 });
   const [undo, setUndo] = useState<Undo | null>(null);
   const [overlays, setOverlays] = useState<Overlays<HTMLElement>>(NO_OVERLAY);
   const latestOverlays = useRef<Overlays<HTMLElement>>(NO_OVERLAY);
@@ -249,7 +254,7 @@ export function App() {
           acting === null
             ? report.error
             : namedFor(report.error, acting.name, characterTitle(acting));
-        setAnnouncement(`Can’t roll ${text}: ${errorText(error)}`);
+        announce(`Can’t roll ${text}: ${errorText(error)}`);
         if (from === "preset") {
           setFailure(null);
           saved.addRoll(text, { error });
@@ -265,7 +270,7 @@ export function App() {
       setRolled({ id: saved.state().entries.at(-1)?.id ?? null });
       const { preset } = report.ok;
       const what = preset === null ? text : `${preset[0]} (${preset[1]})`;
-      setAnnouncement(`Rolled ${what}: ${report.ok.rolls.map(spoken).join(", ")}`);
+      announce(`Rolled ${what}: ${report.ok.rolls.map(spoken).join(", ")}`);
       return true;
     },
     [acting, presets, saved],
@@ -596,7 +601,7 @@ export function App() {
           )}
 
           <div role="status" className="sr-only">
-            {announcement}
+            <span key={announcement.count}>{announcement.text}</span>
           </div>
         </div>
       </div>
