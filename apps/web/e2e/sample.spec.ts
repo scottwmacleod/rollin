@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
-import { stored } from "./helpers";
-import { log } from "./layout";
+import { closePanel, openPanel, presetRow, stored } from "./helpers";
+import { said } from "./layout";
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => Object.assign(globalThis, { rollinTestSample: true }));
@@ -11,25 +11,23 @@ test("a first visit opens on Mira, whose presets roll straight away and stay aft
   page,
 }) => {
   await page.goto("/");
-  const characters = page.getByRole("complementary", { name: "Characters" });
-  await expect(characters.getByRole("button", { name: /^Mira/u })).toHaveAttribute(
+  await expect(page.getByRole("button", { name: "Character: Mira" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Edit @str 4" })).toBeVisible();
+  const panel = await openPanel(page);
+  await expect(panel.getByRole("button", { name: /^Mira/u })).toHaveAttribute(
     "aria-pressed",
     "true",
   );
-  await expect(characters.getByRole("button", { name: /^default/u })).toBeVisible();
-  await expect(page.getByText("@str", { exact: true })).toBeVisible();
+  await expect(panel.getByRole("button", { name: /^default/u })).toBeVisible();
+  await closePanel(page);
 
-  await page
-    .getByRole("complementary", { name: "Presets" })
+  await presetRow(page)
     .getByRole("button", { name: /^longsword/u })
     .click();
-  await expect(log(page)).toContainText("# attack");
-  await expect(log(page)).toContainText("# damage");
+  await expect(said(page, "# attack")).toHaveCount(1);
+  await expect(said(page, "# damage")).toHaveCount(1);
 
   await page.reload();
-  await expect(characters.getByRole("button", { name: /^Mira/u })).toHaveAttribute(
-    "aria-pressed",
-    "true",
-  );
+  await expect(page.getByRole("button", { name: "Character: Mira" })).toBeVisible();
   expect(await stored(page, "characters")).toMatchObject({ active: "mira" });
 });

@@ -1,16 +1,76 @@
 import { expect, test } from "@playwright/test";
-import type { Locator } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 
 import { expectClean } from "./axe";
 import { rollOnce, script } from "./helpers";
 import {
+  expectDialogFits,
   expectNewestAboveFormulaBar,
   expectNoPageScroll,
+  gapUnderLog,
+  leftEdge,
   log,
+  said,
   openWithPresets,
+  overlappingButtons,
+  rightEdge,
   rollMany,
 } from "./layout";
 import { openSeeded } from "./seed";
+
+async function expectEveryDialogFits(page: Page): Promise<void> {
+  await page.goto("/");
+  const dialog = page.getByRole("dialog");
+  await page.getByRole("button", { name: "Help" }).tap();
+  await expectDialogFits(page, "Done");
+  await dialog.getByRole("button", { name: "Done" }).tap();
+  await expect(dialog).toHaveCount(0);
+  await page.getByRole("button", { name: "Settings" }).tap();
+  await expectDialogFits(page, "Done");
+  await dialog.getByRole("button", { name: "Done" }).tap();
+  await expect(dialog).toHaveCount(0);
+
+  await openSeeded(
+    page,
+    {
+      characters: {
+        active: "aria",
+        characters: [
+          {
+            name: "aria",
+            title: "Aria",
+            system: "dnd5e",
+            vars: { dex: 2, str: 3 },
+            presets: { attack: "d20+@str", stealth: "d20+@dex", investigation: "d20" },
+          },
+        ],
+      },
+    },
+    "Aria",
+  );
+  await page.getByRole("button", { name: "Character: Aria" }).tap();
+  await dialog.getByRole("button", { name: "Edit Aria" }).tap();
+  await expect(dialog.getByLabel("Crit range")).toBeAttached();
+  await expectDialogFits(page, "Save");
+  await dialog.getByRole("button", { name: "Cancel" }).tap();
+
+  await page.getByRole("button", { name: "Character: Aria" }).tap();
+  await dialog.getByRole("button", { name: "Edit @str" }).tap();
+  await dialog.getByLabel("Name").fill("dex");
+  await expectDialogFits(page, "Replace");
+  await dialog.getByRole("button", { name: "Cancel" }).tap();
+
+  await page.getByRole("button", { name: "Character: Aria" }).tap();
+  await dialog.getByRole("button", { name: "Edit attack" }).tap();
+  await dialog.getByLabel("Name").fill("stealth");
+  await expectDialogFits(page, "Replace");
+  await dialog.getByRole("button", { name: "Cancel" }).tap();
+
+  await page.getByRole("button", { name: "Character: Aria" }).tap();
+  await dialog.getByRole("button", { name: "Edit investigation" }).tap();
+  await dialog.getByRole("button", { name: "Delete" }).tap();
+  await expectDialogFits(page, "Keep it");
+}
 
 test("the keypad builds a formula by tapping and rolls it", async ({ page }) => {
   await script(page, [6, 4], [6, 5]);
@@ -23,7 +83,7 @@ test("the keypad builds a formula by tapping and rolls it", async ({ page }) => 
   await expect(page.getByLabel("Formula")).toHaveValue("2d6+3");
 
   await pad.getByRole("button", { name: "Roll", exact: true }).tap();
-  await expect(log(page)).toContainText("total 12");
+  await expect(said(page, "total 12")).toHaveCount(1);
   await expectNewestAboveFormulaBar(page, "2d6+3");
 
   await expectClean(page);
@@ -72,8 +132,8 @@ function keepsHalfTheScreen(phone: string, height: number): void {
     await openWithPresets(page, 5);
     await rollMany(page, 3);
     const viewport = page.viewportSize();
-    const scroller = await page.locator("[data-roll-scroll]").boundingBox();
-    expect(scroller && viewport && scroller.height / viewport.height).toBeGreaterThanOrEqual(0.45);
+    const rolls = await log(page).boundingBox();
+    expect(rolls && viewport && rolls.height / viewport.height).toBeGreaterThanOrEqual(0.45);
   });
 }
 
@@ -110,9 +170,9 @@ test("a preset chip rolls in one tap, with no sideways scrolling, double-tap zoo
     .getByRole("list", { name: "Preset shortcuts" })
     .getByRole("button", { name: "attack" })
     .tap();
-  await expect(log(page)).toContainText("attack · d20+5");
-  await expect(log(page)).toContainText("total 12");
-  await expectNewestAboveFormulaBar(page, "attack · d20+5");
+  await expect(log(page)).toContainText("attack d20+5");
+  await expect(said(page, "total 12")).toHaveCount(1);
+  await expectNewestAboveFormulaBar(page, "attack");
   await expectNoPageScroll(page);
 
   await Promise.all(
@@ -163,11 +223,11 @@ test("after a roll the keypad starts a new formula, but a failed roll stays open
   await pad.getByRole("button", { name: "2", exact: true }).tap();
   await pad.getByRole("button", { name: "d6", exact: true }).tap();
   await pad.getByRole("button", { name: "Roll", exact: true }).tap();
-  await expect(log(page)).toContainText("total 6");
+  await expect(said(page, "total 6")).toHaveCount(1);
 
   await expect(formula).toHaveValue("2d6");
   await pad.getByRole("button", { name: "Roll", exact: true }).tap();
-  await expect(log(page)).toContainText("total 8");
+  await expect(said(page, "total 8")).toHaveCount(1);
 
   await pad.getByRole("button", { name: "plus" }).tap();
   await expect(formula).toHaveValue("2d6+");
@@ -186,7 +246,7 @@ test("after a roll the keypad starts a new formula, but a failed roll stays open
   await expect(page.locator("#formula-error")).toHaveCount(0);
 
   await pad.getByRole("button", { name: "Roll", exact: true }).tap();
-  await expect(log(page)).toContainText("total 4");
+  await expect(said(page, "total 4")).toHaveCount(1);
   await pad.getByRole("button", { name: "3", exact: true }).tap();
   await expect(formula).toHaveValue("3");
 });
@@ -231,14 +291,20 @@ test("a one-group roll keeps its total on the dice's line", async ({ page }) => 
   await page.goto("/");
   await rollOnce(page, "8d6");
   const entry = log(page).getByRole("treeitem").first();
-  await expect(entry).toContainText("total 29");
-  const dice = await entry.locator("[data-term]").boundingBox();
-  const total = await entry.getByText("total").boundingBox();
+  await expect(entry).toHaveAccessibleName(/total 29/u);
+  const dice = await entry.locator("[data-die]").last().boundingBox();
+  const total = await entry.locator("[data-total]").boundingBox();
   expect(dice).not.toBeNull();
   expect(total).not.toBeNull();
   if (!dice || !total) return;
   expect(total.y).toBeLessThan(dice.y + dice.height);
 });
+
+const bottomEdge = async (item: Locator): Promise<number> =>
+  item.evaluate((el) => el.getBoundingClientRect().bottom);
+
+const topEdge = async (item: Locator): Promise<number> =>
+  item.evaluate((el) => el.getBoundingClientRect().top);
 
 const middleOf = (box: { y: number; height: number }): number => box.y + box.height / 2;
 
@@ -248,8 +314,10 @@ async function offCentre(mark: Locator, total: Locator): Promise<number> {
   return Math.abs(middleOf(markBox) - middleOf(totalBox)) / (totalBox.height / 2);
 }
 
-test("the natural 20 badge and the crit total sit on the total's line", async ({ page }) => {
-  await script(page, [20, 20], [8, 5]);
+test("each badge sits with its own roll, and the crit total on the total's line", async ({
+  page,
+}) => {
+  await script(page, [20, 20], [8, 5], [6, 1]);
   await page.goto("/");
   await page.getByRole("button", { name: /^Character:/u }).tap();
   const sheet = page.getByRole("dialog", { name: "Characters and presets" });
@@ -264,12 +332,17 @@ test("the natural 20 badge and the crit total sit on the total's line", async ({
   await rollOnce(page, "d20+7, 1d8+4");
   const totals = log(page).locator("[data-total]");
   await expect(totals).toHaveCount(2);
-  const [badge, crit] = await Promise.all([
-    offCentre(log(page).getByText("Natural 20", { exact: true }), totals.nth(0)),
-    offCentre(log(page).locator("[data-crit-total]"), totals.nth(1)),
+  expect(await offCentre(log(page).locator("[data-crit-total]"), totals.nth(1))).toBeLessThan(1);
+  const badge = log(page).getByText("Natural 20", { exact: true });
+  const [bottomOfBadge, bottomOfFirstRoll] = await Promise.all([
+    bottomEdge(badge),
+    bottomEdge(totals.nth(0)),
   ]);
-  expect(badge).toBeLessThan(1);
-  expect(crit).toBeLessThan(1);
+  expect(bottomOfBadge).toBeLessThan(bottomOfFirstRoll);
+
+  await rollOnce(page, "d6");
+  await expect(totals).toHaveCount(3);
+  expect(await offCentre(badge, totals.nth(0))).toBeLessThan(1);
 });
 
 async function expectFullyOpen(sheet: Locator): Promise<void> {
@@ -281,49 +354,47 @@ async function expectFullyOpen(sheet: Locator): Promise<void> {
     .toBe(0);
 }
 
+async function drag(
+  page: Page,
+  from: { x: number; y: number },
+  dx: number,
+  dy: number,
+  steps = 12,
+) {
+  const cdp = await page.context().newCDPSession(page);
+  const point = (i: number) => [
+    { x: from.x + (dx * i) / steps, y: from.y + (dy * i) / steps, id: 1 },
+  ];
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: point(0) });
+  for (let i = 1; i <= steps; i++) {
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: point(i) });
+    await page.waitForTimeout(16);
+  }
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  await cdp.detach();
+}
+
+async function openSlideOver(page: Page) {
+  await page.goto("/");
+  await page.getByRole("button", { name: /^Character:/ }).tap();
+  const sheet = page.getByRole("dialog", { name: "Characters and presets" });
+  await expect(sheet).toBeVisible();
+  await expectFullyOpen(sheet);
+  const box = await sheet.boundingBox();
+  if (!box) throw new Error("no slide-over");
+  return { sheet, box, from: { x: box.x + box.width * 0.7, y: box.y + box.height * 0.5 } };
+}
+
 test.describe("swipe left to close the slide-over", () => {
-  type Page = import("@playwright/test").Page;
-
-  async function drag(
-    page: Page,
-    from: { x: number; y: number },
-    dx: number,
-    dy: number,
-    steps = 12,
-  ) {
-    const cdp = await page.context().newCDPSession(page);
-    const point = (i: number) => [
-      { x: from.x + (dx * i) / steps, y: from.y + (dy * i) / steps, id: 1 },
-    ];
-    await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: point(0) });
-    for (let i = 1; i <= steps; i++) {
-      await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: point(i) });
-      await page.waitForTimeout(16);
-    }
-    await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
-    await cdp.detach();
-  }
-
-  async function open(page: Page) {
-    await page.goto("/");
-    await page.getByRole("button", { name: /^Character:/ }).tap();
-    const sheet = page.getByRole("dialog", { name: "Characters and presets" });
-    await expect(sheet).toBeVisible();
-    await expectFullyOpen(sheet);
-    const box = await sheet.boundingBox();
-    if (!box) throw new Error("no slide-over");
-    return { sheet, box, from: { x: box.x + box.width * 0.7, y: box.y + box.height * 0.5 } };
-  }
-
   test("a left drag past a third closes it", async ({ page }) => {
-    const { sheet, box, from } = await open(page);
+    const { sheet, box, from } = await openSlideOver(page);
     await drag(page, from, -box.width * 0.45, 0);
     await expect(sheet).toHaveCount(0);
     await expect(page.getByRole("button", { name: /^Character:/ })).toBeFocused();
   });
 
   test("a short slow drag springs back, and a vertical drag doesn't move it", async ({ page }) => {
-    const { sheet, box, from } = await open(page);
+    const { sheet, box, from } = await openSlideOver(page);
     await drag(page, from, -box.width * 0.15, 0, 20);
     await expect(sheet).toBeVisible();
     await expectFullyOpen(sheet);
@@ -334,7 +405,7 @@ test.describe("swipe left to close the slide-over", () => {
   });
 
   test("the close button, tapping outside and Escape still close it", async ({ page }) => {
-    const { sheet } = await open(page);
+    const { sheet } = await openSlideOver(page);
     const button = page.getByRole("button", { name: /^Character:/ });
     await sheet.getByRole("button", { name: "Close" }).tap();
     await expect(sheet).toHaveCount(0);
@@ -351,4 +422,243 @@ test.describe("swipe left to close the slide-over", () => {
     await page.keyboard.press("Escape");
     await expect(sheet).toHaveCount(0);
   });
+});
+
+test("dialogs fit a small phone and scroll to their last button", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await expectEveryDialogFits(page);
+});
+
+test("dialogs fit a sideways phone and scroll to their last button", async ({ page }) => {
+  await page.setViewportSize({ width: 734, height: 343 });
+  await expectEveryDialogFits(page);
+});
+
+test("the keypad's keys never overlap on the smallest phone", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto("/");
+  const pad = page.getByRole("group", { name: "Dice keypad" });
+  await expect(pad).toBeVisible();
+  expect(await overlappingButtons(pad)).toBe(0);
+  expect(await rightEdge(pad.getByRole("button", { name: "d100" }))).toBeLessThanOrEqual(308);
+});
+
+function shortcutsStayApart(phone: string, width: number, height: number): void {
+  test(`presets, New preset and variables never overlap on ${phone}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    const presets = {
+      "a-really-long-preset-name-here": "2d6+1d8+@dex",
+      "fire-bolt": "d20+@dex",
+      "sneak-attack": "2d6",
+    };
+    const aria = { name: "aria", title: "Aria", vars: { dex: 2, prof: 3, str: 4 }, presets };
+    await openSeeded(page, { characters: { active: "aria", characters: [aria] } }, "fire-bolt");
+    const row = page.locator("[data-shortcuts]");
+    await expect(row.getByRole("button")).toHaveCount(7);
+    expect(await overlappingButtons(row)).toBe(0);
+    await expect(row.getByText("2d6+1d8+@dex")).toBeInViewport({ ratio: 1 });
+  });
+}
+
+test.describe("the shortcut row", () => {
+  shortcutsStayApart("the smallest phone", 320, 568);
+  shortcutsStayApart("a short phone", 390, 664);
+  shortcutsStayApart("a sideways phone", 734, 343);
+  shortcutsStayApart("a large sideways phone", 932, 430);
+});
+
+test("Jump to newest clears a four-digit total on the smallest phone", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto("/");
+  await rollOnce(page, "d4+1000");
+  await rollMany(page, 6);
+  await page.locator("[data-roll-scroll]").evaluate((el) => {
+    el.scrollTop = 0;
+  });
+  const jump = page.getByRole("button", { name: "Jump to newest" });
+  await expect(jump).toBeVisible();
+  expect(await rightEdge(jump)).toBeLessThan(
+    await leftEdge(log(page).locator("[data-total]").first()),
+  );
+});
+
+test("the big roll sits just above the preset buttons, however short the log", async ({ page }) => {
+  await openWithPresets(page, 3);
+  await rollOnce(page, "d6");
+  await expect(async () => {
+    expect(await gapUnderLog(page)).toBeLessThanOrEqual(8);
+  }).toPass({ timeout: 5000 });
+  await rollMany(page, 8);
+  await expect(async () => {
+    expect(await gapUnderLog(page)).toBeLessThanOrEqual(8);
+  }).toPass({ timeout: 5000 });
+  await page.locator("[data-roll-scroll]").evaluate((el) => {
+    el.scrollTo({ top: 0 });
+  });
+  await expect(log(page).getByRole("treeitem").first()).toBeInViewport({ ratio: 1 });
+});
+
+function recordStyles(): void {
+  const set: unknown[][] = [];
+  const proto = CSSStyleDeclaration.prototype;
+  Object.assign(globalThis, { stylesSet: set });
+  Reflect.set(
+    proto,
+    "setProperty",
+    new Proxy(Reflect.get(proto, "setProperty"), {
+      apply(target, self, args) {
+        set.push(args);
+        const done: unknown = Reflect.apply(target, self, args);
+        return done;
+      },
+    }),
+  );
+}
+
+const sizesTried =
+  "stylesSet.splice(0).filter(([name]) => name === '--fit').map(([, size]) => size)";
+
+async function hiddenPartOfBigRoll(page: Page): Promise<number[]> {
+  const hidden = await page.locator("[data-rolls] .scroll-fade").evaluate(async (el) => {
+    await Promise.all(el.getAnimations({ subtree: true }).map(async (a) => a.finished));
+    return [el.scrollHeight - el.clientHeight, el.scrollWidth - el.clientWidth];
+  });
+  return hidden;
+}
+
+function showsBigRollWhole(phone: string, width: number, height: number): void {
+  test(`the big roll shows whole on ${phone}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await openWithPresets(page, 3);
+    await rollOnce(page, "d20+5 # attack, 2d8+3 # damage");
+    await expect(log(page).locator("[data-total]")).toHaveCount(2);
+    expect(await hiddenPartOfBigRoll(page)).toStrictEqual([0, 0]);
+    await rollOnce(page, "8d6+4");
+    await expect(log(page).locator("[data-total]")).toHaveCount(3);
+    expect(await hiddenPartOfBigRoll(page)).toStrictEqual([0, 0]);
+  });
+}
+
+test.describe("the big roll", () => {
+  showsBigRollWhole("a short phone", 390, 664);
+  showsBigRollWhole("a tall phone", 430, 932);
+  showsBigRollWhole("a sideways phone", 734, 343);
+
+  test("a natural 20 shows at full size, though its total stamps in larger", async ({ page }) => {
+    await page.setViewportSize({ width: 430, height: 932 });
+    await script(page, [20, 20], [8, 5]);
+    await openWithPresets(page, 3);
+    await rollOnce(page, "d20+7 # attack, d8+4 # damage");
+    const box = page.locator("[data-mood=hit] .scroll-fade");
+    await expect(box).toHaveCSS("--fit", "1");
+    expect(await hiddenPartOfBigRoll(page)).toStrictEqual([0, 0]);
+  });
+
+  test("Back to latest keeps clear of an earlier roll's total", async ({ page }) => {
+    await openWithPresets(page, 3);
+    await rollOnce(page, "d20+13");
+    await rollOnce(page, "d6");
+    await log(page).getByRole("treeitem").first().tap();
+    const earlier = page.getByRole("region", { name: "Earlier roll" });
+    const total = earlier.locator("[data-total]");
+    const back = earlier.getByRole("button", { name: "Back to latest" });
+    await expect(back).toBeInViewport({ ratio: 1 });
+    expect(await bottomEdge(back)).toBeLessThanOrEqual(await topEdge(total));
+    await page.setViewportSize({ width: 320, height: 568 });
+    expect(await bottomEdge(back)).toBeLessThanOrEqual(await topEdge(total));
+  });
+
+  test("a roll that can't fit tries two sizes at most, and a long list only one", async ({
+    page,
+  }) => {
+    await page.addInitScript(recordStyles);
+    await openWithPresets(page, 3);
+    const totals = log(page).locator("[data-total]");
+    await rollOnce(page, "18x 4d6");
+    await expect(totals).toHaveCount(18);
+    expect(await page.evaluate(sizesTried)).toStrictEqual(["1", "0.42"]);
+    await rollOnce(page, "100x 4d6");
+    await expect(page.locator("[data-many] [data-total]")).toHaveCount(100);
+    await expect(page.locator(".big-roll-one:not([data-drawn])")).toHaveCount(0);
+    expect(await page.evaluate(sizesTried)).toStrictEqual(["0.42"]);
+  });
+
+  test("a long sum wraps, so all of it shows", async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    await script(page, [20, 3]);
+    await openWithPresets(page, 3);
+    await rollOnce(page, "d20+1+2+3+4+5+6+7+8+9");
+    const sum = page.locator(".big-roll-sign");
+    await expect(sum).toHaveText("+ 1 + 2 + 3 + 4 + 5 + 6 + 7 + 8 + 9");
+    expect(await rightEdge(sum)).toBeLessThanOrEqual(
+      await leftEdge(page.locator(".big-roll-result")),
+    );
+    expect(await hiddenPartOfBigRoll(page)).toStrictEqual([0, 0]);
+  });
+
+  test("fades at the edge when it can't fit every roll, and scrolls to the last one", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    await openWithPresets(page, 3);
+    await rollOnce(page, "10x d20+5");
+    const box = page.locator("[data-rolls] .scroll-fade");
+    const totals = log(page).locator("[data-total]");
+    await expect(totals).toHaveCount(10);
+    await expect(box).toHaveAttribute("data-edge-bottom", "");
+    await expect(box).not.toHaveAttribute("data-edge-top", "");
+    await box.evaluate((el) => {
+      el.scrollTo({ top: el.scrollHeight });
+    });
+    await expect(totals.last()).toBeInViewport({ ratio: 1 });
+    await expect(box).toHaveAttribute("data-edge-top", "");
+    await expect(box).not.toHaveAttribute("data-edge-bottom", "");
+  });
+});
+
+function hidesKeypadSideways(phone: string, width: number, height: number): void {
+  test(`${phone} held sideways hides the keypad until asked, and keeps the upright setting`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    await openWithPresets(page, 3);
+    const pad = page.getByRole("group", { name: "Dice keypad" });
+    const toggle = page.getByRole("button", { name: "Keypad" });
+    const rollKey = pad.getByRole("button", { name: "Roll", exact: true });
+    await rollOnce(page, "d6");
+    await expect(pad).toHaveCount(0);
+    await expect(log(page).getByRole("treeitem").last()).toBeInViewport({ ratio: 1 });
+
+    await toggle.tap();
+    await expect(rollKey).toBeInViewport({ ratio: 1 });
+    await expectNoPageScroll(page);
+    await pad.getByRole("button", { name: "d20", exact: true }).tap();
+    await rollKey.tap();
+    await expect(pad).toHaveCount(0);
+    await expect(toggle).toBeFocused();
+    await expect(log(page).locator("[data-total]")).toHaveCount(2);
+    await expect(log(page).locator("[data-total]").last()).toBeInViewport({ ratio: 1 });
+
+    await page.getByLabel("Formula").fill("d20+@nope");
+    await toggle.tap();
+    await rollKey.tap();
+    await expect(page.locator("#formula-error")).toBeInViewport({ ratio: 1 });
+    await expect(page.getByRole("button", { name: "Roll", exact: true })).toBeInViewport({
+      ratio: 1,
+    });
+
+    await toggle.tap();
+    await expect(page.locator("#formula-error")).toHaveCount(0);
+    await expect(rollKey).toBeInViewport({ ratio: 1 });
+    await page.setViewportSize({ width: 390, height: 664 });
+    await expect(page.getByRole("list", { name: "Preset shortcuts" })).toBeVisible();
+    await expect(pad).toBeVisible();
+    await page.setViewportSize({ width, height });
+    await expect(pad).toHaveCount(0);
+  });
+}
+
+test.describe("held sideways", () => {
+  hidesKeypadSideways("a small phone", 667, 325);
+  hidesKeypadSideways("a large phone", 814, 370);
 });

@@ -1,11 +1,11 @@
 import { type Roll, type RollReport, spanOf } from "@rollin/engine";
 
-import { breakdown, type Mark, naturalOf, type Shown } from "./breakdown";
+import { breakdown, isMoment, naturalOf, type Shown } from "./breakdown";
 import { caretLines } from "./caret";
 import { errorText } from "./errorText";
-import type { PresetPlace } from "./hints";
 import { hintText } from "./hints";
 import { Icon } from "./Icon";
+import { MARKS, MAX_SHOWN_DICE, OUTCOME_MARK } from "./marks";
 
 export interface Entry {
   id: number;
@@ -55,8 +55,6 @@ function CritMarks({ roll }: { roll: Roll }) {
   );
 }
 
-const OUTCOME_MARK = { success: "M3 8.5 6.5 12 13 4.5", failure: "M4 4 12 12M12 4 4 12" };
-
 function Outcome({ outcome }: { outcome?: "success" | "failure" }) {
   if (outcome === undefined) return null;
   return (
@@ -64,8 +62,8 @@ function Outcome({ outcome }: { outcome?: "success" | "failure" }) {
       {" "}
       <Icon size={12}>
         <path d={OUTCOME_MARK[outcome]} />
-      </Icon>{" "}
-      {outcome}
+      </Icon>
+      <span className="said" data-said={outcome} />
     </span>
   );
 }
@@ -79,24 +77,14 @@ const CRIT_PIECE: Record<string, string> = {
   miss: "piece-miss",
 };
 
-const MARKS: Record<Mark, string> = {
-  dropped:
-    "border-line bg-ink/5 text-ink-muted line-through opacity-60 after:sr-only after:content-['_dropped']",
-  rerolled:
-    "border-line bg-ink/5 text-ink-muted line-through opacity-60 after:sr-only after:content-['_rerolled']",
-  exploded: "border-signal-ink bg-signal-ink/10 after:sr-only after:content-['_exploded']",
-};
-
-const MAX_SHOWN_DICE = 30;
-
 function DieChip({ die }: { die: Shown }) {
   return (
     <span
       data-die=""
       data-mark={die.mark}
       className={`rounded-full border px-space-2 py-px ${
-        die.mark ? MARKS[die.mark] : `border-line bg-ink/5 ${outcomeClass(die.outcome)}`
-      }`}
+        die.mark === "exploded" ? "border-signal-ink bg-signal-ink/10" : "border-line bg-ink/5"
+      } ${die.mark ? MARKS[die.mark] : outcomeClass(die.outcome)}`}
     >
       {die.value}
       <Outcome outcome={die.outcome} />
@@ -104,42 +92,36 @@ function DieChip({ die }: { die: Shown }) {
   );
 }
 
-function isMoment(roll: Roll): boolean {
-  return roll.crit === "hit" || (roll.crit === undefined && naturalOf(roll) === 20);
-}
-
-export function RollLine({ roll, showFormula }: { roll: Roll; showFormula: boolean }) {
+export function RollLine({ roll, typed }: { roll: Roll; typed: string | null }) {
   const cells = breakdown(roll);
+  const terms = cells.filter((cell) => cell.type === "term").length;
   return (
-    <span
-      data-crit={roll.crit}
-      className="flex flex-1 flex-wrap items-center justify-between gap-x-space-5 gap-y-space-1"
-    >
-      {showFormula && (
-        <span className="font-mono text-sm text-ink">
-          {roll.iteration !== undefined && (
-            <>
-              <span className="mr-space-2 font-sans text-ink-muted">
-                repeat {roll.iteration}
-              </span>{" "}
-            </>
-          )}
-          {roll.formula}
-          {roll.label !== undefined && (
-            <>
-              {" "}
-              <span className="ml-space-2 font-sans text-ink-muted"># {roll.label}</span>
-            </>
-          )}
-        </span>
-      )}
-      <span className="flex min-w-result-cells grow basis-0 flex-wrap items-baseline gap-x-space-2 gap-y-space-2 font-mono text-sm text-ink">
+    <span data-crit={roll.crit} className="roll-line">
+      <span className="roll-line-formula font-mono text-sm text-ink-muted">
+        {typed === null && roll.iteration !== undefined && (
+          <>
+            <span className="mr-space-2 font-sans">repeat {roll.iteration}</span>{" "}
+          </>
+        )}
+        {typed ?? roll.formula}
+        {typed === null && roll.label !== undefined && (
+          <>
+            {" "}
+            <span className="ml-space-2 font-sans"># {roll.label}</span>
+          </>
+        )}
+      </span>{" "}
+      <span className="flex flex-wrap items-baseline gap-x-space-2 gap-y-space-1 font-mono text-sm text-ink">
         {cells.map((cell, i) =>
           cell.type === "text" ? (
             <span key={i}>{cell.text} </span>
           ) : (
             <span key={i} data-term="" className="flex flex-wrap items-baseline gap-space-1">
-              <span className="text-ink">{cell.term} </span>
+              {terms > 1 ? (
+                <span className="text-ink-muted">{cell.term} </span>
+              ) : (
+                <span className="said" data-said={cell.term} />
+              )}
               {cell.dice.slice(0, MAX_SHOWN_DICE).map((die, j) => (
                 <span key={j}>
                   <DieChip die={die} />{" "}
@@ -153,22 +135,22 @@ export function RollLine({ roll, showFormula }: { roll: Roll; showFormula: boole
             </span>
           ),
         )}
-      </span>
-      <span className="ml-auto flex min-w-28 flex-wrap items-center justify-end gap-x-space-3 gap-y-space-1">
+      </span>{" "}
+      <span className="roll-line-total flex flex-wrap items-center justify-end gap-x-space-2 gap-y-space-1">
         <CritMarks roll={roll} />
         {roll.critTotal !== undefined && (
           <span data-crit-total="" className="flex items-baseline gap-space-1">
             <span className="text-xs text-ink-muted">crit </span>
             <span className="font-mono text-sm font-semibold text-signal-ink tabular-nums">
-              {roll.critTotal}
+              {roll.critTotal}{" "}
             </span>
           </span>
         )}
-        <span className="text-xs text-ink-muted">total</span>{" "}
+        <span className="said" data-said="total" />
         <span
           data-total=""
           data-moment={isMoment(roll) ? "" : undefined}
-          className={`sm-piece inline-flex h-12 min-w-12 items-center justify-center px-space-2 font-mono text-2xl font-semibold text-ink tabular-nums ${CRIT_PIECE[roll.crit ?? ""] ?? ""}`}
+          className={`sm-piece inline-flex h-8 min-w-10 items-center justify-center px-space-2 font-mono text-base font-semibold text-ink tabular-nums ${CRIT_PIECE[roll.crit ?? ""] ?? ""}`}
         >
           {roll.total}
         </span>
@@ -177,13 +159,7 @@ export function RollLine({ roll, showFormula }: { roll: Roll; showFormula: boole
   );
 }
 
-export function ErrorBody({
-  error,
-  presets,
-}: {
-  error: Extract<RollReport, { error: unknown }>["error"];
-  presets: PresetPlace;
-}) {
+export function ErrorBody({ error }: { error: Extract<RollReport, { error: unknown }>["error"] }) {
   const caret =
     error.kind === "formula" || error.kind === "undefined_variable"
       ? caretLines(error.source, spanOf(error.error))
@@ -202,8 +178,8 @@ export function ErrorBody({
         </span>
       )}
       {error.hints.map((hint) => (
-        <span key={hintText(hint, presets)} className="block text-sm text-ink">
-          {hintText(hint, presets)}
+        <span key={hintText(hint)} className="block text-sm text-ink">
+          {hintText(hint)}
         </span>
       ))}
     </span>

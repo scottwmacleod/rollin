@@ -10,6 +10,7 @@ const NAMING_ATTRIBUTES = [
   "aria-describedby",
   "aria-label",
   "aria-labelledby",
+  "data-said",
   "download",
   "id",
   "placeholder",
@@ -26,7 +27,7 @@ export const POSTHOG_OPTIONS = {
     maskTextSelector: "*",
     maskAttributeFn: (name: string, value: string | null): string | null =>
       value !== null && NAMING_ATTRIBUTES.includes(name) ? "*" : value,
-    blockSelector: "[role=tree], input[type=file]",
+    blockSelector: "[role=tree], [data-earlier-roll], input[type=file]",
   },
 };
 
