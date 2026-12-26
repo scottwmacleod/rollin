@@ -7,6 +7,7 @@ import { MAX_SHOWN_DICE } from "./marks";
 const MOST_IN_ONE_MOOD = 3;
 const MOST_COLUMNS = 3;
 const MOST_THAT_FIT = 18;
+const MOST_DICE_THAT_FIT = 300;
 const MOST_DICE_AT_ONCE = 150;
 const MANY_DICE_SCALE = 0.36;
 const DIE_SCALES: [most: number, scale: number][] = [
@@ -25,7 +26,9 @@ export function diceBefore(cells: Cell[], at: number): number {
   return count;
 }
 
-export const areMany = (rolls: unknown[]): boolean => rolls.length > MOST_THAT_FIT;
+export const areMany = (rolls: Cell[][]): boolean =>
+  rolls.length > MOST_THAT_FIT ||
+  rolls.reduce((dice, cells) => dice + diceBefore(cells, cells.length), 0) > MOST_DICE_THAT_FIT;
 
 export function drawnFirst(rolls: Cell[][]): number {
   if (!areMany(rolls)) return rolls.length;
@@ -34,7 +37,7 @@ export function drawnFirst(rolls: Cell[][]): number {
     dice += diceBefore(cells, cells.length);
     return dice > MOST_DICE_AT_ONCE;
   });
-  return after === -1 ? MOST_THAT_FIT : after + 1;
+  return after === -1 ? Math.min(rolls.length, MOST_THAT_FIT) : after + 1;
 }
 
 export function dieScale(rolls: Cell[][]): number {

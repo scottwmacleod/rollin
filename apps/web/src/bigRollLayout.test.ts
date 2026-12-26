@@ -52,7 +52,7 @@ describe("the big roll's layout", () => {
     const first = ["d20", "18x 30d6", "100x d6", "100x 30d6", "100x 200d6"].map((formula) =>
       drawnFirst(cellsOf(formula)),
     );
-    expect(first).toStrictEqual([1, 18, 18, 6, 6]);
+    expect(first).toStrictEqual([1, 6, 18, 6, 6]);
   });
 
   it("a natural 20 is a hit and a natural 1 a miss, but not among more than three rolls", () => {

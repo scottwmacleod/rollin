@@ -438,10 +438,12 @@ button,
   font-size: 16px;
   white-space: nowrap;
 }
-.big-roll[data-many] .big-roll-one {
-  content-visibility: auto;
-  contain-intrinsic-block-size: auto 64px;
-  overflow-clip-margin: 8px;
+@media (width < 48rem) {
+  .big-roll[data-rolls="4"] .big-roll-result {
+    flex-direction: column;
+    gap: 0;
+    align-items: flex-end;
+  }
 }
 .big-roll-total {
   display: block;
@@ -716,6 +718,11 @@ button,
 }
 
 @supports (overflow-anchor: auto) {
+  .big-roll[data-many] .big-roll-one:not([data-drawn]) {
+    content-visibility: auto;
+    contain-intrinsic-block-size: auto 64px;
+    overflow-clip-margin: 8px;
+  }
   [data-draw-when-idle] [role="treeitem"]:not(:focus) .log-row:not([data-drawn]) {
     content-visibility: auto;
     contain-intrinsic-block-size: auto calc(48px * var(--log-row-rolls));

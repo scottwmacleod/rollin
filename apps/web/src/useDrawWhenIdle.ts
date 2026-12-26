@@ -33,6 +33,14 @@ function drawWhenIdle(rows: Element[]): () => void {
   };
 }
 
+export function useDrawRestWhenIdle(list: RefObject<HTMLElement | null>, count: number): void {
+  useEffect(() => {
+    if (!list.current || !canDrawWhenIdle || count === 0) return drawWhenIdle([]);
+    const rows = list.current.querySelectorAll("[data-many] .big-roll-one:not([data-drawn])");
+    return drawWhenIdle(newest([...rows], MOST_LINES));
+  }, [list, count]);
+}
+
 export function useDrawWhenIdle(log: RefObject<HTMLElement | null>, entries: Entry[]): void {
   useEffect(() => {
     if (!log.current || !canDrawWhenIdle || entries.length === 0) return drawWhenIdle([]);

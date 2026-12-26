@@ -46,9 +46,11 @@ function fit(el: HTMLElement): void {
     el.style.setProperty("--fit", SMALLEST);
     return;
   }
-  atRest(el, () => {
-    shrinkToFit(el);
-  });
+  if (el.querySelector("[data-moment]")) {
+    atRest(el, () => {
+      shrinkToFit(el);
+    });
+  } else shrinkToFit(el);
 }
 
 const sizeOf = (el: Element): string => `${el.clientWidth} ${el.clientHeight}`;

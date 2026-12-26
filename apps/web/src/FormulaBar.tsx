@@ -155,7 +155,7 @@ export function FormulaBar({
   }
 
   return (
-    <form onSubmit={submit} className="shrink-0 border-t border-line bg-ground">
+    <form onSubmit={submit} className="relative z-1 shrink-0 border-t border-line bg-ground">
       <div className="mx-auto flex w-full flex-col gap-space-2 px-space-3 py-space-1 md:px-space-5 md:py-space-3">
         {failure !== null && (
           <div id="formula-error">

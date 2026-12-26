@@ -14,6 +14,7 @@ import { BigRollLine } from "./BigRollLine";
 import { breakdown } from "./breakdown";
 import type { Entry } from "./Result";
 import { ErrorBody } from "./Result";
+import { useDrawRestWhenIdle } from "./useDrawWhenIdle";
 import { useFitText } from "./useFitText";
 import { useScrollEdges } from "./useScrollEdges";
 
@@ -37,11 +38,12 @@ export function BigRoll({ entry, fresh }: { entry: Entry; fresh: boolean }): Rea
     [report],
   );
   const drawn = useDeferredValue(rolls.length, drawnFirst(groups));
+  useDrawRestWhenIdle(box, drawn);
   return (
     <span
       data-mood={moodOf(rolls)}
       data-rolls={Math.min(rolls.length, 4)}
-      data-many={areMany(rolls) ? "" : undefined}
+      data-many={areMany(groups) ? "" : undefined}
       className="big-roll"
     >
       <span className={`big-roll-body ${fresh ? "roll-arrive" : ""}`}>

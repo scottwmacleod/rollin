@@ -579,6 +579,7 @@ test.describe("the big roll", () => {
     expect(await page.evaluate(sizesTried)).toStrictEqual(["1", "0.42"]);
     await rollOnce(page, "100x 4d6");
     await expect(page.locator("[data-many] [data-total]")).toHaveCount(100);
+    await expect(page.locator(".big-roll-one:not([data-drawn])")).toHaveCount(0);
     expect(await page.evaluate(sizesTried)).toStrictEqual(["0.42"]);
   });
 

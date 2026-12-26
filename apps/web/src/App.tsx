@@ -403,7 +403,7 @@ export function App() {
 
   return (
     <main className="flex h-dvh flex-col overflow-hidden">
-      <header className="mx-auto flex w-full shrink-0 items-center gap-space-2 px-space-4 py-space-1 md:px-space-5 md:py-space-2">
+      <header className="relative z-1 mx-auto flex w-full shrink-0 items-center gap-space-2 px-space-4 py-space-1 md:px-space-5 md:py-space-2">
         <span className="shrink-0">
           <svg
             data-wordmark
@@ -600,7 +600,7 @@ export function App() {
       </div>
 
       {!(sideways && keypadOn) && (
-        <div className="mx-auto w-full shrink-0 px-space-3 md:px-space-5">{chips}</div>
+        <div className="relative z-1 mx-auto w-full shrink-0 px-space-3 md:px-space-5">{chips}</div>
       )}
 
       <FormulaBar
