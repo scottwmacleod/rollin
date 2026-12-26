@@ -24,6 +24,13 @@ function wordmark(markup: string): string[] {
 }
 
 describe("the loading screen in index.html", () => {
+  it("follows a graphic big enough for Safari to show it before every script is in", async () => {
+    expect.assertions(1);
+    await expect(readText("index.html")).resolves.toMatch(
+      /<body[^>]*>\s*<svg class="pointer-events-none absolute" width="40" height="40" aria-hidden="true"><\/svg>\s*<div id="root">/u,
+    );
+  });
+
   it("tells assistive tech the page is busy loading", async () => {
     expect.hasAssertions();
     const root = await loadingScreen();
