@@ -292,6 +292,9 @@ button,
   border-radius: var(--ui-radius);
   cursor: pointer;
 }
+.roll-log-item:not(:last-child) {
+  border-bottom: 1px dashed var(--sm-line);
+}
 .roll-log-item:is([data-highlighted], [aria-selected="true"], :focus-visible) {
   background: color-mix(in oklab, var(--sm-ink) 5%, var(--sm-ground));
 }
@@ -299,6 +302,9 @@ button,
   .roll-log-item:hover {
     background: color-mix(in oklab, var(--sm-ink) 5%, var(--sm-ground));
   }
+}
+.log-row {
+  contain: layout style;
 }
 .roll-line {
   display: grid;

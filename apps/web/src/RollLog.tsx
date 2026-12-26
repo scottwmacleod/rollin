@@ -173,7 +173,7 @@ export function RollLog({
             <div
               ref={content}
               data-draw-when-idle={canDrawWhenIdle ? "" : undefined}
-              className="mt-auto flex shrink-0 flex-col divide-y divide-dashed divide-line"
+              className="mt-auto flex shrink-0 flex-col"
             >
               {listed.map((entry) => (
                 <EntryItem key={entry.id} entry={entry} />
