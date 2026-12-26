@@ -45,10 +45,14 @@ export function serveOffline(scope: WorkerScope, build: Build): void {
     return Array.from(html.matchAll(quotedAsset), ([quoted]) => quoted.slice(1, -1));
   }
 
+  function typeNeededBy(file: string) {
+    return neededTypes.find(({ ending }) => file.endsWith(ending))?.type;
+  }
+
   function isOurs(file: string, response: Response) {
     const type = response.headers.get("content-type") ?? "";
-    const needed = neededTypes.find(({ ending }) => file.endsWith(ending));
-    const isRightType = needed === undefined ? !/html/iu.test(type) : needed.type.test(type);
+    const needed = typeNeededBy(file);
+    const isRightType = needed === undefined ? !/html/iu.test(type) : needed.test(type);
     return response.ok && !response.redirected && isRightType;
   }
 
@@ -93,25 +97,25 @@ export function serveOffline(scope: WorkerScope, build: Build): void {
     return names.filter((name) => name.startsWith(prefix) && name !== cacheName);
   }
 
-  async function isBroken(name: string) {
+  async function canOpen(name: string) {
     const cache = await caches.open(name);
     const page = await cache.match("/", { ignoreVary: true });
-    if (page === undefined) return false;
+    if (page === undefined) return true;
     const html = await page.text();
-    const assets = assetsNamedIn(html);
+    const needed = assetsNamedIn(html).filter((file) => typeNeededBy(file) !== undefined);
     const areOurs = await Promise.all(
-      assets.map(async (file) => {
+      needed.map(async (file) => {
         const saved = await cache.match(file, { ignoreVary: true });
-        return saved === undefined || isOurs(file, saved);
+        return saved !== undefined && isOurs(file, saved);
       }),
     );
-    return assets.length === 0 || areOurs.includes(false);
+    return needed.length > 0 && !areOurs.includes(false);
   }
 
   async function replaceBrokenCopy() {
     const older = await olderBuilds();
-    const areBroken = await Promise.all(older.map(async (name) => isBroken(name)));
-    if (areBroken.includes(true)) await scope.skipWaiting();
+    const running = older.at(0);
+    if (running !== undefined && !(await canOpen(running))) await scope.skipWaiting();
   }
 
   async function install() {

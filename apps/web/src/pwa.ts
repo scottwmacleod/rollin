@@ -41,6 +41,10 @@ export function useUpdate(): { available: boolean; reload: () => void } {
     available: waiting !== null,
     reload() {
       if (!waiting) return;
+      if (waiting.state !== "installed") {
+        location.reload();
+        return;
+      }
       navigator.serviceWorker.addEventListener("controllerchange", () => location.reload(), {
         once: true,
       });

@@ -10,6 +10,11 @@ type Site = (path: string, cache: RequestCache) => Response;
 const hotelPage = () =>
   new Response("<h1>Hotel WiFi</h1>", { headers: { "content-type": "text/html" } });
 
+const hotelPageWithScript = () =>
+  new Response('<script src="/assets/portal.js"></script>', {
+    headers: { "content-type": "text/html" },
+  });
+
 const pageOf = (build: string) =>
   `<script src="/assets/index-${build}.js"></script><link href="/assets/index-${build}.css">`;
 
@@ -255,16 +260,35 @@ describe("a new version", () => {
     await expect(page.text()).resolves.toBe(pageOf("a"));
   });
 
-  it.each(["/", "/assets/index-a.js"])(
-    "takes over at once when %s was saved as a hotel's page, so a reload fixes it",
-    async (file) => {
+  it.each([
+    { file: "/", what: "a hotel's page", saved: hotelPage },
+    { file: "/", what: "a hotel's page with a script", saved: hotelPageWithScript },
+    { file: "/assets/index-a.js", what: "a hotel's page", saved: hotelPage },
+  ])(
+    "takes over at once when $file was saved as $what, so a reload fixes it",
+    async ({ file, saved }) => {
       expect.assertions(1);
       const browser = await visited("a");
-      browser.saved.get("rollin-a")?.set(file, hotelPage());
+      browser.saved.get("rollin-a")?.set(file, saved());
       browser.state.site = deployed("b");
       await browser.install(workerOf("b"));
       const page = await browser.open();
       await expect(page.text()).resolves.toBe(pageOf("b"));
     },
   );
+
+  it.each([
+    { what: "only its font is wrong", version: "rollin-a", file: "/assets/grotesk-a.woff2" },
+    { what: "only the copy waiting behind it is broken", version: "rollin-b", file: "/" },
+  ])("waits while a working one is open, even if $what", async ({ version, file }) => {
+    expect.assertions(1);
+    const browser = await visited("a");
+    browser.state.site = deployed("b");
+    await browser.install(workerOf("b"));
+    browser.saved.get(version)?.set(file, hotelPage());
+    browser.state.site = deployed("c");
+    await browser.install(workerOf("c"));
+    const page = await browser.open();
+    await expect(page.text()).resolves.toBe(pageOf("a"));
+  });
 });

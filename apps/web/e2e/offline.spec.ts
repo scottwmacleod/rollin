@@ -96,3 +96,25 @@ test("a new deploy shows an update prompt, and reloading picks it up", async ({ 
   ]);
   expect(await page.evaluate(() => "sameLoad" in window)).toBe(false);
 });
+
+test("the update button still works once the new version has taken over, as after a click in another tab", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.evaluate(async () => {
+    await navigator.serviceWorker.ready;
+    await navigator.serviceWorker.register("/sw.js?next");
+  });
+  const button = page.getByRole("button", { name: "Reload to update" });
+  await expect(button).toBeVisible();
+  await page.evaluate(async () => {
+    const registration = await navigator.serviceWorker.ready;
+    const tookOver = new Promise((resolve) => {
+      navigator.serviceWorker.addEventListener("controllerchange", resolve, { once: true });
+    });
+    registration.waiting?.postMessage({ type: "SKIP_WAITING" });
+    await tookOver;
+  });
+  await Promise.all([page.waitForEvent("load"), button.click()]);
+  await expect(button).toBeHidden();
+});
