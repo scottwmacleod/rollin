@@ -7,6 +7,7 @@ import type { Storage } from "./types";
 export interface FakeStorage {
   storage: Storage;
   failing: Set<string>;
+  failReads: (key: string, times: number) => void;
   peek: (key: string) => unknown;
   otherTab: (key: string, value: unknown) => Promise<void>;
 }
@@ -21,8 +22,12 @@ export async function fakeStorage(initial: Record<string, unknown> = {}): Promis
   );
   const deliveries = new Map<string, Set<() => Promise<void>>>();
   const failing = new Set<string>();
+  const readsToFail = new Map<string, number>();
   const storage: Storage = {
     get: async <T>(key: string) => {
+      const left = readsToFail.get(key) ?? 0;
+      readsToFail.set(key, left - 1);
+      if (left > 0) throw new Error("read failed");
       const value = await inner.get<T>(key);
       return value;
     },
@@ -57,6 +62,9 @@ export async function fakeStorage(initial: Record<string, unknown> = {}): Promis
   return {
     storage,
     failing,
+    failReads: (key: string, times: number) => {
+      readsToFail.set(key, times);
+    },
     peek: (key: string) => saved.get(key),
     otherTab: async (key: string, value: unknown) => {
       await inner.set(key, value);
