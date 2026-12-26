@@ -359,47 +359,6 @@
     },
     "unicorn/no-array-sort": {
       "count": 1
-    },
-    "unicorn/relative-url-style": {
-      "count": 1
-    }
-  },
-  "apps/web/scripts/sw.template.js": {
-    "bun/no-side-effects-on-import": {
-      "count": 4
-    },
-    "import/unambiguous": {
-      "count": 1
-    },
-    "no-await-in-loop": {
-      "count": 1
-    },
-    "prefer-destructuring": {
-      "count": 1
-    },
-    "promise/prefer-await-to-then": {
-      "count": 1
-    },
-    "typescript/no-unsafe-argument": {
-      "count": 4
-    },
-    "typescript/no-unsafe-assignment": {
-      "count": 2
-    },
-    "typescript/no-unsafe-call": {
-      "count": 5
-    },
-    "typescript/no-unsafe-member-access": {
-      "count": 6
-    },
-    "typescript/promise-function-async": {
-      "count": 1
-    },
-    "unicorn/prefer-global-this": {
-      "count": 2
-    },
-    "vitest/require-hook": {
-      "count": 4
     }
   },
   "apps/web/src/App.tsx": {
