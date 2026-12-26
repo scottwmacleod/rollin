@@ -136,7 +136,7 @@ export function tabPastButtons(): void {
   document.addEventListener("keydown", (event) => {
     if (event.key !== "Tab" || event.defaultPrevented) return;
     event.preventDefault();
-    const row = '[data-roll-area]:not([inert]) [role="treeitem"][tabindex="0"]';
+    const row = '[data-roll-area] [role="treeitem"][tabindex="0"]:not([inert], [inert] *)';
     document.querySelector<HTMLElement>(row)?.focus();
   });
 }
