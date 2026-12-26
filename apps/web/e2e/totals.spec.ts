@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { rollOnce, script } from "./helpers";
+import { presetRow, rollOnce, script } from "./helpers";
 import { leftEdge, log, rightEdge } from "./layout";
 import { openSeeded } from "./seed";
 
@@ -53,4 +53,17 @@ test("a total of many digits shows whole beside another roll", async ({ page }) 
   expect(await leftEdge(totals.first())).toBeGreaterThanOrEqual(await leftEdge(area));
   expect(await rightEdge(totals.first())).toBeLessThan(await leftEdge(totals.last()));
   expect(await rightEdge(totals.last())).toBeLessThanOrEqual(await rightEdge(area));
+});
+
+test("a failed preset's advice wraps on a small phone, however long its formula", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  const stab = "d20+@dex+@prof, d20+@dex+@prof, 2d6+@dex, 2d6+@dex";
+  const val = { name: "val", title: "Valeros", vars: { dex: 2 }, presets: { stab } };
+  await openSeeded(page, { characters: { active: "val", characters: [val] } }, "stab");
+  await presetRow(page).getByRole("button", { name: /^stab/u }).click();
+  await expect(log(page).getByText(/Add @prof/u)).toBeVisible();
+  const area = page.locator("[data-rolls] .scroll-fade");
+  expect(await area.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
 });
