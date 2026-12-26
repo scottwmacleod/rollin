@@ -246,6 +246,25 @@ test.describe("rolling before saved data has loaded", () => {
     await expect(log(page)).toContainText("d20+@str");
     await expect(page.locator("#formula-error")).toBeHidden();
   });
+
+  test("an earlier roll picked then stays the big one once the saved rolls arrive", async ({
+    context,
+    page,
+  }) => {
+    await page.goto("/");
+    await rollMany(page, 4);
+    await expectSavedRolls(page, 4);
+    const late = await context.newPage();
+    const finishLoading = await openUnloaded(late);
+    await rollOnce(late, "5+1");
+    await rollOnce(late, "5+2");
+    await log(late).getByRole("treeitem").first().click();
+    const total = late.getByRole("region", { name: "Earlier roll" }).locator("[data-total]");
+    await expect(total).toHaveText("6");
+    await finishLoading();
+    await expect(log(late).getByRole("treeitem")).toHaveCount(6);
+    await expect(total).toHaveText("6");
+  });
 });
 
 test("a success count marks each die and reports successes minus failures", async ({ page }) => {
