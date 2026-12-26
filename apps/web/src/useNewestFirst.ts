@@ -3,6 +3,7 @@ import type { KeyboardEvent, RefObject } from "react";
 
 import type { Entry } from "./Result";
 import { afterPaint } from "./storage/safely";
+import { readyScrollLock } from "./ui";
 import { canDrawWhenIdle, useDrawWhenIdle } from "./useDrawWhenIdle";
 
 export { canDrawWhenIdle } from "./useDrawWhenIdle";
@@ -72,6 +73,7 @@ function useNewestFirst(
         addOlder.soon();
         return;
       }
+      if (!canDrawWhenIdle) readyScrollLock();
       const next = entries[rowsBefore(entries, from, stepLines(entries))]?.id;
       startTransition(() => {
         setOldest(next);
