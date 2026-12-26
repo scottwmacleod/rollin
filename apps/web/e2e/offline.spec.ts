@@ -27,6 +27,20 @@ test("after one visit the app reloads and rolls with the network off, log includ
   await expect(log(page).getByRole("treeitem")).toHaveCount(2);
 });
 
+test("analytics scripts go past the worker, so a stuck one can't hold up an update", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await expect
+    .poll(async () => page.evaluate(() => Boolean(navigator.serviceWorker.controller)))
+    .toBe(true);
+  const analytics = page.waitForResponse("**/_vercel/insights/script.js");
+  const reloaded = await page.reload();
+  const fromNetwork = await analytics;
+  expect(reloaded?.fromServiceWorker()).toBe(true);
+  expect(fromNetwork.fromServiceWorker()).toBe(false);
+});
+
 test("serves a web app manifest with installable icons", async ({ page, request }) => {
   await page.goto("/");
   const href = await page.locator('link[rel="manifest"]').getAttribute("href");
