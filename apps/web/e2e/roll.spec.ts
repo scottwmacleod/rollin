@@ -5,6 +5,7 @@ import {
   appMetClosedStorage,
   closeStorage,
   expectSavedRolls,
+  failReading,
   newCharacter,
   rollOnce,
   savePreset,
@@ -443,6 +444,36 @@ test("with storage blocked the app still rolls and says the log won't be kept", 
   await expect(page.getByText(/won’t be kept/)).toBeVisible();
   await rollOnce(page, "d20");
   await expect(log(page)).toContainText("d20");
+});
+
+test("a saved log that can't be read is never replaced, and comes back with the next roll", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await rollOnce(page, "d4");
+  await rollOnce(page, "d6");
+  await expectSavedRolls(page, 2);
+  await failReading(page, "rollLog", 2);
+  await page.reload();
+  await expect(page.getByText(/won’t be kept/u)).toBeVisible();
+  await rollOnce(page, "d20");
+  await expect(log(page).getByRole("treeitem")).toHaveCount(3);
+  await expect(page.getByText(/won’t be kept/u)).toHaveCount(0);
+  await expectSavedRolls(page, 3);
+});
+
+test("storage that doesn't answer is mentioned after 3 seconds, until it does", async ({
+  page,
+}) => {
+  await page.clock.install();
+  const finishLoading = await openUnloaded(page);
+  await rollOnce(page, "d20");
+  await page.clock.runFor(3000);
+  await expect(page.getByText(/won’t be kept/u)).toBeVisible();
+  await finishLoading();
+  await expect(page.getByText(/won’t be kept/u)).toHaveCount(0);
+  await expect(log(page).getByRole("treeitem")).toHaveCount(1);
+  await expectSavedRolls(page, 1);
 });
 
 test.describe("settings", () => {

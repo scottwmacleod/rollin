@@ -19,12 +19,12 @@ import type { PresetData, PresetMap } from "./presets";
 import { changedParts, dropsAPreset, loadPresets, PRESETS_KEY } from "./presets";
 import { reminderClock } from "./reminderClock";
 import type { Entry } from "./Result";
-import { addEntry, cleanLog, keepSame, loadLog, mergeLoaded, ROLL_LOG_KEY } from "./rollLog.ts";
 import { isFirstVisit } from "./sample";
+import { createSavedLog } from "./savedLog.ts";
 import type { Settings } from "./settings";
 import { DEFAULT_SETTINGS, loadSettings, parseSettings, SETTINGS_KEY } from "./settings";
 import type { Storage } from "./storage";
-import { afterPaint, orElse, quietly } from "./storage/safely";
+import { ifSlow, orElse, quietly, readTwice } from "./storage/safely";
 
 export interface SavedState {
   entries: Entry[];
@@ -66,6 +66,7 @@ export function createSavedData(now = Date.now, firstVisit = DEFAULT_ROSTER): Sa
   };
   let storage: Storage | null = null;
   let settingsChangedEarly = false;
+  let hasLost = false;
   const listeners = new Set<() => void>();
   const reminder = reminderClock(now);
 
@@ -76,19 +77,25 @@ export function createSavedData(now = Date.now, firstVisit = DEFAULT_ROSTER): Sa
   }
 
   function lost(): void {
+    hasLost = true;
     update(() => ({ kept: false }));
   }
 
-  const logSave = afterPaint(() => {
-    if (storage) void quietly(storage.set(ROLL_LOG_KEY, current.entries), lost);
+  const log = createSavedLog({
+    storage: () => storage,
+    entries: () => current.entries,
+    show: (entries) => {
+      update(() => ({ entries }));
+    },
+    readAtLast: () => {
+      update(() => ({ kept: !hasLost }));
+    },
+    lost,
   });
 
   function listen(opened: Storage): () => void {
     const stops = [
-      opened.subscribe<unknown>(ROLL_LOG_KEY, (value) => {
-        logSave.now();
-        update((state) => ({ entries: keepSame(state.entries, cleanLog(value)) }));
-      }),
+      log.listen(opened),
       opened.subscribe<unknown>(SETTINGS_KEY, (value) => {
         update(() => ({ settings: parseSettings(value) }));
       }),
@@ -109,30 +116,31 @@ export function createSavedData(now = Date.now, firstVisit = DEFAULT_ROSTER): Sa
     live: () => boolean,
   ): Promise<(() => void) | null> {
     const { storage: opened, kept } = await open();
-    const saved = await orElse(loadLog(opened), []);
-    const savedPresets = await orElse(loadPresets(opened), {});
-    const storedRoster = await orElse(opened.get<unknown>(CHARACTERS_KEY), null);
+    const saved = await log.read(opened);
+    const savedPresets = await readTwice(async () => loadPresets(opened), {});
+    const storedRoster = await readTwice(async () => opened.get<unknown>(CHARACTERS_KEY), null);
     const firstTime = isFirstVisit(storedRoster, saved.length, Object.keys(savedPresets).length);
     const savedRoster = firstTime ? firstVisit : cleanRoster(storedRoster);
     const savedSettings = await orElse(loadSettings(opened), null);
     const before = (await orElse(opened.get<BackupState>(BACKUP_STATE_KEY), null)) ?? {};
     if (!live()) return null;
     storage = opened;
+    hasLost = !kept;
     const settings = settingsChangedEarly ? current.settings : (savedSettings ?? current.settings);
     const tracked = { characters: savedRoster, globalPresets: savedPresets, settings };
     const backupState = trackState(before, tracked, now());
     if (backupState !== before) void quietly(opened.set(BACKUP_STATE_KEY, backupState));
     const early = current.entries.length > 0;
-    update((state) => ({
-      kept,
+    update(() => ({
+      kept: kept && log.isRead(),
       backupState,
       settings,
       presets: savedPresets,
       roster: savedRoster,
-      entries: mergeLoaded(saved, state.entries),
+      entries: log.withSaved(saved),
     }));
     if (firstTime) void quietly(opened.set(CHARACTERS_KEY, savedRoster), lost);
-    if (early) void quietly(opened.set(ROLL_LOG_KEY, current.entries), lost);
+    if (early) log.save();
     if (settingsChangedEarly) void quietly(opened.set(SETTINGS_KEY, settings), lost);
     return listen(opened);
   }
@@ -143,8 +151,11 @@ export function createSavedData(now = Date.now, firstVisit = DEFAULT_ROSTER): Sa
     started: (stop: () => void) => void,
   ): Promise<void> {
     let stop: (() => void) | null = null;
+    const warn = () => {
+      if (live()) update(() => ({ kept: false }));
+    };
     try {
-      stop = await load(open, live);
+      stop = await ifSlow(load(open, live), warn);
     } catch {
       if (live()) lost();
     }
@@ -228,22 +239,9 @@ export function createSavedData(now = Date.now, firstVisit = DEFAULT_ROSTER): Sa
       };
     },
     storage: () => storage,
-    addRoll: (input, report) => {
-      update((state) => ({ entries: addEntry(state.entries, input, report) }));
-      if (storage) logSave.soon();
-    },
-
-    clearLog: () => {
-      logSave.drop();
-      update(() => ({ entries: [] }));
-      if (storage) void quietly(storage.delete(ROLL_LOG_KEY), lost);
-    },
-
-    restoreLog: (entries) => {
-      update((state) => ({ entries: mergeLoaded(entries, state.entries) }));
-      if (storage) void quietly(storage.set(ROLL_LOG_KEY, current.entries), lost);
-    },
-
+    addRoll: log.add,
+    clearLog: log.clear,
+    restoreLog: log.restore,
     changeSettings: (next) => {
       update(() => ({ settings: next }));
       if (storage) void quietly(storage.set(SETTINGS_KEY, next), lost);
@@ -271,14 +269,16 @@ export function createSavedData(now = Date.now, firstVisit = DEFAULT_ROSTER): Sa
 
     markBackedUp,
     importBackup: async (backup) => {
-      logSave.now();
+      await log.finishSaving();
       await applyBackup(needStorage(), backup);
       const { data } = backup;
+      if (data.rollLog) log.replaced();
       update((state) => ({
         roster: data.characters,
         presets: data.globalPresets,
         settings: data.settings,
         entries: data.rollLog ?? state.entries,
+        kept: log.isRead() && !hasLost,
       }));
       markBackedUp(backup);
     },

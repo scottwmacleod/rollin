@@ -1,8 +1,27 @@
+const STORAGE_ANSWERS_WITHIN_MS = 3000;
+
 export async function orElse<T>(read: Promise<T>, fallback: T): Promise<T> {
   try {
     return await read;
   } catch {
     return fallback;
+  }
+}
+
+export async function readTwice<T, F>(read: () => Promise<T>, fallback: F): Promise<F | T> {
+  try {
+    return await read();
+  } catch {
+    return orElse<F | T>(read(), fallback);
+  }
+}
+
+export async function ifSlow<T>(work: Promise<T>, tell: () => void): Promise<T> {
+  const timer = setTimeout(tell, STORAGE_ANSWERS_WITHIN_MS);
+  try {
+    return await work;
+  } finally {
+    clearTimeout(timer);
   }
 }
 
