@@ -3,6 +3,7 @@ import { expect, test } from "@playwright/test";
 import { roll } from "@rollin/engine";
 
 import { expectNoPageScroll, log } from "./layout";
+import { spokenRows } from "./part-log";
 import { openSeeded } from "./seed";
 
 const COUNT = 500;
@@ -84,14 +85,6 @@ async function watchOneRow({ times, by, fill }: { times: number; by: number; fil
     watch(times, resolve);
   });
   return [...new Set(moves)];
-}
-
-async function spokenRows(page: Page) {
-  const session = await page.context().newCDPSession(page);
-  const { nodes } = await session.send("Accessibility.getFullAXTree");
-  return nodes
-    .filter((node) => node.role?.value === "treeitem")
-    .map((node) => String(node.name?.value));
 }
 
 test("a full log opens with every row in the page and only the newest drawn", async ({ page }) => {

@@ -61,6 +61,7 @@ export function RollLog({
   const scroller = useRef<HTMLDivElement>(null);
   const content = useRef<HTMLDivElement>(null);
   const stuck = useRef(true);
+  const height = useRef(0);
   const [away, setAway] = useState(false);
   const count = entries.length;
   const started = count > 0;
@@ -89,7 +90,7 @@ export function RollLog({
 
   function onScroll() {
     const el = scroller.current;
-    if (!el) return;
+    if (!el || (stuck.current && el.clientHeight !== height.current)) return;
     const near = el.scrollHeight - el.scrollTop - el.clientHeight <= NEAR_BOTTOM;
     stuck.current = near;
     setAway(!near);
@@ -100,6 +101,7 @@ export function RollLog({
     const inner = content.current;
     if (!started || !el || !inner) return;
     const follow = () => {
+      height.current = el.clientHeight;
       if (stuck.current) toBottom(el);
     };
     const observer = new ResizeObserver(follow);
