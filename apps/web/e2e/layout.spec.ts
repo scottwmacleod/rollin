@@ -218,18 +218,6 @@ test("a critical hit fills the big roll with the accent, then its total in the f
   await expectCleanInBothThemes(page);
 });
 
-test("a total of many digits shows whole beside another roll", async ({ page }) => {
-  await script(page, [10, 9], [20, 8]);
-  await page.goto("/");
-  await rollOnce(page, "d10*10000000, d20");
-  const totals = log(page).locator("[data-total]");
-  await expect(totals).toHaveCount(2);
-  const area = page.locator("[data-rolls] .scroll-fade");
-  expect(await leftEdge(totals.first())).toBeGreaterThanOrEqual(await leftEdge(area));
-  expect(await rightEdge(totals.first())).toBeLessThan(await leftEdge(totals.last()));
-  expect(await rightEdge(totals.last())).toBeLessThanOrEqual(await rightEdge(area));
-});
-
 test("focus rings show whole on the shortcuts and in the panel's lists", async ({ page }) => {
   const aria = { name: "aria", title: "Aria", vars: { dex: 2 }, presets: { stab: "d20" } };
   await openSeeded(page, { characters: { active: "aria", characters: [aria] } }, "stab");

@@ -639,6 +639,11 @@ button,
   .big-roll[data-rolls="2"] .big-roll-rolls {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+  .big-roll:not([data-rolls="1"]) .big-roll-result {
+    flex-direction: column;
+    gap: 0;
+    align-items: flex-end;
+  }
   .big-roll[data-rolls="4"] {
     --die: 32px;
   }
@@ -686,6 +691,11 @@ button,
     max-width: 100%;
     font-size: 16px;
     line-height: 24px;
+  }
+  .big-roll-result {
+    flex-direction: column;
+    gap: 4px;
+    align-items: center;
   }
   .big-roll-dice {
     order: 1;

@@ -18,7 +18,7 @@ function atRest(el: HTMLElement, measure: () => void): void {
 const fitsAcross = (el: Element): boolean => el.scrollWidth <= el.clientWidth + 1;
 
 function shrinkToFit(el: HTMLElement): void {
-  const rolls = [...el.querySelectorAll(".big-roll-one")];
+  const rolls = [...el.querySelectorAll(".big-roll-one, .big-roll-dice")];
   const fitsAt = (step: string): boolean => {
     el.style.setProperty("--fit", step);
     return (
