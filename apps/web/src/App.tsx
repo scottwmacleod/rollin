@@ -251,6 +251,7 @@ export function App() {
             : namedFor(report.error, acting.name, characterTitle(acting));
         setAnnouncement(`Can’t roll ${text}: ${errorText(error)}`);
         if (from === "preset") {
+          setFailure(null);
           saved.addRoll(text, { error });
           setRolled({ id: saved.state().entries.at(-1)?.id ?? null });
           return true;

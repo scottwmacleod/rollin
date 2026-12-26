@@ -6,6 +6,7 @@ import {
   closeStorage,
   expectSavedRolls,
   closePanel,
+  failReading,
   newCharacter,
   openPanel,
   pressInPanel,
@@ -388,6 +389,39 @@ test("a roll in one tab appears in another, and Clear follows", async ({ context
   await expect(b.getByText("Rolls will appear here.")).toBeVisible();
 });
 
+test("a roll in another tab redraws only its own row, and Clear and Undo follow", async ({
+  context,
+}) => {
+  const a = await context.newPage();
+  const b = await context.newPage();
+  await a.goto("/");
+  await b.goto("/");
+  await expect(b.getByText("Rolls will appear here.")).toBeVisible();
+  const rows = log(b).getByRole("treeitem");
+  await rollOnce(a, "d2");
+  await rollOnce(a, "d4");
+  await rollOnce(a, "d6");
+  await rollOnce(a, "d8");
+  await rollOnce(a, "d10");
+  await rollOnce(a, "d12");
+  await expect(rows).toHaveCount(6);
+
+  await b.evaluate(() => Reflect.set(globalThis, "__rollinLogRenders", 0));
+  await rollOnce(a, "d20");
+  await expect(rows).toHaveCount(7);
+  await expect(rows.last()).toContainText("d20");
+  const renders = await b.evaluate(() => Number(Reflect.get(globalThis, "__rollinLogRenders")));
+  expect(renders).toBeGreaterThan(0);
+  expect(renders).toBeLessThan(5);
+
+  await openClear(a);
+  await a.getByRole("button", { name: "Yes, clear" }).click();
+  await expect(rows).toHaveCount(0);
+  await a.getByRole("button", { name: "Undo" }).click();
+  await expect(rows).toHaveCount(7);
+  await expect(rows.first()).toContainText("d2");
+});
+
 test("rolls are still saved after the browser closes the storage", async ({ page }) => {
   await page.goto("/");
   await rollOnce(page, "1d20");
@@ -421,6 +455,36 @@ test("with storage blocked the app still rolls and says the log won't be kept", 
   await expect(page.getByText(/won’t be kept/)).toBeVisible();
   await rollOnce(page, "d20");
   await expect(log(page)).toContainText("d20");
+});
+
+test("a saved log that can't be read is never replaced, and comes back with the next roll", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await rollOnce(page, "d4");
+  await rollOnce(page, "d6");
+  await expectSavedRolls(page, 2);
+  await failReading(page, "rollLog", 2);
+  await page.reload();
+  await expect(page.getByText(/won’t be kept/u)).toBeVisible();
+  await rollOnce(page, "d20");
+  await expect(log(page).getByRole("treeitem")).toHaveCount(3);
+  await expect(page.getByText(/won’t be kept/u)).toHaveCount(0);
+  await expectSavedRolls(page, 3);
+});
+
+test("storage that doesn't answer is mentioned after 3 seconds, until it does", async ({
+  page,
+}) => {
+  await page.clock.install();
+  const finishLoading = await openUnloaded(page);
+  await rollOnce(page, "d20");
+  await page.clock.runFor(3000);
+  await expect(page.getByText(/won’t be kept/u)).toBeVisible();
+  await finishLoading();
+  await expect(page.getByText(/won’t be kept/u)).toHaveCount(0);
+  await expect(log(page).getByRole("treeitem")).toHaveCount(1);
+  await expectSavedRolls(page, 1);
 });
 
 test.describe("settings", () => {
@@ -809,4 +873,17 @@ test("a preset that fails takes the big spot, even while an earlier roll is pick
   await stab.click();
   await expect(earlier).toHaveCount(0);
   await expect(rows.last().getByText("no variable called @nope")).toBeInViewport({ ratio: 1 });
+});
+
+test("a preset that fails replaces the error of a formula that failed before it", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await savePreset(page, { name: "stab", formula: "d20+@nope" });
+  await rollOnce(page, "d20+@other");
+  const older = page.locator("#formula-error");
+  await expect(older).toContainText("@other");
+  await page.getByRole("button", { name: /^stab/u }).click();
+  await expect(log(page)).toContainText("no variable called @nope");
+  await expect(older).toHaveCount(0);
 });

@@ -23,6 +23,14 @@ export function capLog(entries: Entry[]): Entry[] {
   return entries.length > MAX_ENTRIES ? entries.slice(entries.length - MAX_ENTRIES) : entries;
 }
 
+export function keepSame(shown: Entry[], arrived: Entry[]): Entry[] {
+  const byId = new Map(shown.map((entry) => [entry.id, entry]));
+  return arrived.map((entry) => {
+    const old = byId.get(entry.id);
+    return old && JSON.stringify(old) === JSON.stringify(entry) ? old : entry;
+  });
+}
+
 export function nextEntryId(entries: Entry[]): number {
   return entries.reduce((max, e) => Math.max(max, e.id), 0) + 1;
 }

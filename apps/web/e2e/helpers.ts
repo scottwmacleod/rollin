@@ -111,6 +111,27 @@ export async function failSaving(page: Page, key: string): Promise<void> {
   }, key);
 }
 
+export async function failReading(page: Page, key: string, times: number): Promise<void> {
+  await page.addInitScript(
+    ({ failing, count }) => {
+      const store = IDBObjectStore.prototype;
+      const method = <K extends keyof IDBObjectStore>(name: K): IDBObjectStore[K] => store[name];
+      let left = count;
+      store.get = new Proxy(method("get"), {
+        apply: (get, self: IDBObjectStore, args: [IDBValidKey]) => {
+          const request = Reflect.apply(get, self, args);
+          if (args[0] === failing && left > 0) {
+            left -= 1;
+            self.transaction.abort();
+          }
+          return request;
+        },
+      });
+    },
+    { failing: key, count: times },
+  );
+}
+
 export async function closeStorage(page: Page, { cleared }: { cleared: boolean }): Promise<void> {
   await page.evaluate((isCleared) => {
     const database = IDBDatabase.prototype;
