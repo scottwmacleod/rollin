@@ -506,6 +506,16 @@ test("storage that doesn't answer is mentioned after 3 seconds, until it does", 
   await expectSavedRolls(page, 1);
 });
 
+test("the examples show once storage has taken 3 seconds to answer", async ({ page }) => {
+  await page.clock.install();
+  await openUnloaded(page);
+  const example = page.getByRole("button", { name: "Roll 4d6kh3" });
+  await expect(page.getByLabel("Formula")).toBeVisible();
+  await expect(example).toBeHidden();
+  await page.clock.runFor(3000);
+  await expect(example).toBeVisible();
+});
+
 test.describe("settings", () => {
   const bgOf = (page: import("@playwright/test").Page) =>
     page.evaluate(() => getComputedStyle(document.body).backgroundColor);

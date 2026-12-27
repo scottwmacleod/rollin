@@ -30,6 +30,7 @@ function toBottom(el: HTMLElement | null) {
 export function RollLog({
   entries,
   loaded,
+  showExamples,
   treeRef,
   rolled,
   onEscape,
@@ -42,6 +43,7 @@ export function RollLog({
 }: {
   entries: Entry[];
   loaded: boolean;
+  showExamples: boolean;
   treeRef: Ref<HTMLDivElement>;
   rolled: Rolled | null;
   onEscape: () => void;
@@ -143,7 +145,7 @@ export function RollLog({
         )}
       </div>
       {newest === undefined ? (
-        <div className={`roll-log-empty ${loaded ? "" : "invisible"}`}>
+        <div className={`roll-log-empty ${showExamples ? "" : "invisible"}`}>
           <EmptyLog onExample={onExample} />
         </div>
       ) : (

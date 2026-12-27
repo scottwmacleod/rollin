@@ -506,6 +506,9 @@ button,
   animation: die-land 220ms var(--sm-ease-out) backwards;
   animation-delay: min(calc(var(--die-order) * 18ms), 160ms);
 }
+.roll-arrive [data-still] .die {
+  animation: none;
+}
 @media (prefers-reduced-motion: reduce) {
   .roll-arrive .die {
     animation: none;
