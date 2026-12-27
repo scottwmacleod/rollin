@@ -2,6 +2,7 @@ import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig, type Plugin } from "vite";
 
+import { leaveOutSheets } from "./scripts/leaveOutSheets.ts";
 import { offlineWorker } from "./scripts/pwa.ts";
 
 const CORE_FONTS = [
@@ -41,5 +42,5 @@ function preloadCoreFonts(): Plugin {
 
 export default defineConfig({
   build: { sourcemap: true },
-  plugins: [react(), tailwindcss(), offlineWorker(), preloadCoreFonts()],
+  plugins: [react(), tailwindcss(), leaveOutSheets(), offlineWorker(), preloadCoreFonts()],
 });
