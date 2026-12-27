@@ -73,7 +73,7 @@ export function BigRoll({
                   cells={groups[i] ?? []}
                   startsSet={startsSet(rolls, i)}
                   named={rolls.length > 1 || preset !== null}
-                  odds={odds && oddsEach && <RollOdds rolls={rolls} at={i} />}
+                  odds={odds && oddsEach && <RollOdds rolls={rolls} at={i} values={entry.values} />}
                 />
               ))}
             </span>
@@ -83,7 +83,7 @@ export function BigRoll({
         </span>
         {odds && !oddsEach && (
           <span className="big-roll-odds">
-            <RollOdds rolls={rolls} />
+            <RollOdds rolls={rolls} values={entry.values} />
           </span>
         )}
       </span>

@@ -63,6 +63,13 @@ function widestGap(formula: string): number {
   return widest;
 }
 
+function withThree(formula: string): [Roll, Odds | undefined] {
+  const report = roll(formula, () => 1, { character: { name: "aria", vars: { n: 3 } } });
+  const [rolled] = "ok" in report ? report.ok.rolls : [];
+  if (!rolled) throw new Error(`${formula} didn't roll`);
+  return [rolled, oddsOf(rolled, { n: 3 })];
+}
+
 describe("the odds of a roll", () => {
   it("counts every way two dice can land", () => {
     expect(rounded(known(firstOf("2d6+3")), 36)).toStrictEqual([
@@ -115,8 +122,21 @@ describe("the odds of a roll", () => {
     "d%",
     "30d6+5d8+12",
     "200d20",
+    "12d1000",
+    "10d100!",
   ])("matches what the engine rolls for %s", (formula) => {
     expect(widestGap(formula)).toBeLessThan(0.02);
+  });
+
+  it.each([
+    ["@n d6", "3d6"],
+    ["2d@n", "2d3"],
+    ["4d6kh@n", "4d6kh3"],
+    ["5d10>=@n", "5d10>=3"],
+  ])("uses the variable's value inside dice: %s", (formula, plain) => {
+    const [rolled, odds] = withThree(formula);
+    expect(odds).toStrictEqual(oddsOf(firstOf(plain)));
+    expect(oddsOf(rolled)).toBeUndefined();
   });
 
   it("leaves out what it can't work out quickly, and rolls with no dice", () => {

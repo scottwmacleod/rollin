@@ -44,6 +44,11 @@ describe("the bars of an odds chart", () => {
     expect(new Set(bars.map((bar) => Math.round(bar.height)))).toStrictEqual(new Set([100]));
   });
 
+  it.each(["d20*10", "d6*10", "d100*10"])("keeps equal chances level in %s", (formula) => {
+    const drawn = barsOf(oddsFor(formula), [20]).filter((bar) => bar.height > 0);
+    expect(new Set(drawn.map((bar) => Math.round(bar.height)))).toStrictEqual(new Set([100]));
+  });
+
   it("leaves out totals too rare to draw, unless you rolled one", () => {
     expect(barsOf(oddsFor("8d6"), [28]).at(0)?.from).toBeGreaterThan(8);
     expect(barsOf(oddsFor("8d6"), [8]).at(0)).toMatchObject({ from: 8, part: "yours" });
@@ -74,18 +79,18 @@ describe("the words under an odds chart", () => {
 
 describe("which rolls share a chart", () => {
   it("puts repeats on one chart and names charts only when there are several", () => {
-    expect(groupsOf(rollsOf("6x 4d6dl1")).map(({ name, totals }) => [name, totals])).toStrictEqual([
-      ["", [6, 6, 6, 6, 6, 6]],
-    ]);
+    expect(groupsOf(rollsOf("6x 4d6dl1"))?.map(({ name, totals }) => [name, totals])).toStrictEqual(
+      [["", [6, 6, 6, 6, 6, 6]]],
+    );
     const pairs = groupsOf(rollsOf("2x d20+5 # attack, d8"));
-    expect(pairs.map(({ name, totals }) => [name, totals])).toStrictEqual([
+    expect(pairs?.map(({ name, totals }) => [name, totals])).toStrictEqual([
       ["attack", [7, 7]],
       ["d8", [2, 2]],
     ]);
   });
 
-  it("skips rolls with no dice, and draws nothing for more than three kinds", () => {
+  it("skips rolls with no dice, and gives up on more than three kinds", () => {
     expect(groupsOf(rollsOf("d6, 3"))).toHaveLength(1);
-    expect(groupsOf(rollsOf("d4, d6, d8, d10"))).toStrictEqual([]);
+    expect(groupsOf(rollsOf("d4, d6, d8, d10"))).toBeUndefined();
   });
 });

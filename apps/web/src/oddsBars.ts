@@ -1,6 +1,8 @@
 import type { Odds, Roll } from "@rollin/engine";
 import { averageRoll, chanceBelow, hasDice, oddsOf } from "@rollin/engine";
 
+import type { Entry } from "./Result";
+
 const MOST_BARS = 41;
 const TOO_RARE_TO_DRAW = 0.0004;
 const BAR_WIDTH = 0.88;
@@ -41,8 +43,13 @@ export function barsOf(odds: Odds, totals: number[]): Bar[] {
   for (let from = low; from <= high; from += step) {
     const to = Math.min(high, from + step - 1);
     let sum = 0;
-    for (let total = from; total <= to; total += 1) sum += odds.get(total) ?? 0;
-    const height = sum / (to - from + 1);
+    let possible = 0;
+    for (let total = from; total <= to; total += 1) {
+      const chance = odds.get(total) ?? 0;
+      sum += chance;
+      if (chance > 0) possible += 1;
+    }
+    const height = sum / Math.max(1, possible);
     tallest = Math.max(tallest, height);
     bars.push({ from, to, height, part: partOf(from, to) });
   }
@@ -91,7 +98,7 @@ export function verdictOf(odds: Odds, totals: number[]): string {
 
 const sameDice = (a: Roll, b: Roll): boolean => a.formula === b.formula && a.doubled === b.doubled;
 
-export function groupsOf(rolls: Roll[]): OddsGroup[] {
+export function groupsOf(rolls: Roll[], values?: Entry["values"]): OddsGroup[] | undefined {
   const kinds: Roll[][] = [];
   for (const roll of rolls) {
     if (hasDice(roll)) {
@@ -100,14 +107,14 @@ export function groupsOf(rolls: Roll[]): OddsGroup[] {
       else kinds.push([roll]);
     }
   }
-  if (kinds.length > MOST_CHARTS) return [];
+  if (kinds.length > MOST_CHARTS) return undefined;
   return kinds.flatMap(([first, ...others]) =>
     first
       ? [
           {
             name: kinds.length > 1 ? (first.label ?? first.formula) : "",
             totals: [first, ...others].map((roll) => roll.total),
-            odds: oddsOf(first),
+            odds: oddsOf(first, values),
           },
         ]
       : [],

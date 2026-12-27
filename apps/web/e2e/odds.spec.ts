@@ -50,6 +50,19 @@ test("pointing at a bar gives the chance of that total or more", async ({ page }
   await expect(charts(page)).toContainText("beats 40% of rolls");
 });
 
+test("a variable inside the dice has odds, and keeps them after a reload", async ({ page }) => {
+  const characters = [{ name: "mira", vars: { size: 8 }, presets: {} }];
+  await openSeeded(
+    page,
+    { characters: { active: "mira", characters }, settings: { keypad: "auto", odds: true } },
+    "Formula",
+  );
+  await rollOnce(page, "2d@size");
+  await expect(charts(page)).toContainText("Average 9 ·");
+  await page.reload();
+  await expect(charts(page)).toContainText("Average 9 ·");
+});
+
 test("each part of an attack gets a chart, repeats share one, and an earlier roll keeps its own", async ({
   page,
 }) => {
@@ -64,6 +77,8 @@ test("each part of an attack gets a chart, repeats share one, and an earlier rol
   await expect(oddsButton(page)).toHaveCount(1);
   await rollOnce(page, "3d6!kh2");
   await expect(charts(page)).toContainText("No odds for this kind of roll");
+  await rollOnce(page, "d4, d6, d8, d10");
+  await expect(charts(page)).toContainText("Too many different rolls to show odds");
 });
 
 function passesAxe(colorScheme: "light" | "dark"): void {

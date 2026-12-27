@@ -4,12 +4,28 @@ import { useMemo } from "react";
 
 import { groupsOf } from "./oddsBars";
 import { OddsChart } from "./OddsChart";
+import type { Entry } from "./Result";
 
-export function RollOdds({ rolls, at }: { rolls: Roll[]; at?: number }): ReactElement {
+export function RollOdds({
+  rolls,
+  at,
+  values,
+}: {
+  rolls: Roll[];
+  at?: number;
+  values: Entry["values"];
+}): ReactElement {
   const groups = useMemo(
-    () => groupsOf(at === undefined ? rolls : rolls.slice(at, at + 1)),
-    [rolls, at],
+    () => groupsOf(at === undefined ? rolls : rolls.slice(at, at + 1), values),
+    [rolls, at, values],
   );
+  if (!groups) {
+    return (
+      <span data-odds="" className="odds">
+        <span className="odds-words">Too many different rolls to show odds</span>
+      </span>
+    );
+  }
   return (
     <>
       {groups.map(({ name, odds, totals }) => (

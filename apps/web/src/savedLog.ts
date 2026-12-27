@@ -16,7 +16,7 @@ export interface SavedLog {
   read: (storage: Storage) => Promise<Entry[]>;
   withSaved: (saved: Entry[]) => Entry[];
   listen: (storage: Storage) => () => void;
-  add: (input: string, report: Entry["report"]) => void;
+  add: (input: string, report: Entry["report"], values?: Entry["values"]) => void;
   clear: () => void;
   restore: (entries: Entry[]) => void;
   save: () => void;
@@ -73,8 +73,8 @@ export function createSavedLog(page: Page): SavedLog {
     },
     withSaved,
     listen: (storage) => storage.subscribe<unknown>(ROLL_LOG_KEY, arrived),
-    add: (input, report) => {
-      page.show(addEntry(page.entries(), input, report));
+    add: (input, report, values) => {
+      page.show(addEntry(page.entries(), { input, report, ...(values && { values }) }));
       if (page.storage()) late.soon();
     },
     clear: () => {

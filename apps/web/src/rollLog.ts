@@ -10,7 +10,7 @@ export function isEntry(value: unknown): value is Entry {
     return false;
   }
   const report = value.report;
-  if (!isRecord(report)) return false;
+  if (!isRecord(report) || (value.values !== undefined && !isRecord(value.values))) return false;
   if ("ok" in report) return isRecord(report.ok) && Array.isArray(report.ok.rolls);
   return isRecord(report.error) && typeof report.error.message === "string";
 }
@@ -35,8 +35,18 @@ export function nextEntryId(entries: Entry[]): number {
   return entries.reduce((max, e) => Math.max(max, e.id), 0) + 1;
 }
 
-export function addEntry(entries: Entry[], input: string, report: Entry["report"]): Entry[] {
-  return capLog([...entries, { id: nextEntryId(entries), input, report }]);
+function valuesUsed(report: Entry["report"], values: Entry["values"] = {}): Entry["values"] {
+  if (!("ok" in report)) return undefined;
+  const written = report.ok.rolls.map((roll) => roll.formula.toLowerCase()).join(" ");
+  const names = new Set(Array.from(written.matchAll(/@(?<name>\w+)/gu), ([, name = ""]) => name));
+  const used = Object.entries(values).filter(([name]) => names.has(name));
+  return used.length > 0 ? Object.fromEntries(used) : undefined;
+}
+
+export function addEntry(entries: Entry[], { input, report, values }: Omit<Entry, "id">): Entry[] {
+  const used = valuesUsed(report, values);
+  const id = nextEntryId(entries);
+  return capLog([...entries, { id, input, report, ...(used && { values: used }) }]);
 }
 
 export function mergeLoaded(saved: Entry[], early: Entry[]): Entry[] {

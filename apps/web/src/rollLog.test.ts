@@ -15,6 +15,8 @@ import {
 } from "./rollLog.ts";
 import { memoryStorage } from "./storage";
 
+const VALUES = { size: 8, str: 3, dex: 2 };
+
 const entry = (id: number): Entry => ({
   id,
   input: "d6",
@@ -29,12 +31,21 @@ describe("roll log persistence", () => {
     expect((await loadLog(storage)).map((e) => e.id)).toEqual([1, 2]);
   });
 
+  it("keeps the values of the variables a roll used, so its odds stay right", () => {
+    const report = roll("2d@size+@str", () => 1, { character: { name: "a", vars: VALUES } });
+    const [added] = addEntry([], { input: "2d@size+@str", report, values: VALUES });
+    expect(added?.values).toStrictEqual({ size: 8, str: 3 });
+    expect(cleanLog([added])).toStrictEqual([added]);
+    const [plain] = addEntry([], { input: "d6", report: roll("d6", () => 1), values: VALUES });
+    expect(plain).not.toHaveProperty("values");
+  });
+
   it("keeps only the newest 500", () => {
     const saved = cleanLog(Array.from({ length: 520 }, (_, i) => entry(i + 1)));
     expect(saved).toHaveLength(MAX_ENTRIES);
     expect(saved[0]?.id).toBe(21);
     expect(saved.at(-1)?.id).toBe(520);
-    const added = addEntry(saved, "d6", entry(0).report);
+    const added = addEntry(saved, { input: "d6", report: entry(0).report });
     expect(added).toHaveLength(MAX_ENTRIES);
     expect(added.at(-1)?.id).toBe(521);
   });
@@ -87,8 +98,8 @@ describe("adding rolls to the log", () => {
 
   it("gives every roll in one batch its own id, none lost", () => {
     const updaters = [
-      (log: Entry[]) => addEntry(log, "d20", report),
-      (log: Entry[]) => addEntry(log, "d6", report),
+      (log: Entry[]) => addEntry(log, { input: "d20", report }),
+      (log: Entry[]) => addEntry(log, { input: "d6", report }),
     ];
     const log = updaters.reduce((current, update) => update(current), [entry(1)]);
     expect(log.map((e) => e.id)).toEqual([1, 2, 3]);

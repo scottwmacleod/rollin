@@ -10,6 +10,8 @@ import type { BinOp, Node, Roll } from "./types";
 
 export type Odds = Spread;
 
+type Values = Readonly<Record<string, number>>;
+
 const TOO_RARE = 1e-9;
 
 function facesOf({ sides, reroll }: DiceTerm): number[] {
@@ -115,8 +117,10 @@ function keptDice(term: DiceTerm, select: Select, dice: number): Spread | undefi
   return byUsed[dice];
 }
 
-function diceSpread(text: string, doubled: boolean): Spread | undefined {
-  const kind = parse(new Source(text)).rolls[0]?.expr.kind;
+function diceSpread(text: string, doubled: boolean, values: Values): Spread | undefined {
+  const lookup = (name: string): number | undefined =>
+    Object.hasOwn(values, name) && Number.isSafeInteger(values[name]) ? values[name] : undefined;
+  const kind = parse(new Source(text), lookup).rolls[0]?.expr.kind;
   if (kind?.type !== "dice") return undefined;
   const term = kind.dice;
   const dice = doubled ? term.count * 2 : term.count;
@@ -132,28 +136,28 @@ const JOINS: Record<BinOp, (a: number, b: number) => number> = {
   "/": (a, b) => Math.trunc(a / b),
 };
 
-function walk(node: Node, doubled: boolean): Spread | undefined {
+function walk(node: Node, spreadOf: (term: string) => Spread | undefined): Spread | undefined {
   switch (node.type) {
     case "number": {
       return new Map([[node.value, 1]]);
     }
     case "dice": {
-      return diceSpread(node.term, doubled);
+      return spreadOf(node.term);
     }
     case "neg": {
-      const operand = walk(node.operand, doubled);
+      const operand = walk(node.operand, spreadOf);
       return operand && new Map([...operand].map(([total, chance]) => [-total, chance]));
     }
     case "group": {
-      return walk(node.inner, doubled);
+      return walk(node.inner, spreadOf);
     }
     case "chain": {
       break;
     }
   }
-  let sum = walk(node.first, doubled);
+  let sum = walk(node.first, spreadOf);
   for (const { op, node: next } of node.rest) {
-    const operand = sum && walk(next, doubled);
+    const operand = sum && walk(next, spreadOf);
     sum = sum && operand && combined(sum, operand, JOINS[op]);
   }
   return sum;
@@ -161,9 +165,9 @@ function walk(node: Node, doubled: boolean): Spread | undefined {
 
 export const hasDice = (roll: Roll): boolean => diceNodes(roll.expr).length > 0;
 
-export function oddsOf(roll: Roll): Odds | undefined {
+export function oddsOf(roll: Roll, values: Values = {}): Odds | undefined {
   try {
-    return walk(roll.expr, roll.doubled === true);
+    return walk(roll.expr, (term) => diceSpread(term, roll.doubled === true, values));
   } catch (error) {
     if (error instanceof FormulaFailure) return undefined;
     throw error;

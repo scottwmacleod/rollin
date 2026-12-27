@@ -2,7 +2,7 @@ export type Spread = Map<number, number>;
 
 export const MOST_WORK = 3_000_000;
 const WIDEST_BELL = 200_000;
-const ENOUGH_FOR_A_BELL = 30;
+const ENOUGH_FOR_A_BELL = 10;
 const BELL_WIDTH = 6;
 
 export function count(spread: Spread, total: number, chance: number): void {
