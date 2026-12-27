@@ -37,6 +37,7 @@ import { trackModality } from "./modality";
 import type { Overlay, Overlays } from "./overlay";
 import { closed, focusBack, NO_OVERLAY, opened } from "./overlay";
 import { type PaletteRow, paletteRows } from "./palette";
+import { copyRollsAsPlainText } from "./plainCopy";
 import { preloadPalette } from "./preloadPalette";
 import { PresetChips } from "./PresetChips";
 import { PresetDialog } from "./PresetDialog";
@@ -177,6 +178,7 @@ export function App() {
 
   useLayoutEffect(readyPopups, []);
   useEffect(preloadPalette, []);
+  useEffect(copyRollsAsPlainText, []);
   useEffect(() => trackModality(document, document.documentElement), []);
 
   useEffect(() => {
