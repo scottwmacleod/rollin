@@ -735,9 +735,12 @@ button,
     contain-intrinsic-block-size: auto 64px;
     overflow-clip-margin: 8px;
   }
+  [data-draw-when-idle] .log-row {
+    contain: style;
+    contain-intrinsic-block-size: auto calc(48px * var(--log-row-rolls));
+  }
   [data-draw-when-idle] [role="treeitem"]:not(:focus) .log-row:not([data-drawn]) {
     content-visibility: auto;
-    contain-intrinsic-block-size: auto calc(48px * var(--log-row-rolls));
   }
 }
 @supports (overflow-clip-margin: 1px) {
