@@ -65,6 +65,11 @@ function drawWhenIdle(rows: Element[]): () => void {
   };
 }
 
+export function drawNewestRow(log: Element): void {
+  const rows = [...log.querySelectorAll("[data-draw-when-idle] .log-row")];
+  rows.at(-1)?.toggleAttribute("data-drawn", true);
+}
+
 export function useDrawRestWhenIdle(list: RefObject<HTMLElement | null>, count: number): void {
   useEffect(() => {
     if (!list.current || !canDrawWhenIdle || count === 0) return drawWhenIdle([]);

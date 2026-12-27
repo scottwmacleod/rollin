@@ -518,6 +518,14 @@ function recordStyles(): void {
 const sizesTried =
   "stylesSet.splice(0).filter(([name]) => name === '--fit').map(([, size]) => size)";
 
+function noteRowsAsTheyJoin(): void {
+  const { dataset } = document.documentElement;
+  new MutationObserver(() => {
+    const row = document.querySelector("[data-draw-when-idle] .log-row");
+    if (row) dataset.joined ??= row.matches("[data-drawn]") ? "drawn" : "waiting";
+  }).observe(document.body, { childList: true, subtree: true });
+}
+
 async function hiddenPartOfBigRoll(page: Page): Promise<number[]> {
   const hidden = await page.locator("[data-rolls] .scroll-fade").evaluate(async (el) => {
     await Promise.all(el.getAnimations({ subtree: true }).map(async (a) => a.finished));
@@ -581,6 +589,38 @@ test.describe("the big roll", () => {
     await expect(page.locator("[data-many] [data-total]")).toHaveCount(100);
     await expect(page.locator(".big-roll-one:not([data-drawn])")).toHaveCount(0);
     expect(await page.evaluate(sizesTried)).toStrictEqual(["0.42"]);
+  });
+
+  test("a second roll full of dice tries only the size it ends up at", async ({ page }) => {
+    await page.addInitScript(recordStyles);
+    await openWithPresets(page, 3);
+    const roll = page.locator("[data-rolls]");
+    await rollOnce(page, "10x 6d6");
+    await expect(roll.locator("[data-total]")).toHaveCount(10);
+    await page.evaluate(sizesTried);
+    await rollOnce(page, "11x 6d6");
+    await expect(roll.locator("[data-total]")).toHaveCount(11);
+    expect(await page.evaluate(sizesTried)).toStrictEqual(["0.42"]);
+  });
+
+  test("a roll full of dice moves only the dice in view", async ({ page }) => {
+    await openWithPresets(page, 3);
+    await rollOnce(page, "10x 6d6");
+    const rolls = page.locator(".big-roll-one");
+    await expect(rolls).toHaveCount(10);
+    await expect(rolls.first().locator(".die").first()).toHaveCSS("animation-name", "die-land");
+    await expect(rolls.last()).not.toBeInViewport();
+    await expect(rolls.last().locator(".die").first()).toHaveCSS("animation-name", "none");
+  });
+
+  test("the roll before joins the feed already drawn", async ({ page }) => {
+    await openWithPresets(page, 3);
+    await rollOnce(page, "d6");
+    await expect(log(page).locator("[data-total]")).toHaveCount(1);
+    await page.evaluate(noteRowsAsTheyJoin);
+    await rollOnce(page, "d8");
+    await expect(log(page).locator("[data-total]")).toHaveCount(2);
+    await expect(page.locator("html")).toHaveAttribute("data-joined", "drawn");
   });
 
   test("a long sum wraps, so all of it shows", async ({ page }) => {
