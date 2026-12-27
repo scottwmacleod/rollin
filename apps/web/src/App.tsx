@@ -555,6 +555,7 @@ export function App() {
           <RollLog
             entries={entries}
             loaded={roster !== null}
+            showExamples={roster !== null || !kept}
             treeRef={log}
             rolled={rolled}
             compact={saveInMenu}
