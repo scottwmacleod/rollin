@@ -71,9 +71,13 @@ export async function likeSafari(page: Page): Promise<void> {
   });
 }
 
-export async function openPartLog(page: Page, formula = "d20"): Promise<() => Promise<void>> {
+export async function openPartLog(
+  page: Page,
+  formula = "d20",
+  count = COUNT,
+): Promise<() => Promise<void>> {
   const addOlder = await holdOlderRows(page);
-  await openSeeded(page, { rollLog: savedRolls(formula) }, `roll ${COUNT}.`);
+  await openSeeded(page, { rollLog: savedRolls(formula, count) }, `roll ${count}.`);
   await expect(log(page)).toHaveAttribute("aria-busy", "true");
   return addOlder;
 }
