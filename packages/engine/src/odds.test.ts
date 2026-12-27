@@ -140,6 +140,10 @@ describe("the odds of a roll", () => {
     expect(oddsOf(rolled)).toBeUndefined();
   });
 
+  it("knows the only total when rerolls leave one face", () => {
+    expect(rounded(known(firstOf("1000d2rr1", () => 2)), 1)).toStrictEqual([2000, [1]]);
+  });
+
   it("leaves out what it can't work out quickly, and rolls with no dice", () => {
     for (const formula of ["3d6!kh2", "3d10000", "1/(d4-1)", LONG]) {
       expect(oddsOf(firstOf(formula, () => 2))).toBeUndefined();
