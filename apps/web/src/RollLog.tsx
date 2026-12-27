@@ -1,18 +1,11 @@
-import {
-  type KeyboardEvent,
-  type ReactNode,
-  memo,
-  type Ref,
-  useEffect,
-  useRef,
-  useState,
-} from "react";
+import { type KeyboardEvent, type ReactNode, type Ref, useEffect, useRef, useState } from "react";
 
 import { BigRoll } from "./BigRoll";
 import { EmptyLog } from "./EmptyLog";
-import { EntryRow } from "./EntryRow";
+import { LogRows } from "./LogRows";
 import { MoreIcon } from "./MoreIcon";
 import type { Entry } from "./Result";
+import { RollExtras } from "./RollExtras";
 import {
   Button,
   buttonVariants,
@@ -24,12 +17,9 @@ import {
   TreeItem,
   TreeItemLabel,
 } from "./ui";
-import { canDrawWhenIdle, useFeedRows } from "./useNewestFirst";
+import { useFeedRows } from "./useNewestFirst";
 import type { Rolled } from "./usePickedRoll";
 import { entryValue, usePickedRoll } from "./usePickedRoll";
-import { useScrollEdges } from "./useScrollEdges";
-
-const EntryItem = memo(EntryRow);
 
 const NEAR_BOTTOM = 48;
 
@@ -47,6 +37,8 @@ export function RollLog({
   onClear,
   confirm,
   compact,
+  odds,
+  onOdds,
 }: {
   entries: Entry[];
   loaded: boolean;
@@ -57,6 +49,8 @@ export function RollLog({
   onClear: () => void;
   confirm: ReactNode;
   compact: boolean;
+  odds: boolean;
+  onOdds: () => void;
 }) {
   const scroller = useRef<HTMLDivElement>(null);
   const content = useRef<HTMLDivElement>(null);
@@ -64,7 +58,6 @@ export function RollLog({
   const [away, setAway] = useState(false);
   const count = entries.length;
   const started = count > 0;
-  useScrollEdges(scroller, started);
   const [shown, addOlderFor] = useFeedRows(scroller, content, { entries, loaded });
   const newest = entries.at(-1);
   const { older, arriving, pick, unpick } = usePickedRoll(entries, rolled);
@@ -162,48 +155,28 @@ export function RollLog({
           onKeyDown={onKeyDown}
           className="roll-log-tree"
         >
-          <div
-            ref={scroller}
-            onScroll={onScroll}
-            data-roll-scroll=""
-            className="roll-log-scroll scroll-fade flex min-h-0 flex-col overflow-y-auto"
-          >
-            <div
-              ref={content}
-              data-draw-when-idle={canDrawWhenIdle ? "" : undefined}
-              className="mt-auto flex shrink-0 flex-col divide-y divide-dashed divide-line"
-            >
-              {listed.map((entry) => (
-                <EntryItem key={entry.id} entry={entry} />
-              ))}
-            </div>
-          </div>
+          <LogRows scroller={scroller} content={content} listed={listed} onScroll={onScroll} />
           {!older && (
             <TreeItem ref={focusOnReturn} value={entryValue(newest)} className="roll-log-big">
               <TreeItemLabel className="contents">
-                <BigRoll key={newest.id} entry={newest} fresh={arriving} />
+                <BigRoll key={newest.id} entry={newest} fresh={arriving} odds={odds} />
               </TreeItemLabel>
             </TreeItem>
           )}
         </Tree>
       )}
-      {older && (
-        <section aria-label="Earlier roll" data-earlier-roll="" className="roll-log-big">
-          <BigRoll key={older.id} entry={older} fresh={false} />
-          <Button
-            type="button"
-            onClick={() => {
-              returning.current = true;
-              unpick();
-              jumpToNewest();
-            }}
-            variant="outline"
-            size="sm"
-            className="roll-log-back bg-ground hover:bg-ground"
-          >
-            Back to latest
-          </Button>
-        </section>
+      {newest && (
+        <RollExtras
+          newest={newest}
+          older={older}
+          odds={odds}
+          onOdds={onOdds}
+          onBack={() => {
+            returning.current = true;
+            unpick();
+            jumpToNewest();
+          }}
+        />
       )}
       {away && !older && listed.length > 0 && (
         <div className="roll-log-jump pointer-events-none flex justify-center pb-space-3 max-[359px]:justify-start">

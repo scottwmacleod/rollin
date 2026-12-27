@@ -6,14 +6,16 @@ export const KEYPAD_SETTINGS: readonly KeypadSetting[] = ["auto", "on", "off"];
 
 export interface Settings {
   keypad: KeypadSetting;
+  odds?: boolean;
 }
 
 export const DEFAULT_SETTINGS: Settings = { keypad: "auto" };
 
 export function parseSettings(value: unknown): Settings {
-  const saved = value as { keypad?: unknown } | null | undefined;
+  const saved = value as { keypad?: unknown; odds?: unknown } | null | undefined;
   return {
     keypad: KEYPAD_SETTINGS.find((option) => option === saved?.keypad) ?? DEFAULT_SETTINGS.keypad,
+    ...(saved?.odds === true && { odds: true }),
   };
 }
 

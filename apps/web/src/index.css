@@ -283,7 +283,15 @@ button,
   border-radius: var(--sm-radius-2);
   outline-offset: 2px;
 }
-.roll-log-back {
+.roll-log-tools {
+  display: flex;
+  z-index: 1;
+  grid-area: 3 / 1;
+  align-items: center;
+  align-self: start;
+  justify-self: end;
+}
+.roll-log-big .roll-log-tools {
   position: absolute;
   top: 8px;
   right: 8px;
@@ -369,12 +377,13 @@ button,
   font-size: 14px;
   font-weight: 600;
   line-height: 20px;
+  padding-right: 88px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 [data-earlier-roll] .big-roll-title {
   flex: none;
-  padding-right: 120px;
+  padding-right: 200px;
   line-height: 44px;
 }
 .big-roll-rolls {
@@ -572,6 +581,100 @@ button,
   box-shadow: inset 0 0 0 2px var(--sm-signal-ink);
 }
 
+.odds-button.cn-button {
+  padding-inline: 8px;
+  color: var(--sm-ink);
+}
+.odds-button.cn-button:hover:not(:disabled) {
+  background: transparent;
+}
+.odds-button[data-on-hit].cn-button {
+  color: var(--sm-ground);
+  outline-color: var(--sm-ground);
+}
+.odds-button-face {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  padding-inline: 8px;
+  border: 1px solid currentcolor;
+  border-radius: var(--ui-radius);
+  line-height: 24px;
+}
+.odds-button[aria-pressed="true"] .odds-button-face {
+  border-color: var(--sm-ink);
+  background: var(--sm-ink);
+  color: var(--sm-ground);
+}
+.odds-button[data-on-hit][aria-pressed="true"] .odds-button-face {
+  border-color: var(--sm-ground);
+  background: var(--sm-ground);
+  color: var(--sm-signal-ink);
+}
+.odds {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  order: 2;
+  grid-column: 1 / -1;
+  min-width: 0;
+  max-width: 420px;
+}
+.odds-bars {
+  width: 100%;
+  height: max(18px, calc(26px * var(--fit, 1)));
+  border-bottom: 1px solid color-mix(in oklab, currentcolor 30%, transparent);
+  cursor: crosshair;
+  touch-action: pan-y;
+}
+.odds-bars path {
+  fill: color-mix(in oklab, currentcolor 18%, transparent);
+}
+.odds-bars [data-part="lower"] {
+  fill: color-mix(in oklab, currentcolor 42%, transparent);
+}
+.odds-bars [data-part="yours"] {
+  fill: currentcolor;
+}
+.odds-bars [data-part="picked"] {
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 2px;
+  vector-effect: non-scaling-stroke;
+}
+.odds-words {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--sm-ink-muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  line-height: 16px;
+}
+.odds-highest {
+  order: 1;
+}
+.odds-verdict {
+  text-align: center;
+}
+.odds-name {
+  overflow: hidden;
+  color: var(--sm-ink-muted);
+  font-size: 12px;
+  line-height: 16px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.big-roll[data-mood="hit"] :is(.odds-words, .odds-name) {
+  color: inherit;
+}
+.big-roll-odds {
+  display: flex;
+  gap: 16px;
+  justify-content: center;
+  padding-top: 8px;
+}
+
 .shortcuts {
   display: flex;
   align-items: center;
@@ -621,11 +724,16 @@ button,
   .roll-log-jump {
     grid-area: 2 / 2;
   }
-  .roll-log-big {
+  .roll-log-big,
+  .roll-log-tools {
     grid-area: 1 / 1 / span 2;
   }
 }
 @media (orientation: landscape) and (height < 500px) {
+  .odds-bars,
+  .odds-words > :not(.odds-verdict) {
+    display: none;
+  }
   .roll-log {
     column-gap: 12px;
   }
@@ -674,6 +782,20 @@ button,
   .big-roll-title {
     font-size: 20px;
     line-height: 28px;
+  }
+  .roll-log-tools:not(.roll-log-big *) {
+    margin: 18px 20px;
+  }
+  .odds {
+    width: 100%;
+  }
+  .odds-bars {
+    height: max(40px, calc(72px * var(--fit, 1)));
+  }
+  .odds-words,
+  .odds-name {
+    font-size: 14px;
+    line-height: 20px;
   }
   .big-roll-rolls,
   .big-roll[data-rolls="4"] .big-roll-rolls {

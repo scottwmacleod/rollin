@@ -551,6 +551,10 @@ export function App() {
             treeRef={log}
             rolled={rolled}
             compact={saveInMenu}
+            odds={settings.odds === true}
+            onOdds={() => {
+              changeSettings({ ...settings, odds: settings.odds !== true });
+            }}
             onEscape={() => input.current?.focus()}
             onExample={(text) => {
               rollLine(text, "input");

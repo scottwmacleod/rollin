@@ -14,6 +14,7 @@ import { BigRollLine } from "./BigRollLine";
 import { breakdown } from "./breakdown";
 import type { Entry } from "./Result";
 import { ErrorBody } from "./Result";
+import { RollOdds } from "./RollOdds";
 import { useDrawRestWhenIdle } from "./useDrawWhenIdle";
 import { useFitText } from "./useFitText";
 import { useScrollEdges } from "./useScrollEdges";
@@ -26,9 +27,19 @@ declare module "react" {
   }
 }
 
-export function BigRoll({ entry, fresh }: { entry: Entry; fresh: boolean }): ReactElement {
+const MOST_WITH_OWN_ODDS = 3;
+
+export function BigRoll({
+  entry,
+  fresh,
+  odds,
+}: {
+  entry: Entry;
+  fresh: boolean;
+  odds: boolean;
+}): ReactElement {
   const box = useRef<HTMLSpanElement>(null);
-  useFitText(box);
+  useFitText(box, odds);
   useScrollEdges(box);
   const { report } = entry;
   const rolls = "ok" in report ? report.ok.rolls : [];
@@ -39,6 +50,7 @@ export function BigRoll({ entry, fresh }: { entry: Entry; fresh: boolean }): Rea
   );
   const drawn = useDeferredValue(rolls.length, drawnFirst(groups));
   useDrawRestWhenIdle(box, drawn);
+  const oddsEach = rolls.length <= MOST_WITH_OWN_ODDS;
   return (
     <span
       data-mood={moodOf(rolls)}
@@ -61,6 +73,7 @@ export function BigRoll({ entry, fresh }: { entry: Entry; fresh: boolean }): Rea
                   cells={groups[i] ?? []}
                   startsSet={startsSet(rolls, i)}
                   named={rolls.length > 1 || preset !== null}
+                  odds={odds && oddsEach && <RollOdds rolls={rolls} at={i} />}
                 />
               ))}
             </span>
@@ -68,6 +81,11 @@ export function BigRoll({ entry, fresh }: { entry: Entry; fresh: boolean }): Rea
             <ErrorBody error={report.error} />
           )}
         </span>
+        {odds && !oddsEach && (
+          <span className="big-roll-odds">
+            <RollOdds rolls={rolls} />
+          </span>
+        )}
       </span>
     </span>
   );

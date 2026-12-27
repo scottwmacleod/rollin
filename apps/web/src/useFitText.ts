@@ -1,5 +1,5 @@
 import type { RefObject } from "react";
-import { useLayoutEffect } from "react";
+import { useLayoutEffect, useRef } from "react";
 
 const LARGEST = "1";
 const BETWEEN = ["0.86", "0.74", "0.62", "0.52"];
@@ -55,7 +55,7 @@ function fit(el: HTMLElement): void {
 
 const sizeOf = (el: Element): string => `${el.clientWidth} ${el.clientHeight}`;
 
-export function useFitText(ref: RefObject<HTMLElement | null>): void {
+export function useFitText(ref: RefObject<HTMLElement | null>, odds: boolean): void {
   useLayoutEffect(() => {
     const el = ref.current;
     const around = el?.closest("[data-roll-area]");
@@ -71,4 +71,11 @@ export function useFitText(ref: RefObject<HTMLElement | null>): void {
       observer.disconnect();
     };
   }, [ref]);
+
+  const fittedWith = useRef(odds);
+  useLayoutEffect(() => {
+    if (!ref.current || fittedWith.current === odds) return;
+    fittedWith.current = odds;
+    fit(ref.current);
+  }, [ref, odds]);
 }

@@ -34,6 +34,10 @@ _Avoid_: Hits, pool result
 The `adv` / `dis` suffix on a single die, e.g. `d20adv`: roll two dice and keep the highest (advantage) or lowest (disadvantage). Exactly `2d20kh1` / `2d20kl1`.
 _Avoid_: Roll twice, double roll
 
+**Odds**:
+How likely each total of a roll is, worked out from its formula and not from past rolls. The odds chart, off until the player switches it on, marks where their total landed.
+_Avoid_: Distribution, probability, luck
+
 **Label**:
 A `#` note attached to one roll that is shown in the output, e.g. `# attack`.
 _Avoid_: Comment, tag

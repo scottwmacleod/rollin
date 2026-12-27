@@ -1,5 +1,5 @@
 import type { Roll } from "@rollin/engine";
-import type { ReactElement } from "react";
+import type { ReactElement, ReactNode } from "react";
 
 import { BigRollDice } from "./BigRollDice";
 import { BigRollName } from "./BigRollName";
@@ -11,11 +11,13 @@ export function BigRollLine({
   cells,
   named,
   startsSet,
+  odds,
 }: {
   roll: Roll;
   cells: Cell[];
   named: boolean;
   startsSet: boolean;
+  odds: ReactNode;
 }): ReactElement {
   return (
     <span
@@ -40,6 +42,7 @@ export function BigRollLine({
           {roll.total}
         </span>
       </span>
+      {odds}
     </span>
   );
 }
