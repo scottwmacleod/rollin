@@ -3,20 +3,33 @@ import type { KeyboardEvent, RefObject } from "react";
 
 import type { Entry } from "./Result";
 import { afterPaint } from "./storage/safely";
-import { useDrawWhenIdle } from "./useDrawWhenIdle";
+import { readyScrollLock } from "./ui";
+import { canDrawWhenIdle, useDrawWhenIdle } from "./useDrawWhenIdle";
 
 export { canDrawWhenIdle } from "./useDrawWhenIdle";
 
 const FIRST_LINES = 40;
 const STEP_LINES = 3000;
+const SMALL_STEP_LINES = 150;
+const MOST_SMALL_STEPS = 12;
+
+function linesIn({ report }: Entry): number {
+  return "ok" in report ? report.ok.rolls.length : 1;
+}
+
+function stepLines(entries: Entry[]): number {
+  if (canDrawWhenIdle) return STEP_LINES;
+  const lines = entries.reduce((sum, entry) => sum + linesIn(entry), 0);
+  return Math.max(SMALL_STEP_LINES, Math.ceil(lines / MOST_SMALL_STEPS));
+}
 
 function rowsBefore(entries: Entry[], end: number, lines: number): number {
   let taken = 0;
   let from = end;
   while (from > 0 && taken < lines) {
     from -= 1;
-    const report = entries[from]?.report;
-    taken += report && "ok" in report ? report.ok.rolls.length : 1;
+    const entry = entries[from];
+    taken += entry ? linesIn(entry) : 1;
   }
   return from;
 }
@@ -37,9 +50,13 @@ function goesPast(event: KeyboardEvent<HTMLElement>): boolean {
   return event.key === "Home" || (/^\S$/u.test(event.key) && !event.ctrlKey && !event.metaKey);
 }
 
+function fromEnd(el: HTMLElement | null): number {
+  return el === null || canDrawWhenIdle ? 0 : el.scrollHeight - el.scrollTop;
+}
+
 function useNewestFirst(
-  entries: Entry[],
-  loaded: boolean,
+  scroller: RefObject<HTMLElement | null>,
+  { entries, loaded }: { entries: Entry[]; loaded: boolean },
 ): [shown: Entry[], addOlderFor: (event: KeyboardEvent<HTMLElement>) => void] {
   const [oldest, setOldest] = useState<number | null | undefined>();
   const from = loaded ? firstShown(entries, oldest) : 0;
@@ -48,15 +65,23 @@ function useNewestFirst(
   if (loaded && settled !== oldest) setOldest(settled);
 
   useEffect(() => {
+    let place = from > 0 ? fromEnd(scroller.current) : 0;
     const addOlder = afterPaint(() => {
-      const next = entries[rowsBefore(entries, from, STEP_LINES)]?.id;
+      const before = place;
+      place = fromEnd(scroller.current);
+      if (place !== before) {
+        addOlder.soon();
+        return;
+      }
+      if (!canDrawWhenIdle) readyScrollLock();
+      const next = entries[rowsBefore(entries, from, stepLines(entries))]?.id;
       startTransition(() => {
         setOldest(next);
       });
     });
     if (from > 0) addOlder.soon();
     return addOlder.drop;
-  }, [entries, from]);
+  }, [scroller, entries, from]);
 
   const shown = useMemo(() => (from === 0 ? entries : entries.slice(from)), [entries, from]);
   const addOlderFor = (event: KeyboardEvent<HTMLElement>) => {
@@ -100,7 +125,7 @@ export function useFeedRows(
   log: RefObject<HTMLElement | null>,
   { entries, loaded }: { entries: Entry[]; loaded: boolean },
 ): ReturnType<typeof useNewestFirst> {
-  const [shown, addOlderFor] = useNewestFirst(entries, loaded);
+  const [shown, addOlderFor] = useNewestFirst(scroller, { entries, loaded });
   useDrawWhenIdle(log, shown);
   useKeepPlace(scroller, log, shown);
   return [shown, addOlderFor];

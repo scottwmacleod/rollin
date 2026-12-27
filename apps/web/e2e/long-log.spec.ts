@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 import { roll } from "@rollin/engine";
 
 import { expectNoPageScroll, log } from "./layout";
-import { spokenRows } from "./part-log";
+import { likeSafari, spokenRows } from "./part-log";
 import { openSeeded } from "./seed";
 
 const COUNT = 500;
@@ -57,6 +57,22 @@ function holdsSelection(el: Element) {
 
 function fadeSize(el: Element) {
   return getComputedStyle(el).getPropertyValue("--fade-bottom");
+}
+
+function rulesByPosition(): string[] {
+  const position = /:(?:first|last|only|nth|empty|has\()|[+~]/u;
+  const found: string[] = [];
+  const sheets = [...document.styleSheets, ...document.adoptedStyleSheets];
+  const lists = sheets.map((sheet) => sheet.cssRules);
+  for (const rules of lists) {
+    for (const rule of rules) {
+      if (rule instanceof CSSStyleRule && position.test(rule.selectorText)) {
+        found.push(rule.selectorText);
+      }
+      if ("cssRules" in rule && rule.cssRules instanceof CSSRuleList) lists.push(rule.cssRules);
+    }
+  }
+  return found;
 }
 
 function belowView() {
@@ -221,6 +237,26 @@ test("the fade at the log's edges doesn't reach its rows, so scrolling never res
   await expect(scroller).toHaveAttribute("data-edge-bottom");
   expect(await scroller.evaluate(fadeSize)).toBe("16px");
   expect(await row(page, 1).evaluate(fadeSize)).toBe("0px");
+});
+
+test("no style rule depends on where an element sits, except the line between rolls", async ({
+  page,
+}) => {
+  await openLog(page, "d20", 3);
+  expect(await page.evaluate(rulesByPosition)).toStrictEqual([".roll-log-item:not(:last-child)"]);
+  await expect(row(page, 1)).toHaveCSS("border-bottom", /^1px dashed/u);
+  await expect(row(page, 2)).toHaveCSS("border-bottom-width", "0px");
+});
+
+test("a browser like Safari lays each roll out on its own, so a tap leaves the rest alone", async ({
+  page,
+}) => {
+  await likeSafari(page);
+  await openLog(page, "d20", 3);
+  const contents = rows(page).locator(".log-row");
+  await expect(contents).toHaveCount(2);
+  await expect(contents.first()).toHaveCSS("contain", "layout style");
+  await expect(contents.last()).toHaveCSS("contain", "layout style");
 });
 
 test.describe("a roll too long for the screen", () => {
