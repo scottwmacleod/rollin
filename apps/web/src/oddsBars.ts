@@ -9,6 +9,7 @@ const BAR_WIDTH = 0.88;
 const SHORTEST_BAR = 4;
 export const CHART_HEIGHT = 100;
 const MOST_CHARTS = 3;
+const ROUNDING = 1e-9;
 
 export interface Bar {
   from: number;
@@ -81,8 +82,8 @@ export function barPath(bars: Bar[], drawn: (bar: Bar, at: number) => boolean): 
 }
 
 function percent(chance: number): string {
-  if (chance > 0 && chance < 0.01) return "under 1%";
-  if (chance > 0.99 && chance < 1 - 1e-9) return "over 99%";
+  if (chance > 0 && chance < 0.01 - ROUNDING) return "under 1%";
+  if (chance > 0.99 + ROUNDING && chance < 1 - ROUNDING) return "over 99%";
   return `${Math.round(chance * 100)}%`;
 }
 

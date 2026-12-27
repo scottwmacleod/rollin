@@ -76,6 +76,12 @@ describe("the words under an odds chart", () => {
     expect(verdictOf(oddsFor("8d6"), [48])).toBe("Average 28 · beats over 99% of rolls");
   });
 
+  it("says exactly 1% and 99% when that's the chance", () => {
+    expect(verdictOf(oddsFor("d100"), [100])).toBe("Average 50.5 · beats 99% of rolls");
+    expect(chanceOfAtLeast(oddsFor("d100"), 100)).toBe("100 or more: 1%");
+    expect(chanceOfAtLeast(oddsFor("2d10"), 20)).toBe("20 or more: 1%");
+  });
+
   it("averages repeats of the same roll", () => {
     expect(verdictOf(oddsFor("4d6dl1"), [10, 13, 12])).toBe("Average 12.2 · yours averaged 11.7");
   });

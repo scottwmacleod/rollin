@@ -43,6 +43,7 @@ function bell(one: Spread, times: number): Spread | undefined {
   for (const [total, chance] of one) variance += chance * (total - middle) ** 2;
   const centre = middle * times;
   const deviation = Math.sqrt(variance * times);
+  if (deviation === 0) return new Map([[centre, 1]]);
   const reach = BELL_WIDTH * deviation;
   const from = Math.max(Math.min(...one.keys()) * times, Math.floor(centre - reach));
   const to = Math.min(Math.max(...one.keys()) * times, Math.ceil(centre + reach));
