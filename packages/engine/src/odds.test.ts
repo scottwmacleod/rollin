@@ -4,6 +4,7 @@ import type { DieSource, Odds, Roll } from "./index";
 import { averageRoll, chanceBelow, hasDice, oddsOf, roll } from "./index";
 
 const ROLLS = 10_000;
+const LONG = `100d1000${"+d20".repeat(80)}`;
 
 function steadyDice(): DieSource {
   let seed = 20_261_227;
@@ -140,7 +141,7 @@ describe("the odds of a roll", () => {
   });
 
   it("leaves out what it can't work out quickly, and rolls with no dice", () => {
-    for (const formula of ["3d6!kh2", "3d10000", "1/(d4-1)"]) {
+    for (const formula of ["3d6!kh2", "3d10000", "1/(d4-1)", LONG]) {
       expect(oddsOf(firstOf(formula, () => 2))).toBeUndefined();
     }
     expect(hasDice(firstOf("2+3"))).toBe(false);

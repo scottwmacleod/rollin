@@ -44,14 +44,23 @@ describe("the bars of an odds chart", () => {
     expect(new Set(bars.map((bar) => Math.round(bar.height)))).toStrictEqual(new Set([100]));
   });
 
-  it.each(["d20*10", "d6*10", "d100*10"])("keeps equal chances level in %s", (formula) => {
-    const drawn = barsOf(oddsFor(formula), [20]).filter((bar) => bar.height > 0);
-    expect(new Set(drawn.map((bar) => Math.round(bar.height)))).toStrictEqual(new Set([100]));
-  });
+  it.each(["d20*10", "d6*10", "d100*10", "d20*1000000000"])(
+    "keeps equal chances level in %s",
+    (formula) => {
+      const drawn = barsOf(oddsFor(formula), [20]).filter((bar) => bar.height > 0);
+      expect(new Set(drawn.map((bar) => Math.round(bar.height)))).toStrictEqual(new Set([100]));
+    },
+  );
 
   it("leaves out totals too rare to draw, unless you rolled one", () => {
     expect(barsOf(oddsFor("8d6"), [28]).at(0)?.from).toBeGreaterThan(8);
     expect(barsOf(oddsFor("8d6"), [8]).at(0)).toMatchObject({ from: 8, part: "yours" });
+  });
+
+  it("keeps almost every result of a very wide roll", () => {
+    const bars = barsOf(oddsFor("2d1000"), [1001]);
+    expect(bars.at(0)?.from).toBeLessThan(60);
+    expect(bars.at(-1)?.to).toBeGreaterThan(1940);
   });
 
   it("draws only the bars asked for", () => {
@@ -86,6 +95,15 @@ describe("which rolls share a chart", () => {
     expect(pairs?.map(({ name, totals }) => [name, totals])).toStrictEqual([
       ["attack", [7, 7]],
       ["d8", [2, 2]],
+    ]);
+  });
+
+  it("names a critical hit's doubled damage apart from the rest", () => {
+    const damage = rollsOf("d8+3");
+    const critical = damage.map((one) => ({ ...one, doubled: true }));
+    expect(groupsOf([...damage, ...critical])?.map(({ name }) => name)).toStrictEqual([
+      "d8+3",
+      "d8+3, critical hit",
     ]);
   });
 

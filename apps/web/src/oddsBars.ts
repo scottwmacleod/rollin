@@ -4,7 +4,7 @@ import { averageRoll, chanceBelow, hasDice, oddsOf } from "@rollin/engine";
 import type { Entry } from "./Result";
 
 const MOST_BARS = 41;
-const TOO_RARE_TO_DRAW = 0.0004;
+const LEFT_OFF_EACH_END = 0.0005;
 const BAR_WIDTH = 0.88;
 const SHORTEST_BAR = 4;
 export const CHART_HEIGHT = 100;
@@ -23,42 +23,51 @@ export interface OddsGroup {
   odds: Odds | undefined;
 }
 
-export function barsOf(odds: Odds, totals: number[]): Bar[] {
-  let low = Math.min(...totals);
-  let high = Math.max(...totals);
-  const top = high;
-  for (const [total, chance] of odds) {
-    if (chance > TOO_RARE_TO_DRAW) {
-      low = Math.min(low, total);
-      high = Math.max(high, total);
+function likelyRange(odds: Odds): [low: number, high: number] {
+  const totals = Float64Array.from(odds.keys());
+  totals.sort();
+  const firstLikely = (from: number, by: number): number => {
+    let at = from;
+    let passed = 0;
+    while (at + by in totals) {
+      passed += odds.get(totals[at] ?? 0) ?? 0;
+      if (passed > LEFT_OFF_EACH_END) break;
+      at += by;
     }
-  }
+    return totals[at] ?? 0;
+  };
+  return [firstLikely(0, 1), firstLikely(totals.length - 1, -1)];
+}
+
+export function barsOf(odds: Odds, totals: number[]): Bar[] {
+  const range = likelyRange(odds);
+  const top = Math.max(...totals);
+  const low = Math.min(range[0], ...totals);
+  const high = Math.max(range[1], ...totals);
   const step = Math.max(1, Math.ceil((high - low + 1) / MOST_BARS));
   const partOf = (from: number, to: number): Bar["part"] => {
     if (totals.some((total) => total >= from && total <= to)) return "yours";
     return totals.length === 1 && to < top ? "lower" : "higher";
   };
-  const bars: Bar[] = [];
-  let tallest = 0;
-  for (let from = low; from <= high; from += step) {
+  const slots = Array.from({ length: Math.ceil((high - low + 1) / step) }, () => ({
+    sum: 0,
+    possible: 0,
+  }));
+  for (const [total, chance] of odds) {
+    const slot = slots[Math.floor((total - low) / step)];
+    if (slot && total <= high && chance > 0) {
+      slot.sum += chance;
+      slot.possible += 1;
+    }
+  }
+  const averages = slots.map(({ sum, possible }) => sum / Math.max(1, possible));
+  const tallest = Math.max(...averages);
+  return averages.map((average, i) => {
+    const from = low + i * step;
     const to = Math.min(high, from + step - 1);
-    let sum = 0;
-    let possible = 0;
-    for (let total = from; total <= to; total += 1) {
-      const chance = odds.get(total) ?? 0;
-      sum += chance;
-      if (chance > 0) possible += 1;
-    }
-    const height = sum / Math.max(1, possible);
-    tallest = Math.max(tallest, height);
-    bars.push({ from, to, height, part: partOf(from, to) });
-  }
-  for (const bar of bars) {
-    if (bar.height > 0) {
-      bar.height = Math.max(SHORTEST_BAR, (bar.height / tallest) * CHART_HEIGHT);
-    }
-  }
-  return bars;
+    const height = average > 0 ? Math.max(SHORTEST_BAR, (average / tallest) * CHART_HEIGHT) : 0;
+    return { from, to, height, part: partOf(from, to) };
+  });
 }
 
 export function barPath(bars: Bar[], drawn: (bar: Bar, at: number) => boolean): string {
@@ -96,6 +105,9 @@ export function verdictOf(odds: Odds, totals: number[]): string {
     : `${average} · the lowest possible`;
 }
 
+const nameOf = ({ label, formula, doubled }: Roll): string =>
+  `${label ?? formula}${doubled === true ? ", critical hit" : ""}`;
+
 const sameDice = (a: Roll, b: Roll): boolean => a.formula === b.formula && a.doubled === b.doubled;
 
 export function groupsOf(rolls: Roll[], values?: Entry["values"]): OddsGroup[] | undefined {
@@ -112,7 +124,7 @@ export function groupsOf(rolls: Roll[], values?: Entry["values"]): OddsGroup[] |
     first
       ? [
           {
-            name: kinds.length > 1 ? (first.label ?? first.formula) : "",
+            name: kinds.length > 1 ? nameOf(first) : "",
             totals: [first, ...others].map((roll) => roll.total),
             odds: oddsOf(first, values),
           },

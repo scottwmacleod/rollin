@@ -1,6 +1,6 @@
 export type Spread = Map<number, number>;
 
-export const MOST_WORK = 3_000_000;
+export const MOST_WORK = 1_000_000;
 const WIDEST_BELL = 200_000;
 const ENOUGH_FOR_A_BELL = 10;
 const BELL_WIDTH = 6;
@@ -14,7 +14,6 @@ export function combined(
   b: Spread,
   merge: (left: number, right: number) => number,
 ): Spread | undefined {
-  if (a.size * b.size > MOST_WORK) return undefined;
   const spread: Spread = new Map();
   for (const [left, x] of a) {
     for (const [right, y] of b) {
@@ -60,7 +59,7 @@ function bell(one: Spread, times: number): Spread | undefined {
 }
 
 export function repeated(one: Spread, times: number): Spread | undefined {
-  if ((one.size * times) ** 2 / 2 > MOST_WORK) {
+  if ((one.size ** 2 * times * (times - 1)) / 2 > MOST_WORK) {
     return times < ENOUGH_FOR_A_BELL ? undefined : bell(one, times);
   }
   let sum: Spread | undefined = new Map([[0, 1]]);

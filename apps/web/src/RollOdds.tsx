@@ -28,8 +28,8 @@ export function RollOdds({
   }
   return (
     <>
-      {groups.map(({ name, odds, totals }) => (
-        <span key={name} data-odds="" className="odds">
+      {groups.map(({ name, odds, totals }, i) => (
+        <span key={i} data-odds="" className="odds">
           {name !== "" && <span className="odds-name">{name} </span>}
           <OddsChart odds={odds} totals={totals} />
         </span>

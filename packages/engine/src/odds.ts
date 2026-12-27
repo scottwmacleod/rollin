@@ -101,7 +101,7 @@ function keptDice(term: DiceTerm, select: Select, dice: number): Spread | undefi
   if (plain.explode && plain.explode.mode !== "compound") return undefined;
   const die = oneDie(plain);
   const kept = keptOf(select, dice);
-  if (!die || (dice * die.size) ** 2 * kept > MOST_WORK * 10) return undefined;
+  if (!die || (dice * die.size) ** 2 * kept > MOST_WORK * 30) return undefined;
   const order = select.kind === "keep_highest" || select.kind === "drop_lowest" ? -1 : 1;
   const values = [...die];
   values.sort(([a], [b]) => (a - b) * order);
@@ -136,29 +136,34 @@ const JOINS: Record<BinOp, (a: number, b: number) => number> = {
   "/": (a, b) => Math.trunc(a / b),
 };
 
-function walk(node: Node, spreadOf: (term: string) => Spread | undefined): Spread | undefined {
+interface Steps {
+  spreadOf: (term: string) => Spread | undefined;
+  join: (op: BinOp, a: Spread, b: Spread) => Spread | undefined;
+}
+
+function walk(node: Node, steps: Steps): Spread | undefined {
   switch (node.type) {
     case "number": {
       return new Map([[node.value, 1]]);
     }
     case "dice": {
-      return spreadOf(node.term);
+      return steps.spreadOf(node.term);
     }
     case "neg": {
-      const operand = walk(node.operand, spreadOf);
+      const operand = walk(node.operand, steps);
       return operand && new Map([...operand].map(([total, chance]) => [-total, chance]));
     }
     case "group": {
-      return walk(node.inner, spreadOf);
+      return walk(node.inner, steps);
     }
     case "chain": {
       break;
     }
   }
-  let sum = walk(node.first, spreadOf);
+  let sum = walk(node.first, steps);
   for (const { op, node: next } of node.rest) {
-    const operand = sum && walk(next, spreadOf);
-    sum = sum && operand && combined(sum, operand, JOINS[op]);
+    const operand = sum && walk(next, steps);
+    sum = sum && operand && steps.join(op, sum, operand);
   }
   return sum;
 }
@@ -166,8 +171,15 @@ function walk(node: Node, spreadOf: (term: string) => Spread | undefined): Sprea
 export const hasDice = (roll: Roll): boolean => diceNodes(roll.expr).length > 0;
 
 export function oddsOf(roll: Roll, values: Values = {}): Odds | undefined {
+  let work = 0;
   try {
-    return walk(roll.expr, (term) => diceSpread(term, roll.doubled === true, values));
+    return walk(roll.expr, {
+      spreadOf: (term) => diceSpread(term, roll.doubled === true, values),
+      join: (op, a, b) => {
+        work += a.size * b.size;
+        return work > MOST_WORK ? undefined : combined(a, b, JOINS[op]);
+      },
+    });
   } catch (error) {
     if (error instanceof FormulaFailure) return undefined;
     throw error;
