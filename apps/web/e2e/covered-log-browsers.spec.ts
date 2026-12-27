@@ -11,11 +11,13 @@ import {
   pointsThatReachLog,
   pressEveryKey,
   pressKeys,
+  ROLLS,
   rowsReadAloud,
   selectedText,
   tabPastButtons,
   watchFocusInLog,
 } from "./covered-log";
+import { rollOnce } from "./helpers";
 import { log } from "./layout";
 import { likeSafari } from "./part-log";
 
@@ -115,4 +117,36 @@ test("Tab that skips buttons, as Safari's does unless asked, never lands on a ro
   await expect(dialog(page).locator(":focus")).toHaveCount(1);
   await page.keyboard.press("Escape");
   await expectUncovered(page);
+});
+
+test("Tab in a browser like Safari blocks only what Tab can reach, not every row", async ({
+  context,
+  page,
+}) => {
+  await likeSafari(page);
+  await openWithLog(page);
+  const other = await context.newPage();
+  await other.goto("/");
+  await expect(log(other).getByRole("treeitem")).toHaveCount(ROLLS);
+  await page.bringToFront();
+  const blocked = logArea(page).locator("[inert]");
+  await page.evaluate(tabPastButtons);
+  await page.keyboard.press("Control+,");
+  await expectCovered(page);
+  await expect(blocked).toHaveCount(0);
+  const reached = await watchFocusInLog(page);
+  await pressKeys(page, ["Tab", "Shift+Tab"]);
+  await expect(logArea(page)).not.toHaveAttribute("inert");
+  await expect(blocked.first()).toBeAttached();
+  expect(await blocked.count()).toBeLessThan(5);
+  await expectCovered(page);
+  await rollOnce(other, "d8");
+  await expect(logArea(page).getByRole("treeitem", { includeHidden: true })).toHaveCount(ROLLS + 1);
+  await pressKeys(page, ["Tab", "Tab", "Shift+Tab"]);
+  expect(await reached()).toBeNull();
+  await page.keyboard.press("Escape");
+  await expectUncovered(page);
+  await expect(blocked).toHaveCount(0);
+  await earlierRow(page).focus();
+  await expect(earlierRow(page)).toBeFocused();
 });

@@ -166,12 +166,12 @@ export function ErrorBody({ error }: { error: Extract<RollReport, { error: unkno
       ? caretLines(error.source, spanOf(error.error))
       : null;
   return (
-    <span className="mt-space-2 block space-y-space-2">
+    <span className="mt-space-2 block">
       <span className="block text-sm text-signal-ink">{errorText(error)}</span>
       {caret && (
         <span
           data-caret
-          className="block overflow-x-auto whitespace-pre font-mono text-sm text-ink"
+          className="mt-space-2 block overflow-x-auto whitespace-pre font-mono text-sm text-ink"
         >
           {caret[0]}
           {"\n"}
@@ -179,7 +179,7 @@ export function ErrorBody({ error }: { error: Extract<RollReport, { error: unkno
         </span>
       )}
       {error.hints.map((hint) => (
-        <span key={hintText(hint)} className="block text-sm text-ink">
+        <span key={hintText(hint)} className="mt-space-2 block text-sm text-ink">
           {hintText(hint)}
         </span>
       ))}

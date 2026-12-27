@@ -127,3 +127,11 @@ export async function watchRow({ at, input }: { at: number; input: string }): Pr
   });
   return [...moves];
 }
+
+export async function spokenRows(page: Page): Promise<string[]> {
+  const session = await page.context().newCDPSession(page);
+  const { nodes } = await session.send("Accessibility.getFullAXTree");
+  return nodes
+    .filter((node) => node.role?.value === "treeitem")
+    .map((node) => String(node.name?.value));
+}
