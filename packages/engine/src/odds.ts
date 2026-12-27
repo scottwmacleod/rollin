@@ -4,18 +4,8 @@ import { FormulaFailure } from "./errors";
 import { diceNodes } from "./nodes";
 import { parse } from "./parser";
 import { Source } from "./source";
-import type { Spread, Tally } from "./spread";
-import {
-  added,
-  always,
-  averageOf,
-  combined,
-  count,
-  MOST_WORK,
-  negated,
-  repeated,
-  spreadOf,
-} from "./spread";
+import type { Spread } from "./spread";
+import { combined, count, MOST_WORK, repeated } from "./spread";
 import type { BinOp, Node, Roll } from "./types";
 
 export type Odds = Spread;
@@ -24,11 +14,11 @@ const TOO_RARE = 1e-9;
 
 function facesOf({ sides, reroll }: DiceTerm): number[] {
   const each = 1 / sides;
-  const faces = Array.from({ length: sides }, (_, i) => i + 1);
-  if (!reroll) return faces.map(() => each);
-  const again = faces.map((face) => meets(reroll.cmp, face, reroll.value));
+  const again = Array.from({ length: sides }, (_, i) =>
+    reroll ? meets(reroll.cmp, i + 1, reroll.value) : false,
+  );
   const chance = again.filter(Boolean).length * each;
-  if (reroll.mode === "once") return again.map((hit) => (hit ? 0 : each) + chance * each);
+  if (reroll?.mode === "once") return again.map((hit) => (hit ? 0 : each) + chance * each);
   return again.map((hit) => (hit ? 0 : each / (1 - chance)));
 }
 
@@ -38,50 +28,42 @@ const pointsFor = ({ success }: DiceTerm, face: number): number => {
   return fails(success, face) ? -1 : 0;
 };
 
-function explodingDie(term: DiceTerm, points: (face: number) => number): Tally | undefined {
+function rolledOut(term: DiceTerm, points: (face: number) => number): Spread | undefined {
   const { explode, sides } = term;
-  const done: Tally = new Map();
-  let rolling: Tally = new Map();
-  if (!explode) return done;
-  const shift = explode.mode === "penetrate" ? 1 : 0;
-  for (const [i, chance] of facesOf(term).entries()) {
-    const face = i + 1;
-    count(meets(explode.cmp, face, explode.value) ? rolling : done, points(face), chance);
-  }
+  const done: Spread = new Map();
+  let rolling: Spread = new Map([[0, 1]]);
+  let faces = facesOf(term);
+  let shift = 0;
   let work = 0;
   let left = 1;
   while (left > TOO_RARE) {
     work += rolling.size * sides;
     if (work > MOST_WORK) return undefined;
-    const next: Tally = new Map();
+    const next: Spread = new Map();
     left = 0;
-    for (const [sum, chance] of rolling) {
-      for (let face = 1; face <= sides; face += 1) {
-        const again = meets(explode.cmp, face, explode.value);
-        if (again) left += chance / sides;
-        count(again ? next : done, sum + points(face - shift), chance / sides);
+    for (const [sum, reached] of rolling) {
+      for (const [i, each] of faces.entries()) {
+        const again = explode !== undefined && meets(explode.cmp, i + 1, explode.value);
+        const chance = reached * each;
+        if (again) left += chance;
+        count(again ? next : done, sum + points(i + 1 - shift), chance);
       }
     }
     rolling = next;
+    faces = faces.map(() => 1 / sides);
+    shift = explode?.mode === "penetrate" ? 1 : 0;
   }
   return done;
 }
 
 function oneDie(term: DiceTerm): Spread | undefined {
   const points = (face: number): number => pointsFor(term, face);
-  const tally: Tally = new Map();
-  if (!term.explode) {
-    for (const [i, chance] of facesOf(term).entries()) count(tally, points(i + 1), chance);
-    return spreadOf(tally);
-  }
-  if (term.explode.mode !== "compound") {
-    const exploded = explodingDie(term, points);
-    return exploded && spreadOf(exploded);
-  }
-  const whole = explodingDie(term, (face) => face);
+  if (term.explode?.mode !== "compound") return rolledOut(term, points);
+  const whole = rolledOut(term, (face) => face);
   if (!whole) return undefined;
-  for (const [value, chance] of whole) count(tally, points(value), chance);
-  return spreadOf(tally);
+  const spread: Spread = new Map();
+  for (const [value, chance] of whole) count(spread, points(value), chance);
+  return spread;
 }
 
 function keptOf({ kind, n }: Select, dice: number): number {
@@ -96,11 +78,11 @@ function waysToPick(from: number, picked: number): number {
 }
 
 function withFace(
-  byUsed: Tally[],
+  byUsed: Spread[],
   used: number,
   { chance, dice, kept, points }: { chance: number; dice: number; kept: number; points: number },
-): Tally {
-  const sums: Tally = new Map();
+): Spread {
+  const sums: Spread = new Map();
   for (let more = 0; more <= used; more += 1) {
     const before = used - more;
     const ways = waysToPick(dice - before, more) * chance ** more;
@@ -117,19 +99,20 @@ function keptDice(term: DiceTerm, select: Select, dice: number): Spread | undefi
   if (plain.explode && plain.explode.mode !== "compound") return undefined;
   const die = oneDie(plain);
   const kept = keptOf(select, dice);
-  if (!die || (dice * die.chances.length) ** 2 * kept > MOST_WORK * 10) return undefined;
-  const values = die.chances.map((chance, i) => ({ chance, value: die.lowest + i }));
-  if (select.kind === "keep_highest" || select.kind === "drop_lowest") values.reverse();
-  let byUsed: Tally[] = [new Map([[0, 1]])];
-  for (const { chance, value } of values) {
+  if (!die || (dice * die.size) ** 2 * kept > MOST_WORK * 10) return undefined;
+  const order = select.kind === "keep_highest" || select.kind === "drop_lowest" ? -1 : 1;
+  const values = [...die];
+  values.sort(([a], [b]) => (a - b) * order);
+  let byUsed: Spread[] = [new Map([[0, 1]])];
+  for (const [value, chance] of values) {
     const points = pointsFor(term, value);
-    const next: Tally[] = [];
+    const next: Spread[] = [];
     for (let used = 0; used <= dice; used += 1) {
       next.push(withFace(byUsed, used, { chance, dice, kept, points }));
     }
     byUsed = next;
   }
-  return spreadOf(byUsed[dice] ?? new Map());
+  return byUsed[dice];
 }
 
 function diceSpread(text: string, doubled: boolean): Spread | undefined {
@@ -142,24 +125,24 @@ function diceSpread(text: string, doubled: boolean): Spread | undefined {
   return die && repeated(die, dice);
 }
 
-function joined(op: BinOp, a: Spread, b: Spread): Spread | undefined {
-  if (op === "+") return added(a, b);
-  if (op === "-") return added(a, negated(b));
-  if (op === "*") return combined(a, b, (x, y) => x * y);
-  return combined(a, b, (x, y) => (y === 0 ? undefined : Math.trunc(x / y)));
-}
+const JOINS: Record<BinOp, (a: number, b: number) => number> = {
+  "+": (a, b) => a + b,
+  "-": (a, b) => a - b,
+  "*": (a, b) => a * b,
+  "/": (a, b) => Math.trunc(a / b),
+};
 
 function walk(node: Node, doubled: boolean): Spread | undefined {
   switch (node.type) {
     case "number": {
-      return always(node.value);
+      return new Map([[node.value, 1]]);
     }
     case "dice": {
       return diceSpread(node.term, doubled);
     }
     case "neg": {
       const operand = walk(node.operand, doubled);
-      return operand && negated(operand);
+      return operand && new Map([...operand].map(([total, chance]) => [-total, chance]));
     }
     case "group": {
       return walk(node.inner, doubled);
@@ -171,7 +154,7 @@ function walk(node: Node, doubled: boolean): Spread | undefined {
   let sum = walk(node.first, doubled);
   for (const { op, node: next } of node.rest) {
     const operand = sum && walk(next, doubled);
-    sum = sum && operand && joined(op, sum, operand);
+    sum = sum && operand && combined(sum, operand, JOINS[op]);
   }
   return sum;
 }
@@ -185,12 +168,4 @@ export function oddsOf(roll: Roll): Odds | undefined {
     if (error instanceof FormulaFailure) return undefined;
     throw error;
   }
-}
-
-export const averageRoll = (odds: Odds): number => averageOf(odds);
-
-export function chanceBelow({ lowest, chances }: Odds, total: number): number {
-  let sum = 0;
-  for (const chance of chances.slice(0, Math.max(0, total - lowest))) sum += chance;
-  return sum;
 }

@@ -31,10 +31,19 @@ function known(one: Roll | undefined): Odds {
   return odds;
 }
 
-const rounded = ({ lowest, chances }: Odds, outOf: number): [number, number[]] => [
-  lowest,
-  chances.map((chance) => Math.round(chance * outOf * 1000) / 1000),
-];
+function totalsOf(odds: Odds): number[] {
+  const totals = [...odds.keys()];
+  totals.sort((a, b) => a - b);
+  return totals;
+}
+
+const rounded = (odds: Odds, outOf: number): [number | undefined, number[]] => {
+  const totals = totalsOf(odds);
+  return [
+    totals[0],
+    totals.map((total) => Math.round((odds.get(total) ?? 0) * outOf * 1000) / 1000),
+  ];
+};
 
 function widestGap(formula: string): number {
   const odds = known(firstOf(formula));
@@ -46,8 +55,7 @@ function widestGap(formula: string): number {
   }
   let below = 0;
   let widest = 0;
-  for (const i of odds.chances.keys()) {
-    const total = odds.lowest + i;
+  for (const total of totalsOf(odds)) {
     widest = Math.max(widest, Math.abs(below / ROLLS - chanceBelow(odds, total)));
     below += seen.get(total) ?? 0;
   }

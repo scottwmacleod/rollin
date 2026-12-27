@@ -21,14 +21,14 @@ export interface OddsGroup {
   odds: Odds | undefined;
 }
 
-export function barsOf({ lowest, chances }: Odds, totals: number[]): Bar[] {
+export function barsOf(odds: Odds, totals: number[]): Bar[] {
   let low = Math.min(...totals);
   let high = Math.max(...totals);
   const top = high;
-  for (const [i, chance] of chances.entries()) {
+  for (const [total, chance] of odds) {
     if (chance > TOO_RARE_TO_DRAW) {
-      low = Math.min(low, lowest + i);
-      high = Math.max(high, lowest + i);
+      low = Math.min(low, total);
+      high = Math.max(high, total);
     }
   }
   const step = Math.max(1, Math.ceil((high - low + 1) / MOST_BARS));
@@ -36,22 +36,22 @@ export function barsOf({ lowest, chances }: Odds, totals: number[]): Bar[] {
     if (totals.some((total) => total >= from && total <= to)) return "yours";
     return totals.length === 1 && to < top ? "lower" : "higher";
   };
-  const slots = Array.from({ length: Math.ceil((high - low + 1) / step) }, (_, i) => {
-    const from = low + i * step;
+  const bars: Bar[] = [];
+  let tallest = 0;
+  for (let from = low; from <= high; from += step) {
     const to = Math.min(high, from + step - 1);
     let sum = 0;
-    for (let total = from; total <= to; total += 1) sum += chances[total - lowest] ?? 0;
-    return { from, to, chance: sum / (to - from + 1) };
-  });
-  const likeliest = Math.max(...slots.map((slot) => slot.chance));
-  const heightOf = (chance: number): number =>
-    chance > 0 ? Math.max(SHORTEST_BAR, (chance / likeliest) * CHART_HEIGHT) : 0;
-  return slots.map(({ from, to, chance }) => ({
-    from,
-    to,
-    height: heightOf(chance),
-    part: partOf(from, to),
-  }));
+    for (let total = from; total <= to; total += 1) sum += odds.get(total) ?? 0;
+    const height = sum / (to - from + 1);
+    tallest = Math.max(tallest, height);
+    bars.push({ from, to, height, part: partOf(from, to) });
+  }
+  for (const bar of bars) {
+    if (bar.height > 0) {
+      bar.height = Math.max(SHORTEST_BAR, (bar.height / tallest) * CHART_HEIGHT);
+    }
+  }
+  return bars;
 }
 
 export function barPath(bars: Bar[], drawn: (bar: Bar, at: number) => boolean): string {
