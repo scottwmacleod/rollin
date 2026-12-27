@@ -5,18 +5,33 @@ import { expect, type Page, type TestInfo, test } from "@playwright/test";
 import { expectClean } from "./axe";
 import {
   failSaving,
+  closePanel,
   newCharacter,
+  openPanel,
+  pressInPanel,
+  presetRow,
   rollOnce,
   savePreset,
   script,
   setVariable,
   stored,
+  variableRow,
 } from "./helpers";
 import { log } from "./layout";
 import { openSeeded } from "./seed";
 
-const sidebar = (page: Page) => page.getByRole("complementary", { name: "Presets" });
-const characters = (page: Page) => page.getByRole("complementary", { name: "Characters" });
+const active = (page: Page) => page.getByRole("button", { name: /^Character:/u });
+
+async function openCharacters(page: Page) {
+  const panel = await openPanel(page);
+  return panel.getByRole("complementary", { name: "Characters" });
+}
+
+async function expectInPanel(page: Page, name: RegExp) {
+  const characters = await openCharacters(page);
+  await expect(characters.getByRole("button", { name })).toBeVisible();
+  await closePanel(page);
+}
 
 const SAVED = {
   globalPresets: { fireball: "8d6" },
@@ -66,7 +81,7 @@ test("export, clear storage, import: the same characters and presets come back",
 }, testInfo) => {
   await page.goto("/");
   await seedByHand(page);
-  await expect(sidebar(page)).toContainText("fireball");
+  await expect(presetRow(page)).toContainText("fireball");
 
   const dialog = await openSettings(page);
   const download = page.waitForEvent("download");
@@ -79,7 +94,7 @@ test("export, clear storage, import: the same characters and presets come back",
 
   await clearStorage(page);
   await page.reload();
-  await expect(sidebar(page)).toContainText("No presets yet");
+  await expect(presetRow(page)).toHaveText("New preset");
 
   const again = await openSettings(page);
   await again.getByLabel("Backup file").setInputFiles(file);
@@ -89,16 +104,13 @@ test("export, clear storage, import: the same characters and presets come back",
   await expect(again).toContainText("Imported");
   await again.getByRole("button", { name: "Done" }).click();
 
-  await expect(sidebar(page)).toContainText("fireball");
-  await expect(characters(page).getByRole("button", { name: /^aria/iu })).toHaveAttribute(
-    "aria-pressed",
-    "true",
-  );
-  await expect(page.getByRole("complementary", { name: /^Variables/ })).toContainText("@str");
+  await expect(presetRow(page)).toContainText("fireball");
+  await expect(active(page)).toHaveAccessibleName("Character: Aria");
+  await expect(variableRow(page)).toContainText("@str");
 
   await page.reload();
-  await expect(sidebar(page)).toContainText("fireball");
-  await expect(page.getByRole("complementary", { name: /^Variables/ })).toContainText("@str");
+  await expect(presetRow(page)).toContainText("fireball");
+  await expect(variableRow(page)).toContainText("@str");
 });
 
 test("a replace that fails part way leaves the saved data as it was", async ({ page }) => {
@@ -124,8 +136,9 @@ test("a replace that fails part way leaves the saved data as it was", async ({ p
   await expect(dialog).toContainText("Nothing was changed");
 
   await page.reload();
-  await expect(characters(page).getByRole("button", { name: /^aria/iu })).toBeVisible();
-  await expect(characters(page)).not.toContainText(/borin/iu);
+  const characters = await openCharacters(page);
+  await expect(characters.getByRole("button", { name: /^aria/iu })).toBeVisible();
+  await expect(characters).not.toContainText(/borin/iu);
 });
 
 test("a malformed or newer file is refused and nothing changes", async ({ page }, testInfo) => {
@@ -144,7 +157,7 @@ test("a malformed or newer file is refused and nothing changes", async ({ page }
   await expect(dialog.getByRole("button", { name: "Replace my data" })).toHaveCount(0);
 
   await dialog.getByRole("button", { name: "Done" }).click();
-  await expect(sidebar(page)).toContainText("fireball");
+  await expect(presetRow(page)).toContainText("fireball");
 });
 
 test("a partial file shows its summary, offers no replace and says why", async ({
@@ -190,7 +203,7 @@ test("a partial file shows its summary, offers no replace and says why", async (
   await expect(info).toHaveCount(0);
 
   await dialog.getByRole("button", { name: "Done" }).click();
-  await expect(sidebar(page)).toContainText("fireball");
+  await expect(presetRow(page)).toContainText("fireball");
 });
 
 async function pickPartial(
@@ -234,16 +247,13 @@ test("add: a partial file with new names comes in and nothing else changes", asy
   await expect(dialog.getByRole("button", { name: "Import backup…" })).toBeFocused();
   await dialog.getByRole("button", { name: "Done" }).click();
 
-  await expect(sidebar(page)).toContainText("smite");
-  await expect(sidebar(page)).toContainText("fireball");
-  await expect(characters(page).getByRole("button", { name: /^borin/ })).toBeVisible();
-  await expect(characters(page).getByRole("button", { name: /^aria/iu })).toHaveAttribute(
-    "aria-pressed",
-    "true",
-  );
+  await expect(presetRow(page)).toContainText("smite");
+  await expect(presetRow(page)).toContainText("fireball");
+  await expectInPanel(page, /^borin/u);
+  await expect(active(page)).toHaveAccessibleName("Character: Aria");
   await page.reload();
-  await expect(sidebar(page)).toContainText("smite");
-  await expect(characters(page).getByRole("button", { name: /^borin/ })).toBeVisible();
+  await expect(presetRow(page)).toContainText("smite");
+  await expectInPanel(page, /^borin/u);
 });
 
 test("add: a full backup offers add and replace", async ({ page }, testInfo) => {
@@ -288,27 +298,25 @@ for (const [choice, summary, outcome] of [
     await expect(dialog.getByRole("button", { name: "Import backup…" })).toBeFocused();
     await dialog.getByRole("button", { name: "Done" }).click();
 
-    const roster = characters(page);
-    const presets = sidebar(page);
+    const presets = presetRow(page);
     if (choice === "Keep both") {
-      await expect(roster.getByRole("button", { name: /^aria-2/ })).toBeVisible();
+      const roster = await openCharacters(page);
+      await expect(roster.getByRole("button", { name: /^aria-2/u })).toBeVisible();
+      await closePanel(page);
       await expect(presets).toContainText("fireball-2");
       await expect(presets).toContainText("10d6");
       await expect(presets).toContainText("8d6");
     } else if (choice === "Take the file’s") {
       await expect(presets).toContainText("10d6");
       await expect(presets).not.toContainText("8d6");
-      await expect(page.getByRole("complementary", { name: /^Variables/ })).toContainText("9");
+      await expect(variableRow(page)).toContainText("9");
     } else {
       await expect(presets).toContainText("8d6");
       await expect(presets).not.toContainText("10d6");
-      await expect(page.getByRole("complementary", { name: /^Variables/ })).toContainText("3");
+      await expect(variableRow(page)).toContainText("3");
     }
     await page.reload();
-    await expect(characters(page).getByRole("button", { name: /^aria/iu }).first()).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
+    await expect(active(page)).toHaveAccessibleName(/^Character: aria$/iu);
   });
 }
 
@@ -335,8 +343,9 @@ test("add: same for all applies to the rest of that kind only", async ({ page },
     "Added 2 characters (2 under a new name); kept 1 of yours.",
   );
   await dialog.getByRole("button", { name: "Done" }).click();
-  await expect(characters(page).getByRole("button", { name: /^aria-2/ })).toBeVisible();
-  await expect(characters(page).getByRole("button", { name: /^default-2/ })).toBeVisible();
+  const characters = await openCharacters(page);
+  await expect(characters.getByRole("button", { name: /^aria-2/u })).toBeVisible();
+  await expect(characters.getByRole("button", { name: /^default-2/u })).toBeVisible();
 });
 
 test("add: cancelling part way changes nothing", async ({ page }, testInfo) => {
@@ -354,10 +363,12 @@ test("add: cancelling part way changes nothing", async ({ page }, testInfo) => {
   await dialog.getByRole("button", { name: "Done" }).click();
 
   const check = async () => {
-    await expect(sidebar(page)).toContainText("8d6");
-    await expect(sidebar(page)).not.toContainText("10d6");
-    await expect(characters(page).getByRole("button", { name: /^borin/ })).toHaveCount(0);
-    await expect(page.getByRole("complementary", { name: /^Variables/ })).toContainText("3");
+    await expect(presetRow(page)).toContainText("8d6");
+    await expect(presetRow(page)).not.toContainText("10d6");
+    const characters = await openCharacters(page);
+    await expect(characters.getByRole("button", { name: /^borin/u })).toHaveCount(0);
+    await closePanel(page);
+    await expect(variableRow(page)).toContainText("3");
   };
   await check();
   await page.reload();
@@ -428,8 +439,8 @@ test("export one character, clear storage, add the file: it rolls the same", asy
 }, testInfo) => {
   await script(page, [20, 19], [8, 2], [8, 5]);
   await page.goto("/");
-  await page.getByRole("button", { name: "New character" }).click();
-  let dialog = page.getByRole("dialog");
+  await pressInPanel(page, "New character");
+  let dialog = page.getByRole("dialog", { name: "New character" });
   await expect(dialog.getByRole("button", { name: "Export" })).toHaveCount(0);
   await dialog.getByLabel("Name").fill("Grog");
   await dialog.getByLabel("Game system").selectOption("dnd5e");
@@ -439,8 +450,8 @@ test("export one character, clear storage, add the file: it rolls the same", asy
   await setVariable(page, "str", "5");
   await savePreset(page, { name: "atk", formula: "d20+@str, 1d8+3" });
 
-  await page.getByRole("button", { name: "Edit grog" }).click();
-  dialog = page.getByRole("dialog");
+  await pressInPanel(page, "Edit grog");
+  dialog = page.getByRole("dialog", { name: /^Edit/u });
   await dialog.getByLabel("Name").fill("unsaved");
   await expectClean(page);
   const download = page.waitForEvent("download");
@@ -469,7 +480,7 @@ test("export one character, clear storage, add the file: it rolls the same", asy
 
   await clearStorage(page);
   await page.reload();
-  await expect(sidebar(page)).toContainText("No presets yet");
+  await expect(presetRow(page)).toHaveText("New preset");
 
   const settings = await openSettings(page);
   await settings.getByLabel("Backup file").setInputFiles(file);
@@ -478,12 +489,13 @@ test("export one character, clear storage, add the file: it rolls the same", asy
   await expect(settings.getByRole("status")).toHaveText("Added 1 character.");
   await settings.getByRole("button", { name: "Done" }).click();
 
-  await characters(page).getByRole("button", { name: /^grog/iu }).click();
-  await expect(sidebar(page)).toContainText("atk");
+  await pressInPanel(page, /^grog/iu);
+  await closePanel(page);
+  await expect(presetRow(page)).toContainText("atk");
   await rollOnce(page, "d20+@str, 1d8+3");
   await expect(log(page)).toContainText("Critical hit");
-  await page.getByRole("button", { name: "Edit grog" }).click();
-  dialog = page.getByRole("dialog");
+  await pressInPanel(page, "Edit grog");
+  dialog = page.getByRole("dialog", { name: /^Edit/u });
   await expect(dialog.getByLabel("Game system")).toHaveValue("dnd5e");
   await expect(dialog.getByLabel("Crit range")).toHaveValue("19");
 });

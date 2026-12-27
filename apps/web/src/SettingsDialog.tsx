@@ -48,7 +48,7 @@ export function SettingsDialog({
         <HeaderLabel label="Settings" hint={hint} icon={<SettingsIcon />} />
       </DialogTrigger>
       <DialogBackdrop className="scrim fixed inset-0 bg-ground/60" />
-      <DialogContent className="dialog-pop fixed top-1/2 left-1/2 w-dialog -translate-x-1/2 -translate-y-1/2 rounded-surface border border-line bg-ground p-space-5 text-ink">
+      <DialogContent className="dialog-pop fixed top-1/2 left-1/2 w-dialog max-h-dialog-tall -translate-x-1/2 -translate-y-1/2 overflow-y-auto overscroll-contain rounded-surface border border-line bg-ground p-space-5 text-ink">
         <DialogTitle className="m-0 text-base font-semibold">Settings</DialogTitle>
         <DialogDescription className="mt-space-1 mb-space-4 text-sm text-ink">
           Kept in this browser only.

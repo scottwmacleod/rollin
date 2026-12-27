@@ -9,7 +9,9 @@ export interface Shown {
   outcome?: "success" | "failure";
 }
 
-export type Cell = { type: "text"; text: string } | { type: "term"; term: string; dice: Shown[] };
+export type Cell =
+  | { type: "text"; text: string }
+  | { type: "term"; term: string; sides: number; dice: Shown[] };
 
 function show(dice: Die[]): Shown[] {
   return dice.map((die, i) => {
@@ -35,7 +37,7 @@ function walk(node: Node, out: Cell[]): void {
       text(String(node.value));
       break;
     case "dice":
-      out.push({ type: "term", term: node.term, dice: show(node.dice) });
+      out.push({ type: "term", term: node.term, sides: node.sides, dice: show(node.dice) });
       break;
     case "neg":
       text("-");
@@ -72,4 +74,8 @@ export function naturalOf(roll: Roll): 20 | 1 | null {
   if (only?.value === 20) return 20;
   if (only?.value === 1) return 1;
   return null;
+}
+
+export function isMoment(roll: Roll): boolean {
+  return roll.crit === "hit" || (roll.crit === undefined && naturalOf(roll) === 20);
 }

@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 import { rollOnce, script } from "./helpers";
-import { log } from "./layout";
+import { said } from "./layout";
 
 test("rolls as usual with PostHog blocked, and no error reaches the page", async ({ page }) => {
   const errors: string[] = [];
@@ -17,7 +17,7 @@ test("rolls as usual with PostHog blocked, and no error reaches the page", async
   await blocked;
   await page.getByLabel("Formula").press("Enter");
 
-  await expect(log(page)).toContainText("total 9");
+  await expect(said(page, "total 9")).toHaveCount(1);
   expect(errors).toEqual([]);
 });
 
@@ -28,7 +28,7 @@ test("a roll sends one dice_rolled event with counts only, never the formula or 
   await script(page, [6, 4], [6, 5], [20, 11]);
   await page.goto("/");
   await rollOnce(page, "2d6+d20");
-  await expect(log(page)).toContainText("total 20");
+  await expect(said(page, "total 20")).toHaveCount(1);
 
   const queued = await page.evaluate(() =>
     (window as unknown as { posthog: unknown[][] }).posthog.filter((c) => c[0] === "capture"),

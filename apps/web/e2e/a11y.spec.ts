@@ -1,7 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 
 import { expectClean, settleAnimations } from "./axe";
-import { rollOnce } from "./helpers";
+import { openPanel, rollOnce } from "./helpers";
 import { log } from "./layout";
 import { openSeeded } from "./seed";
 
@@ -80,25 +80,33 @@ async function openPopulated(page: Page) {
   await settleAnimations(page);
 }
 
-const DIALOGS: [string, [string, string | RegExp][]][] = [
+const DIALOGS: [string, [string, "page" | "panel", string | RegExp][]][] = [
   [
     "preset dialogs and settings",
     [
-      ["new preset", "New preset"],
-      ["edit preset", "Edit attack"],
-      ["settings", /Settings/],
+      ["new preset", "page", "New preset"],
+      ["edit preset", "panel", "Edit attack"],
+      ["settings", "page", /Settings/],
     ],
   ],
   [
     "character and variable dialogs",
     [
-      ["new character", "New character"],
-      ["edit character", "Edit Aria"],
-      ["new variable", "New variable"],
-      ["edit variable", "Edit @str"],
+      ["new character", "panel", "New character"],
+      ["edit character", "panel", "Edit Aria"],
+      ["new variable", "panel", "New variable"],
+      ["edit variable", "page", /^Edit @str/u],
     ],
   ],
 ];
+
+async function openDialog(page: Page, from: "page" | "panel", name: string | RegExp) {
+  const opener = from === "panel" ? await openPanel(page) : page;
+  await opener.getByRole("button", { name }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.filter({ hasNotText: "Characters and presets" })).toBeVisible();
+  await expect(dialog).toHaveCount(1);
+}
 
 function passesAxe(scheme: "light" | "dark"): void {
   test(`the page, delete and clear prompts and palette pass axe in ${scheme}`, async ({ page }) => {
@@ -110,7 +118,10 @@ function passesAxe(scheme: "light" | "dark"): void {
     await expectControlBorders(page, "populated page");
 
     const dialog = page.getByRole("dialog");
-    await page.getByRole("button", { name: "Edit attack" }).click();
+    const panel = await openPanel(page);
+    await expectClean(page, "characters and presets");
+    await expectControlBorders(page, "characters and presets");
+    await panel.getByRole("button", { name: "Edit attack" }).click();
     await dialog.getByRole("button", { name: "Delete" }).click();
     await expectClean(page, "confirm delete");
     await page.keyboard.press("Escape");
@@ -134,9 +145,8 @@ function passesAxe(scheme: "light" | "dark"): void {
       await page.emulateMedia({ colorScheme: scheme });
       await openPopulated(page);
       const dialog = page.getByRole("dialog");
-      for (const [where, name] of openers) {
-        await page.getByRole("button", { name }).click();
-        await expect(dialog).toBeVisible();
+      for (const [where, from, name] of openers) {
+        await openDialog(page, from, name);
         await expectClean(page, where);
         await expectControlBorders(page, where);
         await page.keyboard.press("Escape");

@@ -13,7 +13,7 @@ function newest(rows: Element[], lines: number): Element[] {
   let from = rows.length;
   while (from > 0 && taken < lines) {
     from -= 1;
-    taken += (rows[from]?.childElementCount ?? 0) - 1;
+    taken += rows[from]?.childElementCount ?? 0;
   }
   return rows.slice(from);
 }
@@ -33,10 +33,17 @@ function drawWhenIdle(rows: Element[]): () => void {
   };
 }
 
+export function useDrawRestWhenIdle(list: RefObject<HTMLElement | null>, count: number): void {
+  useEffect(() => {
+    if (!list.current || !canDrawWhenIdle || count === 0) return drawWhenIdle([]);
+    const rows = list.current.querySelectorAll("[data-many] .big-roll-one:not([data-drawn])");
+    return drawWhenIdle(newest([...rows], MOST_LINES));
+  }, [list, count]);
+}
+
 export function useDrawWhenIdle(log: RefObject<HTMLElement | null>, entries: Entry[]): void {
   useEffect(() => {
     if (!log.current || !canDrawWhenIdle || entries.length === 0) return drawWhenIdle([]);
-    log.current.querySelector(".roll-arrive")?.toggleAttribute("data-drawn", true);
     if (!log.current.querySelector(".log-row:not([data-drawn])")) return drawWhenIdle([]);
     const rows = newest([...log.current.querySelectorAll(".log-row")], MOST_LINES);
     return drawWhenIdle(rows.filter((row) => !row.matches("[data-drawn]")));

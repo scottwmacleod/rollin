@@ -1,7 +1,14 @@
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 
-import { newCharacter, savePreset, setVariable } from "./helpers";
+import {
+  closePanel,
+  newCharacter,
+  pressInPanel,
+  presetRow,
+  savePreset,
+  setVariable,
+} from "./helpers";
 import { log } from "./layout";
 
 const PARTS = ["app", "characters", "presets"] as const;
@@ -76,7 +83,7 @@ test("rolling and opening a dialog leave the characters and presets alone", asyn
   expect(await renders(page)).toMatchObject({ characters: 0, presets: 0 });
 
   await page.setViewportSize({ width: 500, height: 800 });
-  const chip = page.getByRole("list", { name: "Preset shortcuts" }).getByRole("button");
+  const chip = presetRow(page).getByRole("button", { name: /^stab/u });
   await expect(chip).toBeVisible();
   await resetRenders(page);
   await chip.click();
@@ -97,18 +104,19 @@ test("a preset button rolls with the character and value on show, not older ones
   const stab = page.getByRole("button", { name: /^stab/u });
 
   await stab.click();
-  await expect(rows.nth(0)).toContainText("total 201");
-  await page.getByRole("button", { name: /^aria/u }).click();
+  await expect(rows.nth(0)).toHaveAccessibleName(/total 201/u);
+  await pressInPanel(page, /^aria/u);
+  await closePanel(page);
   await stab.click();
-  await expect(rows.nth(1)).toContainText("total 101");
+  await expect(rows.nth(1)).toHaveAccessibleName(/total 101/u);
 
-  await page.getByRole("button", { name: "Edit @str" }).click();
+  await page.getByRole("button", { name: /^Edit @str/u }).click();
   const dialog = page.getByRole("dialog");
   await dialog.getByLabel("Value").fill("300");
   await dialog.getByRole("button", { name: "Save", exact: true }).click();
   await expect(dialog).toBeHidden();
   await stab.click();
-  await expect(rows.nth(2)).toContainText("total 301");
+  await expect(rows.nth(2)).toHaveAccessibleName(/total 301/u);
 });
 
 test("every way to save a preset starts from the formula as it is now", async ({ page }) => {

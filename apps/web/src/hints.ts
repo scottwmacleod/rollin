@@ -1,19 +1,15 @@
 import type { Hint } from "@rollin/engine";
 
-export type PresetPlace = "sidebar" | "menu";
-
-export function hintText(hint: Hint, presets: PresetPlace): string {
+export function hintText(hint: Hint): string {
   switch (hint.kind) {
     case "did_you_mean":
       return `Did you mean the preset “${hint.name}”?`;
     case "did_you_mean_variable":
       return `Did you mean @${hint.name}?`;
     case "list_presets":
-      return presets === "sidebar"
-        ? "Your presets are in the sidebar."
-        : "Your presets are in the character menu at the top.";
+      return "Your presets are above the formula box.";
     case "set_variable":
-      return `Add @${hint.name} to ${hint.character} with New variable.`;
+      return `Add @${hint.name} to ${hint.character} with New variable, in the character menu at the top.`;
     case "defined_variables":
       return hint.names.length === 0
         ? "This character has no variables yet."

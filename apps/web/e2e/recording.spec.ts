@@ -2,6 +2,7 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 import { roll } from "@rollin/engine";
 
+import { openPanel } from "./helpers";
 import { log } from "./layout";
 import { openSeeded } from "./seed";
 
@@ -126,10 +127,13 @@ async function expectPrivate(page: Page, shown: string) {
 
 async function expectEditorPrivate(page: Page, name: string) {
   const dialog = page.getByRole("dialog");
-  const edit = page.getByRole("button", { name: `Edit ${name}` });
+  const panel = await openPanel(page);
+  await expectPrivate(page, name);
+  const edit = panel.getByRole("button", { name: `Edit ${name}` });
   await edit.hover();
   await expect(page.getByRole("tooltip").filter({ hasText: `Edit ${name}` })).toBeVisible();
   await edit.click();
+  await expect(panel).toHaveCount(0);
   await expect(dialog).toBeVisible();
   await expectPrivate(page, name);
   await page.keyboard.press("Escape");
@@ -168,7 +172,9 @@ test("no file name is recorded when a character is exported or a backup is chose
   page,
 }) => {
   await openWithData(page);
-  await page.getByRole("button", { name: "Edit Zorblax" }).click();
+  const panel = await openPanel(page);
+  await panel.getByRole("button", { name: "Edit Zorblax" }).click();
+  await expect(panel).toHaveCount(0);
   const dialog = page.getByRole("dialog");
   const download = page.waitForEvent("download");
   await dialog.getByRole("button", { name: "Export" }).click();
@@ -196,5 +202,9 @@ test("the roll log is left out of recordings and the rest of the page is kept", 
   await page.getByLabel("Formula").press("Enter");
   await expect(log(page).getByRole("treeitem")).toHaveCount(31);
   expect(await page.evaluate("__recordedRows()")).toBe(0);
-  expect(await sent(page)).toContain("data-sidebar ");
+  expect(await sent(page)).toContain("data-shortcuts ");
+
+  await log(page).getByRole("treeitem").nth(-2).click();
+  await expect(page.locator("[data-earlier-roll]")).toContainText("snarfle 30.");
+  await expectPrivate(page, "snarfle 30.");
 });

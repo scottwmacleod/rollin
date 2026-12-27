@@ -5,7 +5,7 @@ import { CharacterPanel } from "./CharacterPanel";
 import { DEFAULT_ROSTER } from "./characters";
 import { EditButton } from "./EditButton";
 import { PresetChips } from "./PresetChips";
-import { PresetSidebar } from "./PresetSidebar";
+import { PresetPanel } from "./PresetPanel";
 
 const noop = vi.fn<() => void>();
 
@@ -27,7 +27,7 @@ describe("pressable rows", () => {
 
   it("preset rows press down like every other button", () => {
     const html = renderToStaticMarkup(
-      <PresetSidebar
+      <PresetPanel
         presets={[{ name: "Sword", formula: "1d8+3", scope: "character" }]}
         onRoll={noop}
         onNew={noop}
@@ -45,14 +45,16 @@ describe("hints", () => {
     expect(html).toMatch(/role="tooltip"[^>]*>Edit Thalia</u);
   });
 
-  it("a preset chip shows its formula in a real tooltip, not a native title", () => {
+  it("a preset chip shows its formula on the button, with no hover needed", () => {
     const html = renderToStaticMarkup(
       <PresetChips
         presets={[{ name: "Sword", formula: "1d8+3", scope: "character" }]}
+        active={null}
         onRoll={noop}
+        onNew={noop}
+        onEditVariable={noop}
       />,
     );
-    expect(html).not.toContain("title=");
-    expect(html).toMatch(/role="tooltip"[^>]*>1d8\+3</u);
+    expect(html).toMatch(/<button[^>]*>(?:<[^>]+>)*Sword (?:<[^>]+>)*1d8\+3</u);
   });
 });

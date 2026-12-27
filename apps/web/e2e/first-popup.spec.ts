@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 import { roll } from "@rollin/engine";
 
+import { openPanel } from "./helpers";
 import { log } from "./layout";
 import { openSeeded } from "./seed";
 
@@ -39,13 +40,14 @@ test.beforeEach(async ({ page }) => {
   await openSeeded(
     page,
     { rollLog: [{ id: 1, input: "d20", report }], globalPresets: { stab: "d6" } },
-    "total 1",
+    "stab",
   );
 });
 
 test("the first hint after opening the app restyles nothing else", async ({ page }) => {
+  const panel = await openPanel(page);
   const before = await pageWideStyles(page);
-  await page.getByRole("button", { name: "Edit stab" }).hover();
+  await panel.getByRole("button", { name: "Edit stab" }).hover();
   await expect(page.getByRole("tooltip", { name: "Edit stab" })).toBeVisible();
   expect(await pageWideStyles(page)).toStrictEqual(before);
 });

@@ -168,7 +168,7 @@ export function VariableDialog({
               </Button>
             </div>
           ) : (
-            <div className="flex items-center gap-space-2">
+            <div className="flex flex-wrap items-center gap-space-1 md:gap-space-2">
               {editing !== null && (
                 <Button
                   type="button"
@@ -179,11 +179,12 @@ export function VariableDialog({
                   Remove
                 </Button>
               )}
-              <span className="flex-1" />
-              <DialogClose render={<Button type="button" variant="ghost" />}>Cancel</DialogClose>
-              <Button type="submit" disabled={!ready || saving} variant="primary">
-                {replaces ? "Replace" : "Save"}
-              </Button>
+              <div className="ml-auto flex items-center gap-space-1 md:gap-space-2">
+                <DialogClose render={<Button type="button" variant="ghost" />}>Cancel</DialogClose>
+                <Button type="submit" disabled={!ready || saving} variant="primary">
+                  {replaces ? "Replace" : "Save"}
+                </Button>
+              </div>
             </div>
           )}
         </form>

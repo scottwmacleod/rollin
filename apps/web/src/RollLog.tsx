@@ -8,10 +8,11 @@ import {
   useState,
 } from "react";
 
-import type { PresetPlace } from "./hints";
+import { BigRoll } from "./BigRoll";
+import { EmptyLog } from "./EmptyLog";
+import { EntryRow } from "./EntryRow";
 import { MoreIcon } from "./MoreIcon";
-import { type Entry, ErrorBody, RollLine } from "./Result";
-import { SmCredit } from "./SmCredit";
+import type { Entry } from "./Result";
 import {
   Button,
   buttonVariants,
@@ -24,104 +25,13 @@ import {
   TreeItemLabel,
 } from "./ui";
 import { canDrawWhenIdle, useDrawWhenIdle } from "./useDrawWhenIdle";
+import type { Rolled } from "./usePickedRoll";
+import { entryValue, usePickedRoll } from "./usePickedRoll";
 import { useScrollEdges } from "./useScrollEdges";
-
-declare module "react" {
-  interface CSSProperties {
-    "--log-row-rolls"?: number;
-  }
-}
-
-const RENDER_COUNT = "__rollinLogRenders";
-
-function countLogRender() {
-  if (import.meta.env.MODE === "e2e") {
-    Reflect.set(globalThis, RENDER_COUNT, Number(Reflect.get(globalThis, RENDER_COUNT) ?? 0) + 1);
-  }
-}
-
-function EntryRow({
-  entry,
-  fresh,
-  presets,
-}: {
-  entry: Entry;
-  fresh: boolean;
-  presets: PresetPlace;
-}) {
-  countLogRender();
-  const { report } = entry;
-  return (
-    <TreeItem value={`entry-${entry.id}`}>
-      <TreeItemLabel className="block py-space-3 outline-none data-[highlighted]:outline-2 data-[highlighted]:outline-offset-2">
-        <span
-          style={{ "--log-row-rolls": "ok" in report ? report.ok.rolls.length : 1 }}
-          className={`block ${fresh ? "roll-arrive -mx-space-2 rounded-control bg-signal-ink/10 px-space-2 py-space-1" : "log-row"}`}
-        >
-          {"ok" in report && report.ok.preset !== null ? (
-            <span className="block text-sm text-ink-muted">
-              {`${report.ok.preset[0]} · ${report.ok.preset[1]}`}
-            </span>
-          ) : (
-            <span className="block font-mono text-sm text-ink-muted">{entry.input}</span>
-          )}{" "}
-          {"ok" in report ? (
-            report.ok.rolls.map((roll, i) => (
-              <span key={i} className="mt-space-1 flex">
-                <RollLine roll={roll} showFormula={report.ok.rolls.length > 1} />
-              </span>
-            ))
-          ) : (
-            <ErrorBody error={report.error} presets={presets} />
-          )}
-        </span>
-      </TreeItemLabel>
-    </TreeItem>
-  );
-}
 
 const EntryItem = memo(EntryRow);
 
-const EXAMPLES = ["1d20+5", "4d6kh3", "1d20+5, 2d6+3"];
-
-function emptyLog(onExample: (formula: string) => void) {
-  return (
-    <div className="flex flex-col gap-space-3 py-space-3 text-sm">
-      <p className="m-0 text-ink-muted">Rolls will appear here.</p>
-      <div className="flex flex-wrap items-center gap-space-2">
-        <span className="text-ink">Try one:</span>
-        {EXAMPLES.map((formula) => (
-          <Button
-            key={formula}
-            type="button"
-            variant="secondary"
-            size="sm"
-            aria-label={`Roll ${formula}`}
-            className="font-mono"
-            onClick={() => {
-              onExample(formula);
-            }}
-          >
-            {formula}
-          </Button>
-        ))}
-      </div>
-      <p className="m-0 max-w-120 text-ink-muted">
-        2d6 rolls two six-sided dice, kh3 keeps the highest three, and a comma rolls more than one
-        at once.
-      </p>
-      <p className="m-0">
-        <SmCredit />
-      </p>
-    </div>
-  );
-}
-
 const NEAR_BOTTOM = 48;
-
-export interface Rolled {
-  id: number | null;
-}
 
 function toBottom(el: HTMLElement | null) {
   if (el) el.scrollTo({ top: el.scrollHeight, behavior: "instant" });
@@ -136,7 +46,6 @@ export function RollLog({
   onClear,
   confirm,
   compact,
-  presets,
 }: {
   entries: Entry[];
   treeRef: Ref<HTMLDivElement>;
@@ -146,15 +55,35 @@ export function RollLog({
   onClear: () => void;
   confirm: ReactNode;
   compact: boolean;
-  presets: PresetPlace;
 }) {
   const scroller = useRef<HTMLDivElement>(null);
   const content = useRef<HTMLDivElement>(null);
   const stuck = useRef(true);
   const [away, setAway] = useState(false);
-  useScrollEdges(scroller);
-  useDrawWhenIdle(content, entries);
   const count = entries.length;
+  const started = count > 0;
+  useScrollEdges(scroller, started);
+  useDrawWhenIdle(content, entries);
+  const newest = entries.at(-1);
+  const { older, arriving, pick, unpick } = usePickedRoll(entries, rolled);
+  const listed = older ? entries : entries.slice(0, -1);
+  const returning = useRef(false);
+
+  function pickUnlessSelecting(value: string) {
+    if (document.getSelection()?.isCollapsed !== false) pick(value);
+  }
+
+  function focusOnReturn(el: HTMLDivElement | null) {
+    if (el === null || !returning.current) return;
+    returning.current = false;
+    el.focus();
+  }
+
+  function jumpToNewest() {
+    stuck.current = true;
+    setAway(false);
+    toBottom(scroller.current);
+  }
 
   function onScroll() {
     const el = scroller.current;
@@ -167,7 +96,7 @@ export function RollLog({
   useEffect(() => {
     const el = scroller.current;
     const inner = content.current;
-    if (!el || !inner) return;
+    if (!started || !el || !inner) return;
     const follow = () => {
       if (stuck.current) toBottom(el);
     };
@@ -175,7 +104,7 @@ export function RollLog({
     observer.observe(el);
     observer.observe(inner);
     return () => observer.disconnect();
-  }, []);
+  }, [started]);
 
   useEffect(() => {
     if (rolled === null) return;
@@ -192,11 +121,11 @@ export function RollLog({
   }
 
   return (
-    <div className="relative flex min-h-0 flex-1 flex-col">
+    <div className="roll-log" data-roll-area="">
       <div
-        className={`min-h-9 max-w-160 items-center justify-between gap-space-2 border-b border-line px-space-1 pb-space-1 ${compact && !confirm ? "hidden" : "flex"}`}
+        className={`roll-log-head min-h-9 items-center justify-between gap-space-2 border-b border-line px-space-2 pb-space-1 ${compact && !confirm ? "hidden" : "flex"}`}
       >
-        {confirm ?? <h2 className="m-0 text-sm font-semibold text-ink">Roll log</h2>}
+        {confirm ?? <h2 className="m-0 text-sm font-semibold text-ink">Earlier rolls</h2>}
         {!compact && count > 0 && !confirm && (
           <Menu onAction={(value) => value === "clear" && onClear()}>
             <MenuTrigger
@@ -216,52 +145,74 @@ export function RollLog({
           </Menu>
         )}
       </div>
-      <div
-        ref={scroller}
-        onScroll={onScroll}
-        data-roll-scroll=""
-        className="scroll-fade min-h-0 flex-1 overflow-y-auto"
-      >
-        <div
-          ref={content}
-          data-draw-when-idle={canDrawWhenIdle ? "" : undefined}
-          className="px-space-1 pt-space-1"
-        >
-          {count === 0 ? (
-            emptyLog(onExample)
-          ) : (
-            <Tree
-              ref={treeRef}
-              aria-label="Roll log"
-              onKeyDown={onKeyDown}
-              className="flex max-w-160 flex-col divide-y divide-dashed divide-line"
-            >
-              {entries.map((entry) => (
-                <EntryItem
-                  key={entry.id}
-                  entry={entry}
-                  fresh={entry.id === rolled?.id}
-                  presets={presets}
-                />
-              ))}
-            </Tree>
-          )}
+      {newest === undefined ? (
+        <div className="roll-log-empty">
+          <EmptyLog onExample={onExample} />
         </div>
-      </div>
-      {away && count > 0 && (
-        <Button
-          type="button"
-          onClick={() => {
-            stuck.current = true;
-            setAway(false);
-            toBottom(scroller.current);
-          }}
-          variant="outline"
-          size="sm"
-          className="absolute right-space-3 bottom-space-3 bg-ground hover:bg-ink/5"
+      ) : (
+        <Tree
+          ref={treeRef}
+          aria-label="Roll log"
+          value={older ? entryValue(older) : null}
+          onAction={pickUnlessSelecting}
+          onKeyDown={onKeyDown}
+          className="roll-log-tree"
         >
-          Jump to newest
-        </Button>
+          <div
+            ref={scroller}
+            onScroll={onScroll}
+            data-roll-scroll=""
+            className="roll-log-scroll scroll-fade flex min-h-0 flex-col overflow-y-auto"
+          >
+            <div
+              ref={content}
+              data-draw-when-idle={canDrawWhenIdle ? "" : undefined}
+              className="mt-auto flex shrink-0 flex-col divide-y divide-dashed divide-line"
+            >
+              {listed.map((entry) => (
+                <EntryItem key={entry.id} entry={entry} />
+              ))}
+            </div>
+          </div>
+          {!older && (
+            <TreeItem ref={focusOnReturn} value={entryValue(newest)} className="roll-log-big">
+              <TreeItemLabel className="contents">
+                <BigRoll key={newest.id} entry={newest} fresh={arriving} />
+              </TreeItemLabel>
+            </TreeItem>
+          )}
+        </Tree>
+      )}
+      {older && (
+        <section aria-label="Earlier roll" data-earlier-roll="" className="roll-log-big">
+          <BigRoll key={older.id} entry={older} fresh={false} />
+          <Button
+            type="button"
+            onClick={() => {
+              returning.current = true;
+              unpick();
+              jumpToNewest();
+            }}
+            variant="outline"
+            size="sm"
+            className="roll-log-back bg-ground hover:bg-ground"
+          >
+            Back to latest
+          </Button>
+        </section>
+      )}
+      {away && !older && listed.length > 0 && (
+        <div className="roll-log-jump pointer-events-none flex justify-center pb-space-3 max-[359px]:justify-start">
+          <Button
+            type="button"
+            onClick={jumpToNewest}
+            variant="outline"
+            size="sm"
+            className="pointer-events-auto bg-ground hover:bg-ink/5"
+          >
+            Jump to newest
+          </Button>
+        </div>
       )}
     </div>
   );

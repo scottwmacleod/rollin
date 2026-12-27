@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 
 import { BUILD_COMMIT } from "./buildCommit";
 import { expectSavedRolls, rollOnce, script } from "./helpers";
-import { log } from "./layout";
+import { log, said } from "./layout";
 
 test.use({ serviceWorkers: "allow" });
 
@@ -16,12 +16,12 @@ test("after one visit the app reloads and rolls with the network off, log includ
   await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
 
   await rollOnce(page, "2d6");
-  await expect(log(page)).toContainText("total 9");
+  await expect(said(page, "total 9")).toHaveCount(1);
   await expectSavedRolls(page, 1);
 
   await context.setOffline(true);
   await page.reload();
-  await expect(log(page)).toContainText("total 9");
+  await expect(said(page, "total 9")).toHaveCount(1);
 
   await rollOnce(page, "2d6");
   await expect(log(page).getByRole("treeitem")).toHaveCount(2);

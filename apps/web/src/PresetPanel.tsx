@@ -1,9 +1,11 @@
+import type { ReactElement } from "react";
+
 import { countRender } from "./countRender";
 import { EditButton } from "./EditButton";
 import type { PresetEntry, PresetScope } from "./presets";
 import { Button } from "./ui";
 
-export function PresetSidebar({
+export function PresetPanel({
   presets,
   onRoll,
   onNew,
@@ -13,7 +15,7 @@ export function PresetSidebar({
   onRoll: (name: string) => void;
   onNew: () => void;
   onEdit: (name: string, scope: PresetScope) => void;
-}) {
+}): ReactElement {
   countRender("presets");
   const list = presets ?? [];
   return (
@@ -37,7 +39,9 @@ export function PresetSidebar({
             <li key={name} className="flex gap-space-1">
               <Button
                 type="button"
-                onClick={() => onRoll(name)}
+                onClick={() => {
+                  onRoll(name);
+                }}
                 className="press flex min-h-11 min-w-0 flex-1 flex-col items-start justify-center rounded-control border border-ink-muted/75 bg-ground px-space-3 py-space-1 text-left hover:bg-ink/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal-ink"
               >
                 <span className="text-sm text-ink">{name}</span>
@@ -46,7 +50,12 @@ export function PresetSidebar({
                 </span>
                 {scope === "global" && <span className="text-xs text-ink-muted">global</span>}
               </Button>
-              <EditButton label={`Edit ${name}`} onClick={() => onEdit(name, scope)} />
+              <EditButton
+                label={`Edit ${name}`}
+                onClick={() => {
+                  onEdit(name, scope);
+                }}
+              />
             </li>
           ))}
         </ul>

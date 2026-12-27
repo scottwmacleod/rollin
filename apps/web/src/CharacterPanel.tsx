@@ -43,7 +43,7 @@ export function CharacterPanel({
         </div>
         {roster === null && <div aria-hidden="true" className="min-h-11" />}
         {list.length > 0 && (
-          <ul className="m-0 flex max-h-56 list-none flex-col gap-space-1 overflow-y-auto p-0">
+          <ul className="-m-space-1 flex max-h-56 list-none flex-col gap-space-1 overflow-y-auto p-space-1">
             {list.map((character) => (
               <li key={character.name} className="flex gap-space-1">
                 <Button
@@ -89,7 +89,7 @@ export function CharacterPanel({
           </Button>
         </div>
         {vars.length > 0 && (
-          <ul className="m-0 flex max-h-56 list-none flex-col gap-space-1 overflow-y-auto p-0">
+          <ul className="-m-space-1 flex max-h-56 list-none flex-col gap-space-1 overflow-y-auto p-space-1">
             {vars.map(([name, value]) => (
               <li key={name} className="flex gap-space-1">
                 <span className="press flex min-h-11 min-w-0 flex-1 items-center justify-between gap-space-2 rounded-control border border-line bg-ground px-space-3 py-space-1 text-sm">

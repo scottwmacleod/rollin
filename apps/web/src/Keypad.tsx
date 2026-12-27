@@ -4,8 +4,9 @@ import { Icon } from "./Icon";
 import { KEYPAD_DICE, type Key, press } from "./keypad.ts";
 import { Button } from "./ui";
 
-const KEY =
-  "press inline-flex min-h-11 min-w-11 items-center justify-center sm-piece font-mono text-base text-ink active:bg-ink/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal-ink";
+const KEY_FACE =
+  "press inline-flex min-h-11 items-center justify-center sm-piece font-mono text-base text-ink active:bg-ink/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal-ink";
+const KEY = `${KEY_FACE} min-w-11`;
 
 export function Keypad({
   formula,
@@ -46,7 +47,7 @@ export function Keypad({
         {KEYPAD_DICE.map((sides) =>
           button({ kind: "die", sides }, `d${sides}`, {
             label: `d${sides}`,
-            className: `${KEY} px-0 text-sm`,
+            className: `${KEY_FACE} min-w-0 px-0 text-sm`,
           }),
         )}
       </div>

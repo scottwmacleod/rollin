@@ -14,4 +14,6 @@ export function useMedia(query: string): boolean {
 export const WIDE = "(min-width: 768px)";
 export const TOUCH = "(pointer: coarse)";
 export const SMALL = "(max-width: 599px)";
+export const SIDEWAYS_PHONE =
+  "(pointer: coarse) and (orientation: landscape) and (max-height: 499px)";
 export const ROOMY = "(min-width: 640px)";
