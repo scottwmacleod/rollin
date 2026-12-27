@@ -53,6 +53,7 @@ A **backup** with `"kind": "full"` holds everything. It is what Export writes, a
 | `data.characters.characters` | Every character. At least one is needed; a `default` character is conventional. Duplicate names are dropped. |
 | `data.globalPresets`         | Preset name to formula, available to every character.                                                        |
 | `data.settings.keypad`       | `"auto"`, `"on"` or `"off"`.                                                                                 |
+| `data.settings.odds`         | `true` when the odds chart is switched on. Left out when it is off.                                          |
 | `data.rollLog`               | Optional. Leave it out to keep the roll log already in the browser. An empty list clears it.                 |
 
 Each character has these fields:

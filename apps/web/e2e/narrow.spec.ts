@@ -122,6 +122,7 @@ test("the tab order runs header, character button, roll log, chips, formula fiel
   await press(button("Settings"));
   await press(button("Roll log menu"));
   await press(page.getByRole("treeitem"));
+  await press(button("Odds"));
   await press(button("preset01"));
   await press(button("preset02"));
   await press(button("New preset"));

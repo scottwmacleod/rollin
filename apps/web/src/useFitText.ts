@@ -1,5 +1,5 @@
 import type { RefObject } from "react";
-import { useLayoutEffect } from "react";
+import { useLayoutEffect, useRef } from "react";
 
 import { drawNewestRow } from "./useDrawWhenIdle";
 
@@ -91,7 +91,7 @@ function sizeOf(around: Element): string {
   return `${clientWidth} ${clientHeight}`;
 }
 
-export function useFitText(ref: RefObject<HTMLElement | null>): void {
+export function useFitText(ref: RefObject<HTMLElement | null>, odds: boolean): void {
   useLayoutEffect(() => {
     const el = ref.current;
     const around = el?.closest("[data-roll-area]");
@@ -110,4 +110,11 @@ export function useFitText(ref: RefObject<HTMLElement | null>): void {
       observer.disconnect();
     };
   }, [ref]);
+
+  const fittedWith = useRef(odds);
+  useLayoutEffect(() => {
+    if (!ref.current || fittedWith.current === odds) return;
+    fittedWith.current = odds;
+    fit(ref.current);
+  }, [ref, odds]);
 }

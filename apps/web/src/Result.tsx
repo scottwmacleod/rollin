@@ -11,6 +11,7 @@ export interface Entry {
   id: number;
   input: string;
   report: RollReport;
+  values?: Readonly<Record<string, number>>;
 }
 
 export function spoken(roll: Roll): string {

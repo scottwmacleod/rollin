@@ -13,6 +13,16 @@ describe("parseSettings", () => {
     }
   });
 
+  it("keeps odds only when they are switched on", () => {
+    expect(parseSettings({ keypad: "auto", odds: true })).toStrictEqual({
+      keypad: "auto",
+      odds: true,
+    });
+    for (const odds of [false, "yes", 1, null]) {
+      expect(parseSettings({ keypad: "auto", odds })).toStrictEqual({ keypad: "auto" });
+    }
+  });
+
   it("falls back to the defaults for anything else", () => {
     for (const bad of [undefined, null, 3, "dark", {}, { keypad: "sepia" }]) {
       expect(parseSettings(bad)).toEqual(DEFAULT_SETTINGS);

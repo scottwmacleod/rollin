@@ -41,7 +41,7 @@ export interface SavedData {
   subscribe: (listener: () => void) => () => void;
   start: (open: () => Promise<{ storage: Storage; kept: boolean }>) => () => void;
   storage: () => Storage | null;
-  addRoll: (input: string, report: Entry["report"]) => void;
+  addRoll: (input: string, report: Entry["report"], values?: Entry["values"]) => void;
   clearLog: () => void;
   restoreLog: (entries: Entry[]) => void;
   changeSettings: (next: Settings) => void;

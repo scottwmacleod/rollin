@@ -268,7 +268,7 @@ export function App() {
       }
       setFailure(null);
       captureRoll(report.ok.rolls, from);
-      saved.addRoll(text, report);
+      saved.addRoll(text, report, acting?.vars);
       setRolled({ id: saved.state().entries.at(-1)?.id ?? null });
       const { preset } = report.ok;
       const what = preset === null ? text : `${preset[0]} (${preset[1]})`;
@@ -559,6 +559,10 @@ export function App() {
             treeRef={log}
             rolled={rolled}
             compact={saveInMenu}
+            odds={settings.odds === true}
+            onOdds={() => {
+              changeSettings({ ...settings, odds: settings.odds !== true });
+            }}
             onEscape={() => input.current?.focus()}
             onExample={(text) => {
               rollLine(text, "input");
