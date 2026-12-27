@@ -17,6 +17,8 @@ import {
 import { openSeeded } from "./seed";
 import { openUnloaded } from "./unloaded";
 
+const TALL_ROLLS = 200;
+
 test("a full log opens on its newest rolls, then the older ones join above", async ({ page }) => {
   const addOlder = await openPartLog(page);
   await expect(rows(page)).toHaveCount(AT_FIRST);
@@ -57,21 +59,21 @@ for (const [layout, viewport] of [
         ["one pixel from the top", 1],
       ] as const) {
         test(place, async ({ page }) => {
-          await openPartLog(page, "3x 40d6");
-          const input = `roll ${COUNT - Math.ceil(FEED_AT_FIRST / 3)}.`;
+          await openPartLog(page, "3x 40d6", TALL_ROLLS);
+          const input = `roll ${TALL_ROLLS - Math.ceil(FEED_AT_FIRST / 3)}.`;
           await expect(rows(page).first()).toContainText(input);
           expect(await page.evaluate(watchRow, { at, input })).toStrictEqual([0]);
-          await expectWholeLog(page);
+          await expectWholeLog(page, TALL_ROLLS);
           await expect(page.getByRole("button", { name: "Jump to newest" })).toBeVisible();
         });
       }
 
       test("at the newest roll", async ({ page }) => {
-        await openPartLog(page, "3x 40d6");
+        await openPartLog(page, "3x 40d6", TALL_ROLLS);
         expect(
-          await page.evaluate(watchRow, { at: 1e6, input: `roll ${COUNT - 1}.` }),
+          await page.evaluate(watchRow, { at: 1e6, input: `roll ${TALL_ROLLS - 1}.` }),
         ).toStrictEqual([0]);
-        await expectWholeLog(page);
+        await expectWholeLog(page, TALL_ROLLS);
         await expect(page.getByRole("button", { name: "Jump to newest" })).toHaveCount(0);
       });
     });
