@@ -51,7 +51,9 @@ export const rightEdge = async (item: Locator): Promise<number> =>
   item.evaluate((el) => el.getBoundingClientRect().right);
 
 export async function expectDialogFits(page: Page, lastButton: string): Promise<void> {
-  const dialog = page.getByRole("dialog");
+  const dialog = page
+    .getByRole("dialog")
+    .filter({ has: page.getByRole("button", { name: lastButton, exact: true }) });
   const last = dialog.getByRole("button", { name: lastButton, exact: true });
   await last.scrollIntoViewIfNeeded();
   await expect(last).toBeInViewport({ ratio: 1 });
