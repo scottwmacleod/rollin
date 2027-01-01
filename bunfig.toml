@@ -6,4 +6,4 @@ randomize = true
 pathIgnorePatterns = ["apps/web/e2e/**"]
 
 [install]
-minimumReleaseAge = "3d"
+minimumReleaseAge = 259200

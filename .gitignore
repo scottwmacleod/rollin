@@ -8,3 +8,5 @@ test-results/
 # Copied from vendor/base/logos by apps/web/scripts/copy-tokens.mjs
 apps/web/public/favicon.svg
 apps/web/public/icons/
+.env*
+!.env.example
